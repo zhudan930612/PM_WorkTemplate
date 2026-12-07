@@ -23,6 +23,7 @@ description: >-
    ```
 4. 若关联原型气泡，同步更新该气泡 `comments/{模块名}.json`：置 `status: "question"`、`depId: "DEP-001"`，并刷新 `offline-data.js`：
    `node .agents/tools/prototype-compiler/generate-offline-data.mjs --system <系统名>`
+   - **反扫网页标点**：若产品经理已在原型网页手动将某气泡标为 `待外部确认`（`status: "question"` 但尚无 `depId`），执行本技能时同步将其补登进 `待确认.md` 并把新生成的 `depId` 回写进该气泡，无需重复手工登记。
 
 ### 2. 导出外部沟通问卷
 
