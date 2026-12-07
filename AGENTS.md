@@ -1,0 +1,63 @@
+# 产品线文档治理模板仓
+
+## 仓库目的
+
+- 本仓库是**多系统产品线文档治理模板**，沉淀产品设计主干、静态高保真评审原型、变更闭环与原子化决策。
+- 所有技能（`.agents/skills/`）与编译校验工具（`.agents/tools/`）均在当前仓库本地单源维护，不写入全局规则。
+
+## 仓库地图
+
+| 路径 | 内容定位 | 何时读取 |
+|---|---|---|
+| `.agents/skills/` | 8 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
+| `.agents/tools/` | 原型编译器与治理校验脚本 | 供技能自动调用，或手动做 `pre-check / post-check / init-system` 兜底核验 |
+| [示例系统/](./示例系统/AGENTS.md) | 完整样板系统（`01～06` + 可双击静态原型） | 参考样板写法、体验静态原型或新增独立系统时对照 |
+
+## 本地技能（`.agents/skills/`）
+
+| 技能 | 触发时机 | 核心作用与输出落点 |
+|---|---|---|
+| [grill-with-docs](./.agents/skills/grill-with-docs/SKILL.md) | 启动新功能、需求模糊或边界有分歧时 | 以决策树逐轮追问澄清规则；确定做近期需求即在 `03_需求变更/{单号}-{简称}/需求草稿.md` 末尾暂存新术语与关键决策（`sync` 前不污染 `04`） |
+| [to-questionnaire](./.agents/skills/to-questionnaire/SKILL.md) | 存在需客户/业务方/监管方拍板的卡点，或外部答复回流时 | 在 `03_需求变更/{单号}-{简称}/待确认.md` 按需登记 `DEP-xxx`、跨包聚合导出外部沟通问卷至 `06_日常事务/`；收到回复后销项并解除气泡的 `question` 阻塞 |
+| [prototype-design](./.agents/skills/prototype-design/SKILL.md) | 需求草稿聊定后画初版原型，或后续多轮调界面/组件/多状态时 | 按三阶组件流程维护 `02_现行原型/{端型}/src/` 与 `src/routes.ts`，离线编译生成可双击打开的 `app.bundle.js` 与 `app.css`（初版可选是否同步出气泡，调界面期静默） |
+| [prototype-comments](./.agents/skills/prototype-comments/SKILL.md) | 说“生成气泡”、“生成刚才添加的气泡”、批量排期/改期或重绑锚点时 | 按“三必放 / 三不放”与四分支增量合并维护 `comments/{模块名}.json`；排期调整仅改单源 `目标Sprint` 并单向刷新 `offline-data.js` |
+| [opsx-status](./.agents/skills/opsx-status/SKILL.md) | 触发 `/opsx-status`（或只读摸底/查现状）时 | 只读查看全库变更进度、气泡计数、待回复卡点与现网 `prod-*` 基线（绝不新建或改写文件） |
+| [opsx-sync](./.agents/skills/opsx-sync/SKILL.md) | 触发 `/opsx-sync`（同步原型/气泡进主干规格）时 | 按单号或 Sprint 生成 `变更摘要.md`、转正 `04` 并按双哈希与单条指纹增量更新 `模块规格.md`（`草稿中 → 已入规格`） |
+| [opsx-archive](./.agents/skills/opsx-archive/SKILL.md) | 触发 `/opsx-archive`（投产验收归档上线）时 | 自动销项关联确认气泡 `DEP`、删草稿生快照、移入 `05_历史归档/已合并变更/` 并打 `prod-*` 标签（`已入规格 → 已上线`） |
+| [opsx-unsync](./.agents/skills/opsx-unsync/SKILL.md) | 触发 `/opsx-unsync`（仅已入规格单据彻底砍单废弃）时 | 从主干与原型回退该单改动、置关联决策为`已被替代`并移入 `05_历史归档/已废弃变更/`（普通顺延禁用） |
+
+## 真值分工与按任务读取重心
+
+| 任务场景 | 优先读取 | 禁止 / 避坑边界 |
+|---|---|---|
+| **需求澄清 / 功能设计 / 冲突评估** | 目标系统 `01_现行规格/`、`03_需求变更/`、`04_决策术语/`（仅读 `有效` 决策）；评大方向先读 `产品定位.md` | **无需通读 `02_现行原型/` 源码**；`设计中` 变更与 `pending / needs-review / question` 气泡均视为未确认 |
+| **主干演进 vs 远期分支隔离** | 近期确认需求写入 `03_需求变更/{单号}-{简称}/需求草稿.md` | 纯咨询摸底不建包；几个月后的远期大探索走独立 `git worktree` 分支 |
+| **生产现网盘点 / 对外《用户操作手册》** | 按最新 `prod-*` Git 标签读取 `01_现行规格/`，并结合 `03_需求变更/` 排除未归档顺延项 | **禁读 `产品定位.md`**（防止内部战略与商业壁垒话术外泄） |
+| **追溯历史 / 日常事务** | 历史改动查 `05_历史归档/已合并变更/`；规划与日常材料读写 `06_日常事务/` | 不把周报汇报当作已生效规则 |
+
+## 常用脚本命令
+
+日常操作优先通过上方技能触发；手动核验或新开系统可执行以下命令（**首次本地编译原型前，需在 `.agents/tools/` 执行一次 `npm install`**）：
+
+```powershell
+# 1. 新建独立具体系统骨架
+node .agents/tools/opsx-cli/cli.mjs init-system <系统名>
+
+# 2. 编译端型静态原型（生成 app.bundle.js / app.css 并刷新 offline-data.js）
+node .agents/tools/prototype-compiler/build.mjs --system <系统名>
+
+# 3. 仅刷新气泡与 Sprint 批次数据包（改排期或改气泡 JSON 后）
+node .agents/tools/prototype-compiler/generate-offline-data.mjs --system <系统名>
+
+# 4. 全库总览与前置/后置一致性检查
+node .agents/tools/opsx-cli/cli.mjs status
+node .agents/tools/opsx-cli/cli.mjs pre-check --system <系统名>
+node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名>
+```
+
+## 硬约束
+
+- 业务目录（`01～06`）严禁出现 `node_modules`、`package.json`、外网运行时 CDN 或散装 HTML；禁止不同具体系统之间跨目录相对互引。
+- 起草期新术语与决策暂存 `需求草稿.md` 末尾，待确认事项按需记入本包 `待确认.md`，`/opsx-sync` 前禁止提前写入 `04_决策术语/`。
+- 严禁手改 `模块规格.md` 的 `<!-- AUTO-SYNC:START -->` 同步区，以及 `app.bundle.js`、`app.css`、`offline-data.js`。
+- 所有变更同步/归档必须指定具体单号或 Sprint，严禁对 `03_需求变更` 无差别一锅端批处理。

@@ -1,0 +1,9 @@
+# 本地工具依赖与运行缓存（仅允许 .agents/tools/ 安装 node_modules）
+.agents/tools/node_modules/
+.agents/tools/**/node_modules/
+**/.venv/
+**/tmp_*/
+**/outputs/
+.DS_Store
+Thumbs.db
+*.log

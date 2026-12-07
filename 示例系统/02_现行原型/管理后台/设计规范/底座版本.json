@@ -1,0 +1,22 @@
+{
+  "compilerVersion": "1.0.0",
+  "endType": "管理后台",
+  "uiSkills": [],
+  "registries": {
+    "shadcn": "https://ui.shadcn.com/r/styles/new-york/{name}.json"
+  },
+  "components": [
+    {
+      "name": "button",
+      "source": "builtin-shadcn-compatible",
+      "path": "src/components/ui/button.tsx",
+      "note": "通用按钮组件"
+    },
+    {
+      "name": "badge",
+      "source": "builtin-shadcn-compatible",
+      "path": "src/components/ui/badge.tsx",
+      "note": "状态徽章组件"
+    }
+  ]
+}

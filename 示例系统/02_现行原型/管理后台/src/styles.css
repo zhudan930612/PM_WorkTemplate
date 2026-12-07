@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --topbar: #1a2b4a;
+  --brand: #409EFF;
+  --bg: #f0f2f5;
+  --search-bg: #f5f7fa;
+  --line: #ebeef5;
+  --text: #303133;
+  --text-2: #606266;
+  --text-3: #909399;
+}
+
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
