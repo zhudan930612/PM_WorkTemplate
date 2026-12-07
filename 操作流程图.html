@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>产品文档治理 · 项目与 8 技能流程图</title>
+<style>
+  :root {
+    --bg-page: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-muted: #F1F5F9;
+    --ink: #0F172A;
+    --ink-secondary: #475569;
+    --ink-muted: #64748B;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --pm-color: #1D4ED8;
+    --pm-bg: #EFF6FF;
+    --pm-border: #93C5FD;
+
+    --skill-color: #0F766E;
+    --skill-bg: #F0FDFA;
+    --skill-border: #5EEAD4;
+
+    --live-color: #047857;
+    --live-bg: #ECFDF5;
+    --live-border: #6EE7B7;
+
+    --danger-color: #BE123C;
+    --danger-bg: #FFF1F2;
+    --danger-border: #FDA4AF;
+
+    --amber-color: #B45309;
+    --amber-bg: #FFFBEB;
+    --amber-border: #FCD34D;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+
+    --font-sans: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Single-line Sticky Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand-mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--skill-color);
+    box-shadow: 0 0 0 3px var(--skill-bg);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .path-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pill-btn:hover { background: var(--bg-muted); color: var(--ink); border-color: var(--border-strong); }
+  .pill-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .zoom-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .zoom-group button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+  }
+  .zoom-group button:last-child { border-right: none; }
+  .zoom-group button:hover { background: var(--bg-muted); color: var(--ink); }
+  .zoom-val {
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    border-right: 1px solid var(--border);
+    min-width: 46px;
+    text-align: center;
+  }
+
+  .legend-wrap { position: relative; }
+  .legend-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .legend-btn:hover, .legend-btn.open { background: var(--bg-muted); color: var(--ink); }
+  .legend-popover {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 288px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    padding: 14px;
+    z-index: 80;
+  }
+  .legend-popover.open { display: block; }
+  .legend-popover h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--ink); }
+  .legend-grid { display: grid; gap: 7px; font-size: 12px; color: var(--ink-secondary); }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+  .swatch-diamond {
+    width: 11px; height: 11px;
+    transform: rotate(45deg);
+    border: 1.5px solid var(--pm-color);
+    background: #FFFFFF;
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+  .legend-divider { height: 1px; background: var(--border); margin: 9px 0; }
+
+  /* Viewport */
+  .viewport {
+    width: 100%;
+    overflow: auto;
+    padding: 20px 24px 64px;
+  }
+  .canvas-sizer {
+    margin: 0 auto;
+    transform-origin: top center;
+  }
+
+  /* Main Canvas: fits cleanly within 1440px (total 1060px) */
+  .flow-canvas {
+    position: relative;
+    width: 1060px;
+    background-color: var(--bg-surface);
+    background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+    padding: 22px 76px 36px 96px; /* Left 96px clean return gutter; right 76px margin */
+  }
+
+  /* Top Auxiliary Bar */
+  .aux-strip {
+    position: relative;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px dashed var(--border-strong);
+  }
+  .aux-card {
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+  }
+  .aux-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .aux-card.selected { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2), var(--shadow-md); border-color: var(--skill-color); }
+  .aux-card.dimmed { opacity: 0.24; }
+  .aux-card.skill-highlight { border-color: var(--skill-border); background: #FAFFFE; }
+
+  .aux-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
+  }
+  .aux-tag.teal { color: var(--skill-color); }
+  .aux-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .aux-sub { font-size: 11.5px; color: var(--ink-secondary); margin-top: 2px; }
+
+  /* 9-Row Dual-Column Grid: Col A (300px) + 168px wide connector corridor + Col B (300px) */
+  .flow-grid {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 300px 300px;
+    column-gap: 168px;
+    row-gap: 54px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .cell-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+  }
+
+  /* Compact Cards (max 3 short items: badge + title + 1-line key point) */
+  .node {
+    position: relative;
+    width: 280px;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 13px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+    user-select: none;
+  }
+  .node:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .node.selected {
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.22), var(--shadow-md);
+    border-color: var(--pm-color) !important;
+  }
+  .node.dimmed { opacity: 0.22; }
+  .node.highlighted { opacity: 1; }
+
+  .node.kind-skill { border-color: var(--skill-border); background: #FFFFFF; }
+  .node.kind-pm { border-color: var(--pm-border); background: #F8FBFF; }
+  .node.kind-live { border-color: var(--live-border); background: #F3FBF7; }
+  .node.kind-danger { border-color: var(--danger-border); background: #FFF8F9; }
+  .node.kind-amber { border-color: var(--amber-border); background: #FFFDF6; }
+
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 7px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--skill-bg);
+    color: var(--skill-color);
+    border: 1px solid var(--skill-border);
+  }
+  .badge.pm {
+    font-family: var(--font-sans);
+    background: var(--pm-bg);
+    color: var(--pm-color);
+    border-color: var(--pm-border);
+  }
+  .badge.amber {
+    font-family: var(--font-sans);
+    background: var(--amber-bg);
+    color: var(--amber-color);
+    border-color: var(--amber-border);
+  }
+  .badge.danger {
+    background: var(--danger-bg);
+    color: var(--danger-color);
+    border-color: var(--danger-border);
+  }
+  .badge.live {
+    background: var(--live-bg);
+    color: var(--live-color);
+    border-color: var(--live-border);
+  }
+
+  .state-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1.5px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .state-draft { background: #FEF3C7; color: #92400E; }
+  .state-spec { background: #DBEAFE; color: #1E40AF; }
+  .state-live { background: #D1FAE5; color: #065F46; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .node-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .node-point {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .node-auto-list {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+  }
+  .node-say {
+    margin-top: 6px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--skill-bg);
+    color: #0F5E57;
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .node.kind-danger .node-say { background: #FFF1F2; color: #9F1239; }
+  .node.kind-live .node-say { background: #ECFDF5; color: #065F46; }
+
+  /* Diamond Decision Node */
+  .node.shape-diamond {
+    width: 248px;
+    height: 88px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .node.shape-diamond:hover { transform: translateY(-1px); box-shadow: none; }
+  .diamond-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .diamond-svg polygon {
+    fill: #FFFFFF;
+    stroke: var(--pm-color);
+    stroke-width: 1.75;
+    transition: stroke 0.15s ease, filter 0.15s ease;
+  }
+  .node.shape-diamond:hover .diamond-svg polygon {
+    filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.12));
+  }
+  .node.shape-diamond.selected .diamond-svg polygon {
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 6px rgba(29, 78, 216, 0.28));
+  }
+  .diamond-text {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 0 36px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+    pointer-events: none;
+  }
+
+  /* SVG Edges Overlay ABOVE node borders so arrowheads & labels are never clipped */
+  .edges-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+    overflow: visible;
+  }
+  .edge-path {
+    fill: none;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.2s ease, stroke-width 0.15s ease;
+  }
+  .edge-path.dashed { stroke-dasharray: 5 4; }
+  .edge-path.dimmed { opacity: 0.14; }
+  .edge-path.highlighted { stroke-width: 2.35; opacity: 1; }
+
+  .edge-label-bg {
+    fill: #FFFFFF;
+    stroke: #CBD5E1;
+    stroke-width: 1;
+    rx: 5;
+    ry: 5;
+  }
+  .edge-label-text {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    fill: #334155;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .edge-label-group.dimmed { opacity: 0.14; }
+  .edge-label-group.warn .edge-label-bg { fill: #FFF1F2; stroke: #FDA4AF; }
+  .edge-label-group.warn .edge-label-text { fill: #9F1239; }
+  .edge-label-group.ok .edge-label-bg { fill: #ECFDF5; stroke: #6EE7B7; }
+  .edge-label-group.ok .edge-label-text { fill: #065F46; }
+  .edge-label-group.loop .edge-label-bg { fill: #F0FDFA; stroke: #5EEAD4; }
+  .edge-label-group.loop .edge-label-text { fill: #115E59; }
+
+  /* Slide-over Usage Drawer */
+  .drawer {
+    position: fixed;
+    top: 56px;
+    right: 16px;
+    bottom: 16px;
+    width: 376px;
+    max-width: calc(100vw - 32px);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .drawer-role { font-size: 11px; font-weight: 700; color: var(--skill-color); margin-bottom: 3px; }
+  .drawer-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+  .drawer-close {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .drawer-close:hover { background: var(--bg-muted); color: var(--ink); }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .detail-block h5 { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); }
+  .detail-block p { margin: 0; font-size: 13px; color: var(--ink); line-height: 1.6; }
+  .cmd-box {
+    position: relative;
+    background: #0F172A;
+    color: #F8FAFC;
+    border-radius: 8px;
+    padding: 10px 64px 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .copy-btn {
+    position: absolute; top: 7px; right: 7px;
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #F8FAFC;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.2); }
+  .path-list { display: flex; flex-direction: column; gap: 5px; }
+  .path-item {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border);
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .warn-box {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: #881337;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .drawer-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-muted);
+    border-radius: 0 0 12px 12px;
+  }
+  .nav-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--pm-bg); border-color: var(--pm-color); color: var(--pm-color); }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .step-counter { font-size: 11.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+  @media print {
+    .topbar, .drawer { display: none !important; }
+    .viewport { padding: 0; overflow: visible; }
+    .canvas-sizer { transform: none !important; }
+    .flow-canvas { box-shadow: none; border: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <h1>产品文档治理 · 项目与 8 技能流程图</h1>
+  </div>
+
+  <nav class="path-filters" aria-label="场景路径高亮">
+    <button class="pill-btn active" data-flow="all">全部</button>
+    <button class="pill-btn" data-flow="main">标准主线</button>
+    <button class="pill-btn" data-flow="external">外部卡点</button>
+    <button class="pill-btn" data-flow="change">研发期变更</button>
+  </nav>
+
+  <div class="tools">
+    <div class="zoom-group">
+      <button type="button" id="zoom-out" title="缩小">−</button>
+      <span class="zoom-val" id="zoom-val">100%</span>
+      <button type="button" id="zoom-in" title="放大">+</button>
+      <button type="button" id="zoom-fit" title="适配宽度">适配</button>
+    </div>
+    <div class="legend-wrap">
+      <button type="button" class="legend-btn" id="legend-toggle">图例</button>
+      <div class="legend-popover" id="legend-popover">
+        <h4>图形说明（点击任意卡片可看详细用法）</h4>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="swatch" style="background:var(--skill-bg);border:1.5px solid var(--skill-border);"></span><span>AI 技能（含 /技能名 与触发时机）</span></div>
+          <div class="legend-item"><span class="swatch" style="background:var(--pm-bg);border:1.5px solid var(--pm-border);"></span><span>产品经理网页操作</span></div>
+          <div class="legend-item"><span class="swatch-diamond"></span><span>条件判断 / 闸门</span></div>
+          <div class="legend-item"><span class="swatch" style="background:var(--live-bg);border:1.5px solid var(--live-border);"></span><span>生产基线（prod-*）</span></div>
+          <div class="legend-item"><span class="swatch" style="background:var(--danger-bg);border:1.5px solid var(--danger-border);"></span><span>彻底砍单回退</span></div>
+        </div>
+        <div class="legend-divider"></div>
+        <div class="legend-grid">
+          <div><strong>阶段流转：</strong>● 草稿中 → ● 已入规格 → ● 已上线</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="viewport" id="viewport">
+  <div class="canvas-sizer" id="canvas-sizer">
+    <div class="flow-canvas" id="flow-canvas">
+
+      <!-- Top Auxiliary Entry Strip -->
+      <section class="aux-strip" aria-label="随时可用与特殊入口">
+        <div class="aux-card skill-highlight" id="n-status" data-flows="all main external change">
+          <div class="aux-tag teal">/opsx-status · 随时只读</div>
+          <div class="aux-title">查进度 / 气泡 / prod-*</div>
+          <div class="aux-sub">随时摸底，绝不改文件</div>
+          <div class="node-say">说：“查下当前进度与卡点”</div>
+        </div>
+
+        <div class="aux-card" id="n-init" data-flows="all">
+          <div class="aux-tag">init-system · 新开系统</div>
+          <div class="aux-title">一键生成 01～06 骨架</div>
+          <div class="aux-sub">首次需先 npm install</div>
+        </div>
+
+        <div class="aux-card" id="n-special" data-flows="all">
+          <div class="aux-tag">INIT / MINOR-YYYYMMDD</div>
+          <div class="aux-title">老库还原 / 错字直改</div>
+          <div class="aux-sub">不建 03，直进 ②③ 步</div>
+        </div>
+
+        <div class="aux-card" id="n-worktree" data-flows="all">
+          <div class="aux-tag">git worktree · 远期</div>
+          <div class="aux-title">数月后大改分支隔离</div>
+          <div class="aux-sub">拍板后再合回主干</div>
+        </div>
+      </section>
+
+      <!-- SVG Arrow Layer -->
+      <svg class="edges-svg" id="edges-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-main" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8" />
+          </marker>
+          <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F766E" />
+          </marker>
+          <marker id="arrow-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#DC2626" />
+          </marker>
+          <marker id="arrow-live" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857" />
+          </marker>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748B" />
+          </marker>
+        </defs>
+      </svg>
+
+      <!-- 9-Row Zero-Collision Flow Grid -->
+      <div class="flow-grid">
+
+        <!-- ROW 1 -->
+        <div class="cell">
+          <div class="node kind-skill" id="n1-grill" data-flows="all main external">
+            <div class="node-top">
+              <span class="badge">① /grill-with-docs</span>
+              <span class="state-chip state-draft"><span class="dot"></span>草稿中</span>
+            </div>
+            <div class="node-title">需求澄清与起草</div>
+            <div class="node-point">追问边界 → 写 03/需求草稿.md</div>
+            <div class="node-say">说：“我要做备案导出，帮我梳理需求”</div>
+          </div>
+        </div>
+        <div class="cell"></div>
+
+        <!-- ROW 2 -->
+        <div class="cell">
+          <div class="node shape-diamond" id="n1-dep-gate" data-flows="all main external">
+            <svg class="diamond-svg" viewBox="0 0 248 88" preserveAspectRatio="none">
+              <polygon points="124,2 246,44 124,86 2,44" />
+            </svg>
+            <div class="diamond-text">有需外部拍板的卡点？</div>
+          </div>
+        </div>
+        <div class="cell">
+          <div class="node kind-skill" id="n1-quest" data-flows="all external">
+            <div class="node-top">
+              <span class="badge">/to-questionnaire</span>
+            </div>
+            <div class="node-title">记卡点 · 导对外问卷</div>
+            <div class="node-point">起草口头记 / 原型标待确认 → 待确认.md</div>
+            <div class="node-say">说：“把待确认问题导出给客户的问卷”</div>
+          </div>
+        </div>
+
+        <!-- ROW 3 -->
+        <div class="cell">
+          <div class="node kind-skill" id="n2-design" data-flows="all main external change">
+            <div class="node-top">
+              <span class="badge">② /prototype-design</span>
+              <span class="state-chip state-draft"><span class="dot"></span>草稿中</span>
+            </div>
+            <div class="node-title">绘制静态可交互原型</div>
+            <div class="node-point">生成可双击打开的 index.html</div>
+            <div class="node-say">说：“按这份草稿帮我画初版原型”</div>
+          </div>
+        </div>
+        <div class="cell"></div>
+
+        <!-- ROW 4 -->
+        <div class="cell">
+          <div class="node kind-pm" id="n3-review" data-flows="all main external change">
+            <div class="node-top">
+              <span class="badge pm">③ PM 双击网页审阅</span>
+              <span class="state-chip state-draft"><span class="dot"></span>草稿中</span>
+            </div>
+            <div class="node-title">试用原型并点选确认气泡</div>
+            <div class="node-point">打点/改字/标待确认 → 确认此条</div>
+          </div>
+        </div>
+        <div class="cell">
+          <div class="node kind-skill" id="n3-comments" data-flows="all main external change">
+            <div class="node-top">
+              <span class="badge">/prototype-comments</span>
+            </div>
+            <div class="node-title">生成 / 补全 / 改期气泡</div>
+            <div class="node-point">更新 comments/*.json 与排期</div>
+            <div class="node-say">说：“生成刚才添加的气泡”</div>
+          </div>
+        </div>
+
+        <!-- ROW 5 -->
+        <div class="cell">
+          <div class="node shape-diamond" id="n3-gate" data-flows="all main external change">
+            <svg class="diamond-svg" viewBox="0 0 248 88" preserveAspectRatio="none">
+              <polygon points="124,2 246,44 124,86 2,44" />
+            </svg>
+            <div class="diamond-text">气泡全确认且过审？</div>
+          </div>
+        </div>
+        <div class="cell"></div>
+
+        <!-- ROW 6 -->
+        <div class="cell">
+          <div class="node kind-skill" id="n4-sync" data-flows="all main change">
+            <div class="node-top">
+              <span class="badge">④ /opsx-sync</span>
+              <span class="state-chip state-spec"><span class="dot"></span>已入规格</span>
+            </div>
+            <div class="node-title">定型同步入主干规格</div>
+            <div class="node-auto-list">
+              <div>· 停用草稿，生成单源 变更摘要.md</div>
+              <div>· 自动关闭 待确认.md 里已解决的卡点</div>
+              <div>· 新术语与决策转正入 04_决策术语/</div>
+              <div>· 增量重写变动页 模块规格.md 并刷新气泡态</div>
+            </div>
+            <div class="node-say">说：“把 0001 同步进现行规格”</div>
+          </div>
+        </div>
+        <div class="cell"></div>
+
+        <!-- ROW 7 -->
+        <div class="cell">
+          <div class="node shape-diamond" id="n4-dev-gate" data-flows="all main change">
+            <svg class="diamond-svg" viewBox="0 0 248 88" preserveAspectRatio="none">
+              <polygon points="124,2 246,44 124,86 2,44" />
+            </svg>
+            <div class="diamond-text">研发测试期有变化？</div>
+          </div>
+        </div>
+        <div class="cell">
+          <div class="cell-stack">
+            <div class="node kind-amber" id="n4-tweak" data-flows="all change">
+              <div class="node-top">
+                <span class="badge amber">分支 A · 规则微调</span>
+                <span class="state-chip state-draft"><span class="dot"></span>退回草稿</span>
+              </div>
+              <div class="node-title">网页原地改字并点确认</div>
+              <div class="node-point">改字即回退草稿，须重同步</div>
+            </div>
+
+            <div class="node kind-danger" id="n4-unsync" data-flows="all change">
+              <div class="node-top">
+                <span class="badge danger">分支 B · /opsx-unsync</span>
+              </div>
+              <div class="node-title">彻底砍单废弃（极慎用）</div>
+              <div class="node-point">回退主干 → 移入 已废弃变更/</div>
+              <div class="node-say">说：“0002 彻底砍单了，帮我回退废弃”</div>
+            </div>
+
+            <div class="node kind-skill" id="n4-defer" data-flows="all change">
+              <div class="node-top">
+                <span class="badge">分支 C · 改期顺延</span>
+              </div>
+              <div class="node-title">仅改单源 目标Sprint</div>
+              <div class="node-point">不拆主干，等下期投产再归档</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 8 -->
+        <div class="cell">
+          <div class="node shape-diamond" id="n5-gate" data-flows="all main external change">
+            <svg class="diamond-svg" viewBox="0 0 248 88" preserveAspectRatio="none">
+              <polygon points="124,2 246,44 124,86 2,44" />
+            </svg>
+            <div class="diamond-text">验收通过且无卡点？</div>
+          </div>
+        </div>
+        <div class="cell">
+          <div class="node kind-pm" id="n5-fix-dep" data-flows="all external">
+            <div class="node-top">
+              <span class="badge pm">归档阻塞处理</span>
+            </div>
+            <div class="node-title">补齐外部回复并确认</div>
+            <div class="node-point">解除气泡与待确认.md 中的未决项</div>
+          </div>
+        </div>
+
+        <!-- ROW 9 -->
+        <div class="cell">
+          <div class="node kind-live" id="n5-archive" data-flows="all main external change">
+            <div class="node-top">
+              <span class="badge live">⑤ /opsx-archive</span>
+              <span class="state-chip state-live"><span class="dot"></span>已上线</span>
+            </div>
+            <div class="node-title">投产验收归档上线</div>
+            <div class="node-auto-list">
+              <div>· 自动关闭 待确认.md 里已解决的卡点</div>
+              <div>· 删除 需求草稿.md，生成归档快照</div>
+              <div>· 整包移入 05_历史归档/已合并变更/</div>
+              <div>· 打 prod-* 生产基线标，气泡变 ● 已上线</div>
+            </div>
+            <div class="node-say">说：“2026-S02 已上线，帮我归档”</div>
+          </div>
+        </div>
+        <div class="cell">
+          <div class="node kind-live" id="n5-manual" data-flows="all main">
+            <div class="node-top">
+              <span class="badge live">06_日常事务（可选）</span>
+            </div>
+            <div class="node-title">复用主流程沉淀，产出日常材料</div>
+            <div class="node-point">汇报/规划/手册 · 对外只读已上线版</div>
+            <div class="node-say">说：“按主干规格帮我写汇报或手册”</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Slide-over Usage Inspector -->
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-role" id="d-role"></div>
+      <h2 class="drawer-title" id="d-title"></h2>
+    </div>
+    <button type="button" class="drawer-close" id="d-close" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+  <div class="drawer-footer">
+    <button type="button" class="nav-btn" id="d-prev">← 上一步</button>
+    <span class="step-counter" id="d-counter"></span>
+    <button type="button" class="nav-btn" id="d-next">下一步 →</button>
+  </div>
+</aside>
+
+<script>
+(function () {
+  const NODE_DATA = {
+    "n-status": {
+      role: "随时可用 · 只读摸底",
+      title: "/opsx-status —— 查看全库进度与基线",
+      when: "想盘点当前系统有哪些变更在做、有多少待确认气泡、卡点在哪里、线上跑的哪一版时随时触发。",
+      say: "/opsx-status",
+      outputs: ["只读汇报各系统进度、气泡计数、待回复卡点与最新 prod-* 标签。"],
+      tip: "严格只读，不会新建空文件夹或修改任何文件。"
+    },
+    "n-init": {
+      role: "特殊入口 · 初始化",
+      title: "新建独立业务系统目录",
+      when: "产品线要新增一套独立业务系统（如“巡查系统”）时运行一次。",
+      say: "帮我初始化一个新的业务系统，名称叫「巡查系统」",
+      outputs: ["生成 01～06 标准目录与空白可双击原型。"],
+      tip: "首次编译原型前，需在 .agents/tools/ 执行一次 npm install。"
+    },
+    "n-special": {
+      role: "特殊入口 · 两个保留单号",
+      title: "INIT（老库还原）与 MINOR-YYYYMMDD（极小微调）",
+      when: "1) 把现有老系统截图与旧文档 1:1 还原入库；2) 只改错别字或单位文案，不涉及任何业务规则变化。",
+      say: "按 INIT 初始基线帮我还原老系统原型与规则\n（或）按 MINOR-YYYYMMDD 帮我修改页面错别字并同步规格",
+      outputs: ["不在 03_需求变更/ 建文件夹，直接进入步骤 ②③ 处理原型与气泡后运行 /opsx-sync。"],
+      tip: "不可借 MINOR 夹带真实业务规则变更。"
+    },
+    "n-worktree": {
+      role: "特殊入口 · 远期大探索",
+      title: "数月后的大改版走独立 git worktree",
+      when: "探索几个月后才可能落地的大型重构，避免弄乱开发正在参考的现行原型与规格。",
+      say: "这个重构几个月后才可能做，帮我开独立 git worktree 分支探索方案",
+      outputs: ["独立分支工作区（拍板排期后合回主干，否决则直接丢弃）。"],
+      tip: "近期确定要做的迭代直接留在主干 03_需求变更/。"
+    },
+    "n1-grill": {
+      role: "步骤 ① · /grill-with-docs",
+      title: "需求澄清与起草",
+      when: "启动近期新需求或边界还模糊时使用，AI 会对照现行规格先排冲突再逐轮追问。",
+      say: "/grill-with-docs 我想在备案导出里增加按状态筛选和明细校验\n（若遇定不了的规则可直接说：这点先记下待确认，先按 3 天暂定继续）",
+      outputs: ["03_需求变更/{单号}-{简称}/需求草稿.md（新术语决策暂存文末）", "若口头要求记待确认：同包按需生成 待确认.md（记录外部待回复问题，暂不绑气泡）"],
+      tip: "每轮 3～5 题可用“全按推荐 / 第2选B”快速拍板；/opsx-sync 前禁止提前写入 04_决策术语/。"
+    },
+    "n1-dep-gate": {
+      role: "步骤 ① · 边界分流",
+      title: "是否有需外部/客户/监管拍板的卡点？",
+      when: "内部能全拍板 → 直接进入步骤 ②；有外部待确认项 → 先记卡点并按暂定方案继续。",
+      say: "第 2 点需客户确认，先按暂定方案继续，并登记到待确认里",
+      outputs: ["有卡点走右侧 /to-questionnaire；无卡点直进 /prototype-design。"],
+      tip: "遇到外部卡点不必干等阻塞进度，对应气泡标为「待外部确认」即可。"
+    },
+    "n1-quest": {
+      role: "步骤 ① / ③ · /to-questionnaire（双入口触发）",
+      title: "登记卡点与导出对外问卷",
+      when: "1) 起草澄清时发现定不了的外部规则，直接让 AI 记下待确认并按暂定方案继续；2) 原型评审时在网页将某气泡标为「待外部确认」后，跑本技能补登并汇总导问卷。",
+      say: "第 2 点先记下待确认（需问客户），按暂定方案继续，并运行 /to-questionnaire 导出问卷",
+      outputs: ["03_需求变更/{单号}/待确认.md（外部待确认清单）", "06_日常事务/待确认问卷-*.md（非技术口吻对外问卷）"],
+      tip: "收到外部回复后：已绑定网页气泡的直接在网页改好点「确认此条」，后续同步或归档会自动关闭 待确认.md 里对应卡点；页面上没控件的纯全局问题需通知 AI 回填。"
+    },
+    "n2-design": {
+      role: "步骤 ② · /prototype-design",
+      title: "绘制离线静态可交互原型",
+      when: "草稿聊定准备画初版界面，或后续调整页面布局、弹窗与空态/异常等多状态时。",
+      say: "/prototype-design 按需求草稿画出这些页面和弹窗并补齐多状态",
+      outputs: ["02_现行原型/{端型}/index.html（单文件可双击打开）"],
+      tip: "调界面阶段 AI 默认静默不乱改气泡。"
+    },
+    "n3-review": {
+      role: "步骤 ③ · 产品经理网页交互",
+      title: "双击 index.html 审阅与点确认",
+      when: "在浏览器双击打开本地 index.html 检查页面，并逐条审阅、补充、标「待外部确认」或点击确认。",
+      say: "（网页首次点「创建规则文件」授权目录自动保存；按 F8 进入纯净演示模式）",
+      outputs: ["点击绿色「确认此条」将气泡审阅态置为「已确认」（同步前仍显示 ● 草稿中）；", "对外部尚无定论的规则可点标「待外部确认」交由 /to-questionnaire 补登导出。"],
+      tip: "点「添加气泡」只需选变更单，Sprint 自动由单源决定，无需重复选批次。"
+    },
+    "n3-comments": {
+      role: "步骤 ③ · /prototype-comments",
+      title: "生成、补全或改期规则气泡",
+      when: "1) 初版原型自动出初始气泡；2) 网页打点留备注后说“生成刚才添加的气泡”；3) 变更单调整 Sprint 排期。",
+      say: "生成刚才添加的气泡\n（或）把 0002 的排期调整到 2026-S03",
+      outputs: ["02_现行原型/{端型}/comments/*.json", "02_现行原型/{端型}/offline-data.js"],
+      tip: "若起草期已在 待确认.md 预先记过外部待确认项（暂未绑气泡），生成对应控件气泡时会自动关联同一条记录并回填气泡 ID，不会重复登记；且不覆盖网页已有文案。"
+    },
+    "n3-gate": {
+      role: "步骤 ③ · 同步准入闸门",
+      title: "气泡是否已全部「确认」且通过评审？",
+      when: "准备定型写进正式模块规格之前。",
+      say: "",
+      outputs: ["若仍有「待审阅 / 需复核 / 待外部确认」，拦截并退回网页补确认。"],
+      tip: "右侧抽屉顶部统计条可一键筛选出全部未确认气泡。"
+    },
+    "n4-sync": {
+      role: "步骤 ④ · /opsx-sync",
+      title: "定型同步入主干规格",
+      when: "研发评审通过且气泡全部确认后，或研发期原地改字确认后触发。",
+      say: "/opsx-sync --change 0001\n（或） /opsx-sync --sprint 2026-S02",
+      outputs: ["增量重写变动页 模块规格.md", "生成 变更摘要.md 并转正 04_决策术语/", "状态跃迁：● 草稿中 → ● 已入规格"],
+      tip: "必须指定具体单号或 Sprint，严禁对 03_需求变更/ 无差别一锅端同步。"
+    },
+    "n4-dev-gate": {
+      role: "步骤 ④ · 研发期分支选择",
+      title: "研发与测试期间是否发生变更？",
+      when: "需求已进入开发阶段，遇到规则调整、排期变化或砍单时分流处理。",
+      say: "",
+      outputs: ["无变化 → 进入步骤 ⑤ 归档；微调 → 改字重同步；顺延 → 只改单源排期；砍单 → /opsx-unsync。"],
+      tip: "普通顺延严禁使用 /opsx-unsync 拆主干。"
+    },
+    "n4-tweak": {
+      role: "分支 A · 规则微调",
+      title: "网页原地改字确认后重跑 /opsx-sync",
+      when: "研发测试期间需要微调校验口径或弹窗文案。",
+      say: "我在网页改完 0002 的气泡并点确认了，请重跑 /opsx-sync --change 0002",
+      outputs: ["改字即自动退回 ● 草稿中；确认并重同步后恢复 ● 已入规格。"],
+      tip: "直接原地改字，不要克隆重复气泡。"
+    },
+    "n4-unsync": {
+      role: "分支 B · /opsx-unsync",
+      title: "彻底砍单废弃回退（极慎用）",
+      when: "仅用于已入规格但业务方确认永久取消的需求。",
+      say: "/opsx-unsync --change 0002 彻底废弃该需求",
+      outputs: ["回退 01_现行规格/ 与 02_现行原型/ 改动，决策置「已被替代」，移入 05_历史归档/已废弃变更/。"],
+      tip: "临时顺延禁用此技能。"
+    },
+    "n4-defer": {
+      role: "分支 C · 临时顺延",
+      title: "仅改 变更摘要.md 的 目标Sprint",
+      when: "需求还要做，只是本 Sprint 发不了要顺延到下期。",
+      say: "把 0002 顺延到 2026-S03",
+      outputs: ["仅更新单源 目标Sprint 并刷新 offline-data.js，主干规格零改动。"],
+      tip: "等下个 Sprint 实际投产时再按正常流程归档。"
+    },
+    "n5-gate": {
+      role: "步骤 ⑤ · 归档闸门",
+      title: "上线验收通过，且无未决外部卡点？",
+      when: "功能已正式发布验收、准备归档打生产基线之前。",
+      say: "",
+      outputs: ["在网页点过确认的气泡，其关联的 待确认.md 卡点会自动关闭；若仍有「待外部确认」气泡，或页面上没挂控件的待回复问题，会拦截提醒。"],
+      tip: "先处理阻塞项再归档，保证现网基线 100% 确定。"
+    },
+    "n5-fix-dep": {
+      role: "步骤 ⑤ · 解除阻塞",
+      title: "补齐外部答复并完成确认",
+      when: "归档被拦截提示有未完结外部卡点时。",
+      say: "待确认里的第 2 项客户已拍板按方案 A，请标为已确认后重试 /opsx-archive",
+      outputs: ["补全结论并在网页确认后，重新触发归档。"],
+      tip: "关联了网页气泡的待确认项，直接在网页改好点确认即可自动完成，不用再手动改表。"
+    },
+    "n5-archive": {
+      role: "步骤 ⑤ · /opsx-archive",
+      title: "投产归档上线与打 prod-* 基线",
+      when: "指定变更单或整个 Sprint 已正式投产验收后。",
+      say: "/opsx-archive --sprint 2026-S02",
+      outputs: ["生 变更归档快照.md、删草稿", "整包移入 05_历史归档/已合并变更/", "打 prod-{Sprint} 标签，气泡变为 ● 已上线"],
+      tip: "同 Sprint 若有顺延单据，需先改期或用 --change 仅归档已上线单据。"
+    },
+    "n5-manual": {
+      role: "06_日常事务 · 按需复用",
+      title: "按需读取主流程沉淀，产出日常材料",
+      when: "写周报汇报、版本规划、内部培训或对外《用户操作手册》等日常事务时，均可直接读取主流程沉淀的现行规格、决策术语与已上线基线。",
+      say: "按主干现行规格帮我整理一份版本汇报\n（对外材料）按已上线 prod-* 版本生成客户手册，不要读产品定位.md",
+      outputs: ["输出到 06_日常事务/（日常汇报、规划材料、对外文档等）。"],
+      tip: "两条边界：① 对外材料只读已上线版本且严禁读取 产品定位.md；② 06_日常事务/ 下的汇报与文档绝不作为已生效规则反向覆盖主干。"
+    }
+  };
+
+  const STEP_ORDER = [
+    "n-status", "n-init", "n-special", "n-worktree",
+    "n1-grill", "n1-dep-gate", "n1-quest",
+    "n2-design", "n3-review", "n3-comments", "n3-gate",
+    "n4-sync", "n4-dev-gate", "n4-tweak", "n4-unsync", "n4-defer",
+    "n5-gate", "n5-fix-dep", "n5-archive", "n5-manual"
+  ];
+
+  // Zero-collision edge list tailored to our 300px / 168px-corridor / 300px grid
+  const EDGES = [
+    // Row 1 -> 2
+    { from: "n1-grill", to: "n1-dep-gate", fromSide: "bottom", toSide: "top", flows: ["all", "main", "external"], tone: "main" },
+    { from: "n1-dep-gate", to: "n1-quest", fromSide: "right", toSide: "left", label: "有卡点", labelType: "warn", flows: ["all", "external"], tone: "warn" },
+    { from: "n1-dep-gate", to: "n2-design", fromSide: "bottom", toSide: "top", label: "内部拍板", labelType: "ok", flows: ["all", "main"], tone: "main" },
+    // Row 2 Col B -> Row 3 Col A via Row 2-3 horizontal gap (upper right side of n2-design)
+    { from: "n1-quest", to: "n2-design", fromSide: "bottom", toSide: "right", label: "按暂定方案继续", flows: ["all", "external"], route: "vh", enterOffset: -12, dashed: true, tone: "teal" },
+
+    // Row 3 -> 4
+    { from: "n2-design", to: "n3-review", fromSide: "bottom", toSide: "top", label: "双击打开", flows: ["all", "main", "external", "change"], tone: "main" },
+    { from: "n2-design", to: "n3-comments", fromSide: "right", toSide: "top", label: "初版出气泡", flows: ["all", "main", "external"], route: "hv", exitOffset: 14, tone: "teal" },
+
+    // Row 4 horizontal loop across 168px corridor
+    { from: "n3-review", to: "n3-comments", fromSide: "right", toSide: "left", label: "打点补气泡/改期", labelType: "loop", flows: ["all", "main", "external", "change"], exitOffset: -14, enterOffset: -14, tone: "teal" },
+    { from: "n3-comments", to: "n3-review", fromSide: "left", toSide: "right", label: "刷新回网页", labelType: "loop", flows: ["all", "main", "external", "change"], exitOffset: 16, enterOffset: 16, dashed: true, tone: "teal" },
+
+    // Row 4 -> 5 -> 6
+    { from: "n3-review", to: "n3-gate", fromSide: "bottom", toSide: "top", flows: ["all", "main", "external", "change"], tone: "main" },
+    { from: "n3-gate", to: "n3-review", fromSide: "left", toSide: "left", label: "退回补确认", labelType: "warn", flows: ["all", "external", "change"], route: "left-gutter", gutterX: 48, dashed: true, tone: "warn" },
+    { from: "n3-gate", to: "n4-sync", fromSide: "bottom", toSide: "top", label: "全确认 · 触发入规", labelType: "ok", flows: ["all", "main", "change"], tone: "main" },
+
+    // Row 6 -> 7
+    { from: "n4-sync", to: "n4-dev-gate", fromSide: "bottom", toSide: "top", flows: ["all", "main", "change"], tone: "main" },
+
+    // Row 7 Col A -> 3 stacked branches in Col B (ordered top=tweak, mid=unsync, bot=defer)
+    { from: "n4-dev-gate", to: "n4-tweak", fromSide: "right", toSide: "left", label: "规则微调", labelType: "loop", flows: ["all", "change"], route: "hv-corridor", viaXRatio: 0.32, exitOffset: -8, tone: "teal" },
+    { from: "n4-tweak", to: "n4-sync", fromSide: "top", toSide: "right", label: "重跑 /opsx-sync", labelType: "loop", flows: ["all", "change"], route: "vh", dashed: true, tone: "teal" },
+
+    { from: "n4-dev-gate", to: "n4-unsync", fromSide: "right", toSide: "left", label: "彻底砍单", labelType: "warn", flows: ["all", "change"], labelRatio: 0.68, tone: "warn" },
+    { from: "n4-dev-gate", to: "n4-defer", fromSide: "right", toSide: "left", label: "临时顺延", flows: ["all", "change"], route: "hv-corridor", viaXRatio: 0.32, exitOffset: 8, tone: "muted" },
+
+    // Row 7 -> 8 (main straight down; defer travels in blank Row7-8 gap into n5-gate top-right)
+    { from: "n4-dev-gate", to: "n5-gate", fromSide: "bottom", toSide: "top", label: "无变化", labelType: "ok", flows: ["all", "main"], tone: "main" },
+    { from: "n4-defer", to: "n5-gate", fromSide: "bottom", toSide: "top", label: "下期验收", flows: ["all", "change"], route: "gap-vh", gapYOffset: 24, enterOffset: 34, dashed: true, tone: "muted" },
+
+    // Row 8 horizontal loop across 168px corridor
+    { from: "n5-gate", to: "n5-fix-dep", fromSide: "right", toSide: "left", label: "有未决卡点", labelType: "warn", flows: ["all", "external"], exitOffset: -12, enterOffset: -12, tone: "warn" },
+    { from: "n5-fix-dep", to: "n5-gate", fromSide: "left", toSide: "right", label: "补回复重试", labelType: "loop", flows: ["all", "external"], exitOffset: 16, enterOffset: 16, dashed: true, tone: "teal" },
+
+    // Row 8 -> 9 -> Manual
+    { from: "n5-gate", to: "n5-archive", fromSide: "bottom", toSide: "top", label: "放行 · 触发归档", labelType: "ok", flows: ["all", "main", "external", "change"], tone: "live" },
+    { from: "n5-archive", to: "n5-manual", fromSide: "right", toSide: "left", label: "按需读取", flows: ["all", "main"], dashed: true, tone: "live" }
+  ];
+
+  const canvas = document.getElementById("flow-canvas");
+  const svg = document.getElementById("edges-svg");
+  const sizer = document.getElementById("canvas-sizer");
+  const viewport = document.getElementById("viewport");
+  const drawer = document.getElementById("drawer");
+  const zoomValEl = document.getElementById("zoom-val");
+
+  let currentFlow = "all";
+  let currentZoom = 1;
+  let selectedId = null;
+
+  function getBox(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    let x = 0, y = 0, cur = el;
+    while (cur && cur !== canvas) {
+      x += cur.offsetLeft;
+      y += cur.offsetTop;
+      cur = cur.offsetParent;
+    }
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    return {
+      el, x, y, w, h,
+      top: { x: x + w / 2, y },
+      bottom: { x: x + w / 2, y: y + h },
+      left: { x, y: y + h / 2 },
+      right: { x: x + w, y: y + h / 2 }
+    };
+  }
+
+  function pt(box, side, offset = 0) {
+    const p = box[side];
+    if (side === "left" || side === "right") return { x: p.x, y: p.y + offset };
+    return { x: p.x + offset, y: p.y };
+  }
+
+  function buildPathPoints(edge, fromBox, toBox) {
+    const s = pt(fromBox, edge.fromSide, edge.exitOffset || 0);
+    const e = pt(toBox, edge.toSide, edge.enterOffset || 0);
+    const route = edge.route || "auto";
+
+    if (route === "left-gutter") {
+      const gx = edge.gutterX || 48;
+      return [s, { x: gx, y: s.y }, { x: gx, y: e.y }, e];
+    }
+    if (route === "gap-vh") {
+      // Travel horizontally inside blank vertical gap below source card, then drop cleanly onto diamond top-right slope
+      const gy = s.y + (edge.gapYOffset || 24);
+      const slopeEnd = { x: e.x, y: toBox.y + 13 };
+      return [s, { x: s.x, y: gy }, { x: slopeEnd.x, y: gy }, slopeEnd];
+    }
+    if (route === "vh") {
+      return [s, { x: s.x, y: e.y }, e];
+    }
+    if (route === "hv") {
+      return [s, { x: e.x, y: s.y }, e];
+    }
+    if (route === "hv-corridor") {
+      const mx = s.x + (e.x - s.x) * (edge.viaXRatio || 0.5);
+      return [s, { x: mx, y: s.y }, { x: mx, y: e.y }, e];
+    }
+    if (Math.abs(s.x - e.x) < 3 || Math.abs(s.y - e.y) < 3) {
+      return [s, e];
+    }
+    const hStart = edge.fromSide === "left" || edge.fromSide === "right";
+    const hEnd = edge.toSide === "left" || edge.toSide === "right";
+    if (hStart && hEnd) {
+      const mx = (s.x + e.x) / 2;
+      return [s, { x: mx, y: s.y }, { x: mx, y: e.y }, e];
+    }
+    if (!hStart && !hEnd) {
+      const my = (s.y + e.y) / 2;
+      return [s, { x: s.x, y: my }, { x: e.x, y: my }, e];
+    }
+    if (hStart) return [s, { x: e.x, y: s.y }, e];
+    return [s, { x: s.x, y: e.y }, e];
+  }
+
+  function pointsToRoundedPath(pts, radius = 8) {
+    const clean = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const prev = clean[clean.length - 1];
+      if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) > 1) clean.push(pts[i]);
+    }
+    if (clean.length < 2) return "";
+    if (clean.length === 2) return `M ${clean[0].x} ${clean[0].y} L ${clean[1].x} ${clean[1].y}`;
+    let d = `M ${clean[0].x} ${clean[0].y}`;
+    for (let i = 1; i < clean.length - 1; i++) {
+      const p0 = clean[i - 1], p1 = clean[i], p2 = clean[i + 1];
+      const d1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const d2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const r = Math.min(radius, d1 / 2, d2 / 2);
+      if (r < 1) { d += ` L ${p1.x} ${p1.y}`; continue; }
+      const ax = p1.x - ((p1.x - p0.x) / d1) * r;
+      const ay = p1.y - ((p1.y - p0.y) / d1) * r;
+      const bx = p1.x + ((p2.x - p1.x) / d2) * r;
+      const by = p1.y + ((p2.y - p1.y) / d2) * r;
+      d += ` L ${ax} ${ay} Q ${p1.x} ${p1.y} ${bx} ${by}`;
+    }
+    const last = clean[clean.length - 1];
+    return d + ` L ${last.x} ${last.y}`;
+  }
+
+  function pickLabelPos(pts, edge) {
+    if (edge.route === "left-gutter") {
+      return { x: pts[1].x, y: (pts[1].y + pts[2].y) / 2 };
+    }
+    if (edge.route === "gap-vh") {
+      return { x: pts[2].x + (pts[1].x - pts[2].x) * 0.45, y: pts[1].y };
+    }
+    if (edge.route === "hv-corridor") {
+      // Place label on the horizontal final leg entering the target card cleanly
+      return { x: (pts[2].x + pts[3].x) / 2, y: pts[2].y };
+    }
+    if (edge.route === "vh" || edge.route === "hv") {
+      // Pick the longer clean leg
+      const d1 = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const d2 = Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y);
+      return d1 >= d2
+        ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+        : { x: (pts[1].x + pts[2].x) / 2, y: (pts[1].y + pts[2].y) / 2 };
+    }
+    let bestLen = -1;
+    let bestMid = { x: pts[0].x, y: pts[0].y };
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      if (len > bestLen) {
+        bestLen = len;
+        const t = edge.labelRatio || 0.5;
+        bestMid = {
+          x: pts[i].x + (pts[i + 1].x - pts[i].x) * t,
+          y: pts[i].y + (pts[i + 1].y - pts[i].y) * t
+        };
+      }
+    }
+    return bestMid;
+  }
+
+  function renderEdges() {
+    const defs = svg.querySelector("defs");
+    svg.innerHTML = "";
+    svg.appendChild(defs);
+    svg.setAttribute("viewBox", `0 0 ${canvas.offsetWidth} ${canvas.offsetHeight}`);
+
+    const colors = { main: "#1D4ED8", teal: "#0F766E", warn: "#DC2626", live: "#047857", muted: "#64748B" };
+    const pathLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    const labelLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    svg.appendChild(pathLayer);
+    svg.appendChild(labelLayer);
+
+    EDGES.forEach((edge) => {
+      const fromBox = getBox(edge.from);
+      const toBox = getBox(edge.to);
+      if (!fromBox || !toBox) return;
+
+      const pts = buildPathPoints(edge, fromBox, toBox);
+      const d = pointsToRoundedPath(pts, 8);
+      const tone = edge.tone || "main";
+      const inFlow = currentFlow === "all" || edge.flows.includes(currentFlow);
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("stroke", colors[tone]);
+      path.setAttribute("marker-end", `url(#arrow-${tone})`);
+      path.classList.add("edge-path");
+      if (edge.dashed) path.classList.add("dashed");
+      if (!inFlow) path.classList.add("dimmed");
+      else if (currentFlow !== "all") path.classList.add("highlighted");
+      pathLayer.appendChild(path);
+
+      if (edge.label) {
+        const pos = pickLabelPos(pts, edge);
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.classList.add("edge-label-group");
+        if (edge.labelType) g.classList.add(edge.labelType);
+        if (!inFlow) g.classList.add("dimmed");
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.classList.add("edge-label-bg");
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", pos.x);
+        text.setAttribute("y", pos.y);
+        text.classList.add("edge-label-text");
+        text.textContent = edge.label;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+        labelLayer.appendChild(g);
+
+        const bbox = text.getBBox();
+        const padX = 8, padY = 4;
+        rect.setAttribute("x", bbox.x - padX);
+        rect.setAttribute("y", bbox.y - padY);
+        rect.setAttribute("width", bbox.width + padX * 2);
+        rect.setAttribute("height", bbox.height + padY * 2);
+      }
+    });
+  }
+
+  function applyFlowFilter(flow) {
+    currentFlow = flow;
+    document.querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.flow === flow));
+    document.querySelectorAll(".node, .aux-card").forEach((n) => {
+      const list = (n.dataset.flows || "all").split(" ");
+      const match = flow === "all" || list.includes(flow);
+      n.classList.toggle("dimmed", !match);
+      n.classList.toggle("highlighted", flow !== "all" && match);
+    });
+    renderEdges();
+  }
+
+  function applyZoom(zoom) {
+    currentZoom = Math.max(0.6, Math.min(1.25, zoom));
+    sizer.style.transform = `scale(${currentZoom})`;
+    sizer.style.width = `${canvas.offsetWidth}px`;
+    sizer.style.height = `${canvas.offsetHeight * currentZoom}px`;
+    zoomValEl.textContent = `${Math.round(currentZoom * 100)}%`;
+  }
+
+  function fitToWidth() {
+    const avail = viewport.clientWidth - 48;
+    const z = Math.min(1, Math.max(0.6, avail / canvas.offsetWidth));
+    applyZoom(Math.round(z * 20) / 20);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function openDrawer(id) {
+    const data = NODE_DATA[id];
+    if (!data) return;
+    selectedId = id;
+    document.querySelectorAll(".node, .aux-card").forEach((n) => n.classList.toggle("selected", n.id === id));
+
+    document.getElementById("d-role").textContent = data.role;
+    document.getElementById("d-title").textContent = data.title;
+
+    const body = document.getElementById("d-body");
+    body.innerHTML = "";
+
+    if (data.when) {
+      const b = document.createElement("div");
+      b.className = "detail-block";
+      b.innerHTML = `<h5>什么时候用</h5><p>${escapeHtml(data.when)}</p>`;
+      body.appendChild(b);
+    }
+    if (data.say) {
+      const b = document.createElement("div");
+      b.className = "detail-block";
+      b.innerHTML = `<h5>直接对 AI 怎么说 / 输入指令</h5><div class="cmd-box"><code>${escapeHtml(data.say).replace(/\n/g, "<br>")}</code><button type="button" class="copy-btn">复制</button></div>`;
+      const btn = b.querySelector(".copy-btn");
+      btn.addEventListener("click", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(data.say);
+        btn.textContent = "已复制";
+        setTimeout(() => { btn.textContent = "复制"; }, 1400);
+      });
+      body.appendChild(b);
+    }
+    if (data.outputs && data.outputs.length) {
+      const b = document.createElement("div");
+      b.className = "detail-block";
+      b.innerHTML = `<h5>产出与状态变化</h5><div class="path-list">${data.outputs.map((o) => `<div class="path-item">${escapeHtml(o)}</div>`).join("")}</div>`;
+      body.appendChild(b);
+    }
+    if (data.tip) {
+      const b = document.createElement("div");
+      b.className = "detail-block";
+      b.innerHTML = `<h5>使用提醒</h5><div class="warn-box">${escapeHtml(data.tip)}</div>`;
+      body.appendChild(b);
+    }
+
+    const idx = STEP_ORDER.indexOf(id);
+    document.getElementById("d-counter").textContent = `${idx + 1} / ${STEP_ORDER.length}`;
+    document.getElementById("d-prev").disabled = idx <= 0;
+    document.getElementById("d-next").disabled = idx < 0 || idx >= STEP_ORDER.length - 1;
+
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  }
+
+  function closeDrawer() {
+    selectedId = null;
+    document.querySelectorAll(".node, .aux-card").forEach((n) => n.classList.remove("selected"));
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+
+  document.querySelectorAll(".pill-btn").forEach((b) => {
+    b.addEventListener("click", () => applyFlowFilter(b.dataset.flow));
+  });
+  document.querySelectorAll(".node, .aux-card").forEach((n) => {
+    n.addEventListener("click", (e) => { e.stopPropagation(); openDrawer(n.id); });
+  });
+  canvas.addEventListener("click", closeDrawer);
+  document.getElementById("d-close").addEventListener("click", closeDrawer);
+
+  document.getElementById("d-prev").addEventListener("click", () => {
+    const idx = STEP_ORDER.indexOf(selectedId);
+    if (idx > 0) {
+      const nid = STEP_ORDER[idx - 1];
+      openDrawer(nid);
+      document.getElementById(nid).scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+  document.getElementById("d-next").addEventListener("click", () => {
+    const idx = STEP_ORDER.indexOf(selectedId);
+    if (idx >= 0 && idx < STEP_ORDER.length - 1) {
+      const nid = STEP_ORDER[idx + 1];
+      openDrawer(nid);
+      document.getElementById(nid).scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+
+  document.getElementById("zoom-in").addEventListener("click", () => applyZoom(currentZoom + 0.1));
+  document.getElementById("zoom-out").addEventListener("click", () => applyZoom(currentZoom - 0.1));
+  document.getElementById("zoom-fit").addEventListener("click", fitToWidth);
+
+  const legendBtn = document.getElementById("legend-toggle");
+  const legendPop = document.getElementById("legend-popover");
+  legendBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = legendPop.classList.toggle("open");
+    legendBtn.classList.toggle("open", open);
+  });
+  document.addEventListener("click", (e) => {
+    if (!legendPop.contains(e.target) && e.target !== legendBtn) {
+      legendPop.classList.remove("open");
+      legendBtn.classList.remove("open");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeDrawer();
+      legendPop.classList.remove("open");
+      legendBtn.classList.remove("open");
+    }
+  });
+
+  function initDraw() {
+    renderEdges();
+    if (viewport.clientWidth < canvas.offsetWidth + 40) fitToWidth();
+    else applyZoom(1);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(initDraw);
+  else window.addEventListener("load", initDraw);
+  window.addEventListener("DOMContentLoaded", initDraw);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => { renderEdges(); applyZoom(currentZoom); }).observe(canvas);
+  }
+})();
+</script>
+</body>
+</html>
