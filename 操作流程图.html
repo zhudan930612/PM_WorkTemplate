@@ -222,7 +222,7 @@
     position: relative;
     z-index: 12;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
     padding-bottom: 18px;
     margin-bottom: 22px;
@@ -678,6 +678,13 @@
           <div class="node-say">说：“查下当前进度与卡点”</div>
         </div>
 
+        <div class="aux-card skill-highlight" id="n-audit" data-flows="all main external change">
+          <div class="aux-tag teal">/opsx-audit · 定期体检</div>
+          <div class="aux-title">查单一真值与防漂移</div>
+          <div class="aux-sub">机器校验 + 7 维软规则只读审计</div>
+          <div class="node-say">说：“对仓库做一次治理体检”</div>
+        </div>
+
         <div class="aux-card" id="n-init" data-flows="all">
           <div class="aux-tag">init-system · 新开系统</div>
           <div class="aux-title">一键生成 01～06 骨架</div>
@@ -940,6 +947,14 @@
       outputs: ["只读汇报各系统进度、气泡计数、待回复卡点与最新 prod-* 标签。"],
       tip: "严格只读，不会新建空文件夹或修改任何文件。"
     },
+    "n-audit": {
+      role: "定期体检 · 深度防漂移",
+      title: "/opsx-audit —— 全库治理合规与防漂移审计",
+      when: "定期巡检、Sprint 收尾验收前或大型重构后，核查全库是否偏离单一真值（SSOT）、阶段隔离、规则质量与对外保密等治理约束。",
+      say: "/opsx-audit\n（或）对示例系统做一次深度治理体检，重点查单一真值和气泡质量",
+      outputs: ["先汇总 lint 与 Git 历史检查结果，再输出 7 大软规则维度的分级体检报告（🔴高危 / 🟡中度 / 🟢建议）。"],
+      tip: "默认严格只读不改文件；授权整改时严禁手改 AUTO-SYNC 区、派生产物、05 归档与历史决策正文。"
+    },
     "n-init": {
       role: "特殊入口 · 初始化",
       title: "新建独立业务系统目录",
@@ -1095,7 +1110,7 @@
   };
 
   const STEP_ORDER = [
-    "n-status", "n-init", "n-special", "n-worktree",
+    "n-status", "n-audit", "n-init", "n-special", "n-worktree",
     "n1-grill", "n1-dep-gate", "n1-quest",
     "n2-design", "n3-review", "n3-comments", "n3-gate",
     "n4-sync", "n4-dev-gate", "n4-tweak", "n4-unsync", "n4-defer",

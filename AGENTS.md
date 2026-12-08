@@ -9,7 +9,7 @@
 
 | 路径 | 内容定位 | 何时读取 |
 |---|---|---|
-| `.agents/skills/` | 8 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
+| `.agents/skills/` | 9 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
 | `.agents/tools/` | 原型编译器与治理校验脚本 | 供技能自动调用，或手动做 `pre-check / post-check / init-system` 兜底核验 |
 | [示例系统/](./示例系统/AGENTS.md) | 完整样板系统（`01～06` + 可双击静态原型） | 参考样板写法、体验静态原型或新增独立系统时对照 |
 
@@ -22,9 +22,10 @@
 | [prototype-design](./.agents/skills/prototype-design/SKILL.md) | 需求草稿聊定后画初版原型，或后续多轮调界面/组件/多状态时 | 按三阶组件流程维护 `02_现行原型/{端型}/src/` 与 `src/routes.ts`，离线编译生成可双击打开的 `app.bundle.js` 与 `app.css`（初版可选是否同步出气泡，调界面期静默） |
 | [prototype-comments](./.agents/skills/prototype-comments/SKILL.md) | 说“生成气泡”、“生成刚才添加的气泡”、批量排期/改期或重绑锚点时 | 按“三必放 / 三不放”与四分支增量合并维护 `comments/{模块名}.json`；排期调整仅改单源 `目标Sprint` 并单向刷新 `offline-data.js` |
 | [opsx-status](./.agents/skills/opsx-status/SKILL.md) | 触发 `/opsx-status`（或只读摸底/查现状）时 | 只读查看全库变更进度、气泡计数、待回复卡点与现网 `prod-*` 基线（绝不新建或改写文件） |
+| [opsx-audit](./.agents/skills/opsx-audit/SKILL.md) | 触发 `/opsx-audit`（或定期治理体检/防漂移/合规检查）时 | 执行机器硬校验 + Git 历史核查 + 7 大软规则维度语义审查，默认只读输出分级体检报告 |
 | [opsx-sync](./.agents/skills/opsx-sync/SKILL.md) | 触发 `/opsx-sync`（同步原型/气泡进主干规格）时 | 按单号或 Sprint 生成 `变更摘要.md`、转正 `04` 并按双哈希与单条指纹增量更新 `模块规格.md`（`草稿中 → 已入规格`） |
-| [opsx-archive](./.agents/skills/opsx-archive/SKILL.md) | 触发 `/opsx-archive`（投产验收归档上线）时 | 自动销项关联确认气泡 `DEP`、删草稿生快照、移入 `05_历史归档/已合并变更/` 并打 `prod-*` 标签（`已入规格 → 已上线`） |
-| [opsx-unsync](./.agents/skills/opsx-unsync/SKILL.md) | 触发 `/opsx-unsync`（仅已入规格单据彻底砍单废弃）时 | 从主干与原型回退该单改动、置关联决策为`已被替代`并移入 `05_历史归档/已废弃变更/`（普通顺延禁用） |
+| [opsx-archive](./.agents/skills/opsx-archive/SKILL.md) | 触发 `/opsx-archive`（投产验收归档上线）时 | 自动销项关联确认气泡 `DEP`、删草稿生快照、移入 `05_历史归档/已合并变更/`（提交后由 `tag-prod` 打 `prod-*` 基线标签） |
+| [opsx-unsync](./.agents/skills/opsx-unsync/SKILL.md) | 触发 `/opsx-unsync`（仅已入规格单据彻底砍单废弃）时 | 通过 `cli.mjs unsync` 从主干与原型回退该单改动、置关联决策为`已废止`并移入 `05_历史归档/已废弃变更/`（普通顺延禁用） |
 
 ## 真值分工与按任务读取重心
 
@@ -49,11 +50,18 @@ node .agents/tools/prototype-compiler/build.mjs --system <系统名>
 # 3. 仅刷新气泡与 Sprint 批次数据包（改排期或改气泡 JSON 后）
 node .agents/tools/prototype-compiler/generate-offline-data.mjs --system <系统名>
 
-# 4. 全库总览与前置/后置一致性检查
+# 4. 全库总览、提交前门禁 Lint 与一致性检查
 node .agents/tools/opsx-cli/cli.mjs status
+node .agents/tools/opsx-cli/cli.mjs lint [--system <系统名>]
 node .agents/tools/opsx-cli/cli.mjs pre-check --system <系统名>
 node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名>
+
+# 5. 归档提交后在干净 main 上打生产基线标签 / 彻底砍单回退
+node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint <Sprint>
+node .agents/tools/opsx-cli/cli.mjs unsync --system <系统名> --change <单号> --step <prep|finish>
 ```
+
+> 首次在 `.agents/tools/` 运行 `npm install` 时会自动启用 `.githooks/pre-commit` 提交前门禁（也可直接运行 `node .agents/tools/opsx-cli/setup-hooks.mjs`）。
 
 ## 硬约束
 

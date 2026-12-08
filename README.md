@@ -21,7 +21,7 @@
 
 ---
 
-## 二、产品经理 4 步闭环（8 个本地技能）
+## 二、产品经理 4 步闭环（9 个本地技能）
 
 1. **起草与澄清** → 调用 **`/grill-with-docs`**
    - 以设计树逐轮追问拍板，新术语与决策暂存 `需求草稿.md` 末尾（不污染 `04`）；纯咨询摸底不建包。
@@ -32,7 +32,8 @@
 3. **定型入规格** → 调用 **`/opsx-sync`**（只读摸底用 **`/opsx-status`**，彻底砍单回退用 **`/opsx-unsync`**）
    - 必须指定具体单号或 Sprint（严禁一锅端）：自动生成 `变更摘要.md`、停用草稿、转正 `04` 术语决策、仅重写 `[CHANGED]` 页面的 5 段完整规格、并按单刷双哈希与单条气泡指纹。
 4. **投产上线归档** → 调用 **`/opsx-archive`**
-   - 按指定单号或 Sprint 归档：自动销项已确认气泡对应的 `DEP`（仅未确认 `question` 气泡或无关联气泡的纯全局 `待回复` 项拦截）、生成 `变更归档快照.md`、删除过时 `需求草稿.md`、移入 `05_历史归档/已合并变更/` 并打 `prod-{Sprint}` 标签。
+   - 按指定单号或 Sprint 归档：自动销项已确认气泡对应的 `DEP`（仅未确认 `question` 气泡或无关联气泡的纯全局 `待回复` 项拦截）、生成 `变更归档快照.md`、删除过时 `需求草稿.md`、移入 `05_历史归档/已合并变更/`、刷新 `offline-data.js`；提交归档改动后由 `tag-prod` 在干净 `main` 上打 `prod-{Sprint}` 标签。
+- **定期治理体检** → 调用 **`/opsx-audit`**（先汇总机器硬校验与 Git 历史核查，再深度审查单一真值、规则质量、阶段边界与对外保密等 7 大软规则防漂移，默认只读出体检报告）。
 
 ---
 
@@ -40,7 +41,7 @@
 
 | 维度 | 状态值 | 说明与推进动作 |
 |---|---|---|
-| **人审结果**（带边框标签） | `待审阅` / `已确认` / `需复核` / `待外部确认` | 在原型网页浮窗点击按钮切换；`已确认` 是进入 `/opsx-sync` 的准入条件 |
+| **人审结果**（带边框标签） | `待审阅` / `已确认` / `需复核` / `待外部确认` | 在原型网页浮窗点击按钮切换；默认须 `已确认` 方可入 `/opsx-sync`（带有效 `DEP` 的 `待外部确认` 可临时豁免入规，但 `/opsx-archive` 仍强制拦截） |
 | **规格阶段**（圆点文字） | `● 草稿中` → `● 已入规格` → `● 已上线` | • **`草稿中`**：尚未跑 `/opsx-sync`（只要正文与 `模块规格.md` 指纹不一致，哪怕已确认仍显示 `草稿中`）<br>• **`已入规格`**：已写入 `01_现行规格/`，研发开发测试中（生产环境尚无）<br>• **`已上线`**：`INIT` 基线或已跑 `/opsx-archive` 移入 `05` 的生产现网规则 |
 
 ---
@@ -57,10 +58,14 @@ node .agents/tools/prototype-compiler/build.mjs --system <系统名>
 # 3. 改排期（改需求草稿/变更摘要的 目标Sprint）或手改气泡 JSON 后刷新离线数据包
 node .agents/tools/prototype-compiler/generate-offline-data.mjs --system <系统名>
 
-# 4. 查看全库运行态、前置准入检查与后置同步一致性检查
+# 4. 查看全库运行态、提交门禁检查与同步一致性检查
 node .agents/tools/opsx-cli/cli.mjs status [--system <系统名>]
+node .agents/tools/opsx-cli/cli.mjs lint [--system <系统名>]
 node .agents/tools/opsx-cli/cli.mjs pre-check --system <系统名>
 node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名> [--change <单号>]
+
+# 5. 归档提交后打生产基线标签
+node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint <Sprint>
 ```
 
 - AI 协同入口与详细工程约束见 [AGENTS.md](./AGENTS.md) 与 [示例系统说明](./示例系统/AGENTS.md)。
