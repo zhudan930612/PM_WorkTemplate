@@ -17,14 +17,15 @@ description: >-
    - 若因 `pending` / `needs-review` / 无有效 `DEP-*` 的 `question` 气泡阻塞，停止写入并报告具体气泡 ID；若存在凭有效 `DEP-*`（`待回复`）豁免放行的项，须在输出及规格对应规则处显式提醒归档前需完成答复销项。
 2. **停用草稿并生成封皮 + 转正 `04`**：
    `node .agents/tools/opsx-cli/cli.mjs promote-draft --system <系统名> --change <单号>`（或 `--sprint <Sprint>`）
-   - 自动将已在原型点选`确认此条`的关联 `DEP-xxx` 联动销项为 `已确认`，提取 `需求草稿.md` 末尾 `### 3.1`、`### 3.2` 写入 `术语与口径表.md` 及 `决策记录/DEC-*.md`，并生成/更新 `变更摘要.md`（若 `变更摘要.md` 已存在则保留其 `目标Sprint` 不被旧草稿覆盖）。此后严禁再回头改 `需求草稿.md`；若为 `INIT` / `MINOR-YYYYMMDD` 保留单号则自动跳过本步。
+   - 内置前置 `pre-check(mode: sync)` 准入校验，未确认气泡直接拦截；
+   - 通过后自动将已在原型点选`确认此条`的关联 `DEP-xxx` 联动销项为 `已确认`，提取 `需求草稿.md` 末尾 `### 3.1`（新增或调整已有术语）、`### 3.2` 写入 `术语与口径表.md` 及 `决策记录/DEC-*.md`，并生成/更新 `变更摘要.md`（若 `变更摘要.md` 已存在则保留其 `目标Sprint` 不被旧草稿覆盖）。此后严禁再回头改 `需求草稿.md`；若为 `INIT` / `MINOR-YYYYMMDD` 保留单号则自动跳过本步。
 3. **按需合入全局增量与模块总览（约 10% 情况）**：
    - 若该变更修改了跨页角色权限（`PERM-xx`）、跨页状态机、模块边界或后台接口，合入 `01_现行规格/{模块名}/模块规格.md` 上半段；若新增或扩展了模块核心业务范围，同步更新 `01_现行规格/产品模块.md` 中该模块职责描述。
 4. **仅针对 `[CHANGED]` 路由更新下半段规格正文（字段级完整粒度 + 四禁红线）**：
    - 对 `sync-prep` 列出的每个 `[UNCHANGED]` 页面，**原字保留，禁止重排改写**；
-   - 对 `[CHANGED]` 页面，读取其 `pageFile` 与 `comments/{模块名}.json` 中该路由下 `deleted: false && status === "confirmed"` 且 `changeId` 属于 **`INIT` / 已归档单 / `已同步主干` 单 / 本次目标单** 的气泡（严格排除同页其他尚处 `设计中` 变更单的气泡），**严格按 [模板规范](./references/templates.md) 的 5 段结构写出完整字段级规格**：页面定位与多状态预设、全部指标与筛选项（类型/默认值/完整枚举/匹配逻辑）、主列表/表单全部字段（格式/精度/脱敏/排序/分页/按钮与禁用流）、二级弹窗抽屉字段与基本操作流，以及全部已确认气泡规则；
+   - 对 `[CHANGED]` 页面，读取其 `pageFile` 与 `comments/{模块名}.json` 中该路由下 `deleted: false && status === "confirmed"` 且 `changeId` 属于 **`INIT` / `MINOR-YYYYMMDD` / 已归档单 / `已同步主干` 单 / 本次目标单** 的气泡（严格排除同页其他尚处 `设计中` 变更单的气泡），**严格按 [模板规范](./references/templates.md) 的 5 段结构写出完整字段级规格**：页面定位与多状态预设、全部指标与筛选项（类型/默认值/完整枚举/匹配逻辑）、主列表/表单全部字段（格式/精度/脱敏/排序/分页/按钮与禁用流）、二级弹窗抽屉字段与基本操作流，以及全部已确认气泡规则；
    - **严格遵守“四禁红线”**：禁泄漏前端变量名与模板花括号、禁纯视觉颜色/字体/动效描述、禁原型 Mock 假数据当规格、禁混入本次未同步的 `设计中` 变更能力。
 5. **编译、按目标作用域签章与后置校验**：
    - `node .agents/tools/prototype-compiler/build.mjs --system <系统名>`
-   - `node .agents/tools/opsx-cli/cli.mjs stamp-sync --system <系统名> --change <单号>`（或 `--sprint <Sprint>`；必须带作用域参数，严禁重签同模块其他未同步路由）
+   - `node .agents/tools/opsx-cli/cli.mjs stamp-sync --system <系统名> --change <单号>`（或 `--sprint <Sprint>`；必须带作用域参数，签章同步记录 `changes=` 与 `items=`，严禁无范围全量重签）
    - `node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名> --change <单号>`（或 `--sprint <Sprint>`）

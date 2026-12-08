@@ -1,6 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeTextLF } from '../lib/shared.mjs';
+import { formatLocalDate, isPathInside, writeTextLF } from '../lib/shared.mjs';
+
+function assertSafeSegmentName(value, label) {
+  const name = String(value || '').trim();
+  if (
+    !name ||
+    name === '.' ||
+    name === '..' ||
+    name.startsWith('.') ||
+    /[\\/:*?"<>|]/.test(name) ||
+    name.includes('..')
+  ) {
+    throw new Error(`非法的${label}: ${value}`);
+  }
+  return name;
+}
 
 export function buildSystemAgentsMd(systemName, prefix = '0001', ends = ['管理后台']) {
   const endLines = ends.map((e) => `\`${e}\``).join('、');
@@ -150,11 +165,18 @@ export function Badge({
 }
 
 export function createNewSystemSkeleton({ repoRoot, toolsDir, systemName, ends = ['管理后台'] }) {
-  const sysDir = path.join(repoRoot, systemName);
-  if (fs.existsSync(sysDir)) {
-    throw new Error(`系统目录已存在: ${systemName}`);
+  const safeSystemName = assertSafeSegmentName(systemName, '系统名');
+  const safeEnds = ends.map((e) => assertSafeSegmentName(e, '端型名'));
+  const sysDir = path.resolve(repoRoot, safeSystemName);
+  if (!isPathInside(repoRoot, sysDir) || sysDir === path.resolve(repoRoot)) {
+    throw new Error(`系统目录越出仓库边界: ${systemName}`);
   }
-  const today = new Date().toISOString().slice(0, 10);
+  if (fs.existsSync(sysDir)) {
+    throw new Error(`系统目录已存在: ${safeSystemName}`);
+  }
+  const today = formatLocalDate();
+  systemName = safeSystemName;
+  ends = safeEnds;
 
   writeTextLF(path.join(sysDir, 'AGENTS.md'), buildSystemAgentsMd(systemName, '0001', ends));
   writeTextLF(

@@ -7,7 +7,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const TOOLS_DIR = path.resolve(__dirname, '..');
-export const REPO_ROOT = path.resolve(TOOLS_DIR, '..', '..');
+export const REPO_ROOT = process.env.OPSX_REPO_ROOT
+  ? path.resolve(process.env.OPSX_REPO_ROOT)
+  : path.resolve(TOOLS_DIR, '..', '..');
 
 export function normalizeLF(text) {
   return String(text ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -19,6 +21,28 @@ export function sha256Hex(text) {
 
 export function sha256Tag(text) {
   return `sha256:${sha256Hex(text)}`;
+}
+
+export function formatLocalDate(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * 安全的目录边界校验（防止同名前缀目录绕过与路径穿越）
+ */
+export function isPathInside(parentDir, targetPath) {
+  const resolvedParent = path.resolve(parentDir);
+  const resolvedTarget = path.resolve(targetPath);
+  const rel = path.relative(resolvedParent, resolvedTarget);
+  if (!rel) return true;
+  if (path.isAbsolute(rel)) return false;
+  const parts = rel.split(path.sep);
+  return parts[0] !== '..';
+}
+
+export function isReservedChangeId(changeId) {
+  return changeId === 'INIT' || /^MINOR-\d{8}$/.test(String(changeId || ''));
 }
 
 export function readTextLF(filePath) {
@@ -121,7 +145,220 @@ export function listEndDirs(systemDir) {
 }
 
 /**
- * 从端型 src/routes.ts 中静态提取 ROUTES 数组（兼容标准 TS/JS 对象字面量）
+ * 零依赖安全字面量解析器：仅允许 JS 数组/对象/字符串/数字/布尔/null 与注释，严禁代码执行
+ */
+export function parseJsLiteral(source) {
+  let idx = 0;
+  const len = source.length;
+
+  function skipWsAndComments() {
+    while (idx < len) {
+      const ch = source[idx];
+      if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
+        idx++;
+        continue;
+      }
+      if (ch === '/' && source[idx + 1] === '/') {
+        idx += 2;
+        while (idx < len && source[idx] !== '\n') idx++;
+        continue;
+      }
+      if (ch === '/' && source[idx + 1] === '*') {
+        idx += 2;
+        while (idx < len && !(source[idx] === '*' && source[idx + 1] === '/')) idx++;
+        if (idx >= len) throw new Error('块注释未闭合');
+        idx += 2;
+        continue;
+      }
+      break;
+    }
+  }
+
+  function parseString() {
+    const quote = source[idx];
+    idx++;
+    let out = '';
+    while (idx < len) {
+      const ch = source[idx];
+      if (ch === quote) {
+        idx++;
+        return out;
+      }
+      if (ch === '\\') {
+        idx++;
+        if (idx >= len) throw new Error('字符串转义未结束');
+        const esc = source[idx];
+        idx++;
+        switch (esc) {
+          case 'n': out += '\n'; break;
+          case 'r': out += '\r'; break;
+          case 't': out += '\t'; break;
+          case 'b': out += '\b'; break;
+          case 'f': out += '\f'; break;
+          case '\\': out += '\\'; break;
+          case "'": out += "'"; break;
+          case '"': out += '"'; break;
+          case 'x': {
+            const hex = source.slice(idx, idx + 2);
+            if (!/^[0-9a-fA-F]{2}$/.test(hex)) throw new Error('非法 \\x 转义');
+            out += String.fromCharCode(parseInt(hex, 16));
+            idx += 2;
+            break;
+          }
+          case 'u': {
+            if (source[idx] === '{') {
+              const closeIdx = source.indexOf('}', idx + 1);
+              if (closeIdx === -1) throw new Error('非法 \\u{} 转义');
+              const hex = source.slice(idx + 1, closeIdx);
+              if (!/^[0-9a-fA-F]+$/.test(hex)) throw new Error('非法 \\u{} 十六进制');
+              out += String.fromCodePoint(parseInt(hex, 16));
+              idx = closeIdx + 1;
+            } else {
+              const hex = source.slice(idx, idx + 4);
+              if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new Error('非法 \\u 转义');
+              out += String.fromCharCode(parseInt(hex, 16));
+              idx += 4;
+            }
+            break;
+          }
+          default:
+            out += esc;
+        }
+      } else if (ch === '\n' || ch === '\r') {
+        throw new Error('普通字符串字面量禁止换行');
+      } else {
+        out += ch;
+        idx++;
+      }
+    }
+    throw new Error('字符串字面量未闭合');
+  }
+
+  function parseNumber() {
+    const start = idx;
+    const slice = source.slice(idx);
+    const m = slice.match(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+    if (!m) throw new Error(`非法数字字面量: 位置 ${start}`);
+    idx += m[0].length;
+    return Number(m[0]);
+  }
+
+  function parseIdentifier() {
+    const start = idx;
+    while (idx < len && /[A-Za-z0-9_$]/.test(source[idx])) idx++;
+    return source.slice(start, idx);
+  }
+
+  function parseArray() {
+    idx++; // skip '['
+    const arr = [];
+    skipWsAndComments();
+    if (source[idx] === ']') {
+      idx++;
+      return arr;
+    }
+    while (idx < len) {
+      skipWsAndComments();
+      if (source[idx] === ']') {
+        idx++;
+        return arr;
+      }
+      arr.push(parseValue());
+      skipWsAndComments();
+      if (source[idx] === ',') {
+        idx++;
+        skipWsAndComments();
+        if (source[idx] === ']') {
+          idx++;
+          return arr;
+        }
+      } else if (source[idx] === ']') {
+        idx++;
+        return arr;
+      } else {
+        throw new Error(`数组语法错误，位置 ${idx}`);
+      }
+    }
+    throw new Error('数组未闭合');
+  }
+
+  function parseObject() {
+    idx++; // skip '{'
+    const obj = {};
+    skipWsAndComments();
+    if (source[idx] === '}') {
+      idx++;
+      return obj;
+    }
+    while (idx < len) {
+      skipWsAndComments();
+      if (source[idx] === '}') {
+        idx++;
+        return obj;
+      }
+      let key;
+      if (source[idx] === "'" || source[idx] === '"') {
+        key = parseString();
+      } else if (/[A-Za-z_$]/.test(source[idx])) {
+        key = parseIdentifier();
+      } else {
+        throw new Error(`非法对象键名，位置 ${idx}`);
+      }
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new Error(`禁止使用不安全键名: ${key}`);
+      }
+      skipWsAndComments();
+      if (source[idx] !== ':') {
+        throw new Error(`对象键值之间缺少冒号，位置 ${idx}`);
+      }
+      idx++;
+      obj[key] = parseValue();
+      skipWsAndComments();
+      if (source[idx] === ',') {
+        idx++;
+        skipWsAndComments();
+        if (source[idx] === '}') {
+          idx++;
+          return obj;
+        }
+      } else if (source[idx] === '}') {
+        idx++;
+        return obj;
+      } else {
+        throw new Error(`对象语法错误，位置 ${idx}`);
+      }
+    }
+    throw new Error('对象未闭合');
+  }
+
+  function parseValue() {
+    skipWsAndComments();
+    if (idx >= len) throw new Error('意外的输入结束');
+    const ch = source[idx];
+    if (ch === '[') return parseArray();
+    if (ch === '{') return parseObject();
+    if (ch === "'" || ch === '"') return parseString();
+    if (ch === '-' || (ch >= '0' && ch <= '9')) return parseNumber();
+    if (/[A-Za-z_$]/.test(ch)) {
+      const ident = parseIdentifier();
+      if (ident === 'true') return true;
+      if (ident === 'false') return false;
+      if (ident === 'null') return null;
+      throw new Error(`routes.ts 禁止引用标识符或表达式: ${ident}`);
+    }
+    throw new Error(`routes.ts 禁止非字面量语法 '${ch}' (位置 ${idx})`);
+  }
+
+  const result = parseValue();
+  skipWsAndComments();
+  if (idx !== len) {
+    throw new Error(`routes.ts 字面量后存在多余内容 (位置 ${idx})`);
+  }
+  return result;
+}
+
+/**
+ * 从端型 src/routes.ts 中静态解析 ROUTES 数组（严禁代码求值）
  */
 export function parseRoutesFromFile(routesFile) {
   if (!fs.existsSync(routesFile)) return [];
@@ -134,9 +371,22 @@ export function parseRoutesFromFile(routesFile) {
   let depth = 0;
   let quote = null;
   let escaped = false;
+  let inLineComment = false;
+  let inBlockComment = false;
   let endIdx = -1;
   for (let i = startIdx; i < raw.length; i++) {
     const ch = raw[i];
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && raw[i + 1] === '/') {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
     if (escaped) {
       escaped = false;
       continue;
@@ -146,7 +396,18 @@ export function parseRoutesFromFile(routesFile) {
       else if (ch === quote) quote = null;
       continue;
     }
+    if (ch === '/' && raw[i + 1] === '/') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch === '/' && raw[i + 1] === '*') {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
     if (ch === "'" || ch === '"' || ch === '`') {
+      if (ch === '`') throw new Error(`routes.ts 禁止模板字符串: ${routesFile}`);
       quote = ch;
       continue;
     }
@@ -163,8 +424,7 @@ export function parseRoutesFromFile(routesFile) {
     throw new Error(`ROUTES 数组括号未闭合: ${routesFile}`);
   }
   const arrayLiteral = raw.slice(startIdx, endIdx);
-  const fn = new Function(`"use strict"; return (${arrayLiteral});`);
-  const parsed = fn();
+  const parsed = parseJsLiteral(arrayLiteral);
   if (!Array.isArray(parsed)) {
     throw new Error(`ROUTES 必须是数组: ${routesFile}`);
   }
@@ -187,7 +447,7 @@ export function readChanges(systemDir) {
     const draftPath = path.join(folderPath, '需求草稿.md');
     const hasSummary = fs.existsSync(summaryPath);
     const hasDraft = fs.existsSync(draftPath);
-    let sourcePath = hasSummary ? summaryPath : hasDraft ? draftPath : null;
+    const sourcePath = hasSummary ? summaryPath : hasDraft ? draftPath : null;
     if (!sourcePath) continue;
 
     const raw = readTextLF(sourcePath);
@@ -267,11 +527,16 @@ export function collectModuleComments(endDir) {
 }
 
 export function computeCommentFingerprint(item) {
+  const sortedRuleRefs = Array.isArray(item?.ruleRefs) ? [...item.ruleRefs].sort() : [];
   const payload = JSON.stringify([
     item?.changeId || '',
+    item?.route || '',
     String(item?.title || '').trim(),
     String(item?.body || '').replace(/\r\n?/g, '\n').trim(),
     item?.target?.selector || '',
+    item?.target?.surface || '',
+    item?.target?.when || '',
+    sortedRuleRefs,
   ]);
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
@@ -284,31 +549,93 @@ export function computeCommentFingerprint(item) {
 }
 
 /**
- * 按治理想法 5.3 / 7.6 计算页面输入哈希（LF 归一化 pageFile + 规范化已确认气泡序列）
+ * 静态收集路由页及其导入的本地依赖闭包（跳过评审外壳 review-shell.tsx）
  */
-export function computeRouteInputHash(endDir, routeObj, commentsByModule) {
+export function collectRouteDependencyFiles(endDir, pageFile) {
+  const entryAbs = path.resolve(endDir, pageFile);
+  if (!isPathInside(endDir, entryAbs) || !fs.existsSync(entryAbs)) {
+    return [];
+  }
+  const srcRoot = path.join(endDir, 'src');
+  const visited = new Set();
+  const queue = [entryAbs];
+  const exts = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];
+  const importRe = /(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+  function resolveLocalImport(fromFile, spec) {
+    if (!spec) return null;
+    let base;
+    if (spec.startsWith('@/')) {
+      base = path.resolve(srcRoot, spec.slice(2));
+    } else if (spec.startsWith('./') || spec.startsWith('../')) {
+      base = path.resolve(path.dirname(fromFile), spec);
+    } else {
+      return null;
+    }
+    for (const ext of exts) {
+      const candidate = ext ? `${base}${ext}` : base;
+      if (isPathInside(endDir, candidate) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const rel = path.relative(endDir, current).replace(/\\/g, '/');
+    if (rel === 'src/review-shell.tsx') continue;
+    if (visited.has(rel)) continue;
+    visited.add(rel);
+
+    const code = readTextLF(current);
+    importRe.lastIndex = 0;
+    let m;
+    while ((m = importRe.exec(code)) !== null) {
+      const spec = m[1] || m[2];
+      const target = resolveLocalImport(current, spec);
+      if (target) queue.push(target);
+    }
+  }
+
+  return Array.from(visited).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * 计算页面输入哈希（LF 归一化依赖闭包源码 + 规范化作用域内已确认气泡序列）
+ * @param {Set<string>|null} allowedChangeIds 仅计入已同步/已归档/保留号与当前作用域变更单，排除设计中变更
+ */
+export function computeRouteInputHash(endDir, routeObj, commentsByModule, allowedChangeIds = null) {
   const pageAbs = path.join(endDir, routeObj.pageFile);
   if (!fs.existsSync(pageAbs)) {
     throw new Error(`路由 ${routeObj.route} 指向的页面文件不存在: ${routeObj.pageFile}`);
   }
-  const pageSource = readTextLF(pageAbs);
+  const depFiles = collectRouteDependencyFiles(endDir, routeObj.pageFile);
+  const sourceParts = depFiles.map((rel) => `=== ${rel} ===\n${readTextLF(path.join(endDir, rel))}`);
   const modComments = commentsByModule[routeObj.module]?.items || [];
   const confirmedItems = modComments
-    .filter((c) => !c.deleted && c.status === 'confirmed' && c.route === routeObj.route)
+    .filter((c) => {
+      if (c.deleted || c.status !== 'confirmed' || c.route !== routeObj.route) return false;
+      if (allowedChangeIds instanceof Set) {
+        return isReservedChangeId(c.changeId) || allowedChangeIds.has(c.changeId);
+      }
+      return true;
+    })
     .sort((a, b) => String(a.id).localeCompare(String(b.id)))
     .map((c) => ({
       id: c.id,
+      changeId: c.changeId || '',
       target: c.target,
       title: c.title || '',
       body: normalizeLF(c.body || ''),
       ruleRefs: Array.isArray(c.ruleRefs) ? [...c.ruleRefs].sort() : [],
     }));
-  const payload = `${pageSource}\n---COMMENTS---\n${JSON.stringify(confirmedItems)}`;
+  const payload = `${sourceParts.join('\n')}\n---COMMENTS---\n${JSON.stringify(confirmedItems)}`;
   return sha256Tag(payload);
 }
 
 /**
- * 解析 src/ 下所有代码文件拼接后的 LF 指纹（用于验证 app.bundle.js 与源码一致性）
+ * 解析 src/ 下所有代码文件拼接后的 LF 指纹（用于验证 app.bundle.js / app.css 与源码一致性）
  */
 export function computeSrcFingerprint(endDir) {
   const srcDir = path.join(endDir, 'src');
@@ -332,7 +659,11 @@ export function computeSrcFingerprint(endDir) {
 
 export function resolveTargetEndDirs(args) {
   if (args.endDir) {
-    return [path.resolve(REPO_ROOT, args.endDir)];
+    const resolved = path.resolve(REPO_ROOT, args.endDir);
+    if (!isPathInside(REPO_ROOT, resolved)) {
+      throw new Error(`--end-dir 不能越出仓库根目录: ${args.endDir}`);
+    }
+    return [resolved];
   }
   const systems = args.system ? [args.system] : listSystems(REPO_ROOT);
   const dirs = [];

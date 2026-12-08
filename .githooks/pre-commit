@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+node .agents/tools/opsx-cli/cli.mjs lint --staged
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo ""
+  echo "[opsx pre-commit] 门禁未通过，已阻断本次提交。请按上方提示修复后重新 git add 并提交。"
+  exit "$status"
+fi

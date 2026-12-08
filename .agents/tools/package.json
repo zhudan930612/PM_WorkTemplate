@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "description": "产品线仓库本地隔离的静态原型编译器与治理校验底座",
+  "scripts": {
+    "prepare": "node opsx-cli/setup-hooks.mjs",
+    "lint": "node opsx-cli/cli.mjs lint",
+    "test": "node opsx-cli/selftest.mjs"
+  },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",

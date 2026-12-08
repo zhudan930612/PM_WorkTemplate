@@ -29,9 +29,11 @@ function collectSyncedCommentMeta(systemDir) {
       startIdx !== -1 && endIdx > startIdx ? text.slice(startIdx, endIdx) : text;
     const matches = syncSection.match(/\bcmt-[a-zA-Z0-9_-]+/g) || [];
     for (const id of matches) syncedIds.add(id);
-    const stampRe = /<!--\s*sync:input=sha256:[^,]+,output=sha256:[^,\s>]+,items=([^\s>]+)\s*-->/g;
+    const stampRe = /<!--\s*sync:([^>]+?)\s*-->/g;
     for (const m of syncSection.matchAll(stampRe)) {
-      const pairs = String(m[1] || '').split(';').filter(Boolean);
+      const itemsMatch = String(m[1] || '').match(/(?:^|,)items=([^,\s>]+)/);
+      if (!itemsMatch) continue;
+      const pairs = itemsMatch[1].split(';').filter(Boolean);
       for (const pair of pairs) {
         const sepIdx = pair.indexOf(':');
         if (sepIdx > 0) {

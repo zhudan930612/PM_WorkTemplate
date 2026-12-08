@@ -6,9 +6,11 @@ import {
   REPO_ROOT,
   TOOLS_DIR,
   computeSrcFingerprint,
+  normalizeLF,
   parseCliFlags,
   readTextLF,
   resolveTargetEndDirs,
+  sha256Tag,
   writeTextLF,
 } from '../lib/shared.mjs';
 import { generateOfflineDataForEndDir } from './generate-offline-data.mjs';
@@ -26,14 +28,15 @@ export async function buildEndDir(endDir) {
     throw new Error(`缺少入口文件: ${path.relative(REPO_ROOT, entryTsx)}`);
   }
 
-  // 1. 先计算源码指纹并写入 IIFE 包首行，保证 file:// 下零 CORS 报错
+  // 1. 先计算源码指纹并生成带 src + out 双校验头的 IIFE 包，保证 file:// 下零 CORS 报错
   const srcHash = computeSrcFingerprint(endDir);
   const bundleOut = path.join(endDir, 'app.bundle.js');
 
-  await esbuild.build({
+  const esbuildRes = await esbuild.build({
     entryPoints: [entryTsx],
     outfile: bundleOut,
     bundle: true,
+    write: false,
     format: 'iife',
     platform: 'browser',
     target: ['chrome110', 'edge110'],
@@ -47,12 +50,13 @@ export async function buildEndDir(endDir) {
     define: {
       'process.env.NODE_ENV': '"production"',
     },
-    banner: {
-      js: `/* build:src=${srcHash} */`,
-    },
   });
 
-  // 2. 使用本地 PostCSS + Tailwind 编程式编译样式（业务端无需 tailwind.config / node_modules）
+  const bundleBody = normalizeLF(esbuildRes.outputFiles?.[0]?.text || '');
+  const bundleOutHash = sha256Tag(bundleBody);
+  writeTextLF(bundleOut, `/* build:src=${srcHash},out=${bundleOutHash} */\n${bundleBody}`);
+
+  // 2. 使用本地 PostCSS + Tailwind 编程式编译样式并写入 src + out 双校验头
   const cssOut = path.join(endDir, 'app.css');
   const rawCss = fs.existsSync(stylesCss)
     ? readTextLF(stylesCss)
@@ -71,7 +75,9 @@ export async function buildEndDir(endDir) {
     from: stylesCss,
     to: cssOut,
   });
-  writeTextLF(cssOut, cssResult.css);
+  const cssBody = normalizeLF(cssResult.css);
+  const cssOutHash = sha256Tag(cssBody);
+  writeTextLF(cssOut, `/* build:src=${srcHash},out=${cssOutHash} */\n${cssBody}`);
 
   // 3. 单向刷新 offline-data.js
   generateOfflineDataForEndDir(endDir);

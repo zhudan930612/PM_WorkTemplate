@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+echo "[opsx post-merge] 提示：若本次合并涉及 02_现行原型/ 源码、comments/*.json 或 03_需求变更/，请重跑编译与检查："
+echo "  node .agents/tools/prototype-compiler/build.mjs"
+echo "  node .agents/tools/opsx-cli/cli.mjs lint"

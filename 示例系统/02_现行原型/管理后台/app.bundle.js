@@ -1,4 +1,4 @@
-/* build:src=sha256:81a54fc45de7c11c7af0d37d89955b8bc0118bbb60e7347b28a02748e28d2eea */
+/* build:src=sha256:870304f000aa6a1f39b19af9fcd46893f260ccdb9004bdcb58aee7448ca9ba18,out=sha256:445392c71b4423af852da1bcd75a3795cf28316a4bd6a7e4fee7172f299b83a2 */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15046,7 +15046,9 @@
     return map;
   }
   function areItemsEquivalent(a, b) {
-    return a.updatedAt === b.updatedAt && a.body === b.body && a.status === b.status && Boolean(a.deleted) === Boolean(b.deleted) && a.title === b.title && a.target.selector === b.target.selector && (a.target.surface || "") === (b.target.surface || "");
+    const refsA = JSON.stringify([...a.ruleRefs || []].sort());
+    const refsB = JSON.stringify([...b.ruleRefs || []].sort());
+    return a.updatedAt === b.updatedAt && a.route === b.route && a.changeId === b.changeId && a.body === b.body && a.status === b.status && Boolean(a.deleted) === Boolean(b.deleted) && a.title === b.title && (a.depId || "") === (b.depId || "") && (a.reviewReason || "") === (b.reviewReason || "") && a.target.selector === b.target.selector && (a.target.surface || "") === (b.target.surface || "") && (a.target.when || "") === (b.target.when || "") && refsA === refsB;
   }
   function formatUpdatedAt(iso) {
     if (!iso) return "-";
@@ -15282,11 +15284,16 @@
     return { top, left, width: cardWidth };
   }
   function computeCommentFingerprint(item) {
+    const sortedRuleRefs = Array.isArray(item?.ruleRefs) ? [...item.ruleRefs].sort() : [];
     const payload = JSON.stringify([
       item?.changeId || "",
+      item?.route || "",
       String(item?.title || "").trim(),
       String(item?.body || "").replace(/\r\n?/g, "\n").trim(),
-      item?.target?.selector || ""
+      item?.target?.selector || "",
+      item?.target?.surface || "",
+      item?.target?.when || "",
+      sortedRuleRefs
     ]);
     let h1 = 2166136261;
     let h2 = 2654435769;
@@ -15366,6 +15373,15 @@
             dotClass: "bg-emerald-500"
           };
         }
+        if (/^MINOR-\d{8}$/.test(changeId)) {
+          return {
+            stage: "live",
+            label: "\u5DF2\u4E0A\u7EBF",
+            sprint: "\u6781\u5C0F\u5FAE\u8C03",
+            textClass: "text-emerald-700",
+            dotClass: "bg-emerald-500"
+          };
+        }
         const ch = changes.find((c) => c.changeId === changeId);
         if (ch?.mergeStage === "archived" || ch?.status === "\u5DF2\u5F52\u6863") {
           return {
@@ -15399,7 +15415,7 @@
       (item) => {
         const chMeta = getChangeMergeMeta(item.changeId);
         const syncedFp = syncedCommentFingerprintMap[item.id];
-        const isContentSynced = syncedFp ? computeCommentFingerprint(item) === syncedFp : syncedCommentIdSet.has(item.id);
+        const isContentSynced = Boolean(syncedFp && computeCommentFingerprint(item) === syncedFp);
         if (item.status !== "confirmed" || !isContentSynced) {
           return {
             stage: "draft",
@@ -15602,10 +15618,13 @@
             const text = await file.text();
             if (!text.trim()) continue;
             const diskData = JSON.parse(text);
+            const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
+            if (hasModDirty) {
+              continue;
+            }
             lastLoadedUpdatedAtRef.current[mod] = diskData.updatedAt || "";
             loadedItemsByModuleRef.current[mod] = buildItemMap(diskData.items);
-            const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
-            if (!hasModDirty && diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
+            if (diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
               nextSnapshot[mod] = diskData;
               changed = true;
             }
@@ -15725,7 +15744,15 @@
           try {
             const file = await fileHandle.getFile();
             const text = await file.text();
-            if (text.trim()) diskData = JSON.parse(text);
+            if (text.trim()) {
+              try {
+                diskData = JSON.parse(text);
+              } catch {
+                setStatusNotice(`\u672C\u5730\u6587\u4EF6 comments/${moduleName}.json \u683C\u5F0F\u635F\u574F\uFF0C\u5DF2\u505C\u6B62\u5199\u5165\u4EE5\u9632\u8986\u76D6\u4E22\u5931`);
+                setWriteState("needs-auth");
+                return false;
+              }
+            }
           } catch {
             diskData = null;
           }
@@ -15750,7 +15777,7 @@
               const localItem = localMap[id];
               if (!baseItem || !diskItem) continue;
               if (diskItem.updatedAt === baseItem.updatedAt) continue;
-              const diskChanged = diskItem.body !== baseItem.body || diskItem.status !== baseItem.status || Boolean(diskItem.deleted) !== Boolean(baseItem.deleted);
+              const diskChanged = !areItemsEquivalent(diskItem, baseItem);
               if (diskChanged && (!localItem || !areItemsEquivalent(localItem, diskItem))) {
                 conflictTitle = diskItem.title || diskItem.target?.label || id;
                 break;
@@ -15792,10 +15819,33 @@
           await writable.close();
           lastLoadedUpdatedAtRef.current[moduleName] = finalModuleData.updatedAt;
           loadedItemsByModuleRef.current[moduleName] = buildItemMap(finalModuleData.items);
-          dirtyItemIdsByModuleRef.current[moduleName] = /* @__PURE__ */ new Set();
+          const flushedUpdatedAt = new Map(finalModuleData.items.map((it) => [it.id, it.updatedAt]));
+          const latestNowMap = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
+          const nextDirtySet = /* @__PURE__ */ new Set();
+          for (const id of dirtyItemIdsByModuleRef.current[moduleName] || []) {
+            const curItem = latestNowMap[id];
+            if (curItem && curItem.updatedAt !== flushedUpdatedAt.get(id)) {
+              nextDirtySet.add(id);
+            }
+          }
+          dirtyItemIdsByModuleRef.current[moduleName] = nextDirtySet;
           const fullSnapshot = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
           commentsByModuleRef.current = fullSnapshot;
-          const offlinePayload = { ...initialData, commentsByModule: fullSnapshot };
+          let baseOfflineMeta = initialData;
+          try {
+            const prevOfflineHandle = await handle.getFileHandle("offline-data.js", { create: false });
+            const prevOfflineText = await (await prevOfflineHandle.getFile()).text();
+            const prefix = "window.__PROTOTYPE_DATA__ = ";
+            const pIdx = prevOfflineText.indexOf(prefix);
+            if (pIdx !== -1) {
+              const parsedDisk = JSON.parse(prevOfflineText.slice(pIdx + prefix.length).trim().replace(/;\s*$/, ""));
+              if (parsedDisk && parsedDisk.systemName === initialData.systemName && parsedDisk.endType === initialData.endType) {
+                baseOfflineMeta = parsedDisk;
+              }
+            }
+          } catch {
+          }
+          const offlinePayload = { ...baseOfflineMeta, commentsByModule: fullSnapshot };
           const offlineHandle = await handle.getFileHandle("offline-data.js", { create: true });
           const offlineWritable = await offlineHandle.createWritable();
           await offlineWritable.write(

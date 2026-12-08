@@ -123,14 +123,22 @@ function buildItemMap(items: CommentItem[] | undefined): Record<string, CommentI
 }
 
 function areItemsEquivalent(a: CommentItem, b: CommentItem): boolean {
+  const refsA = JSON.stringify([...(a.ruleRefs || [])].sort());
+  const refsB = JSON.stringify([...(b.ruleRefs || [])].sort());
   return (
     a.updatedAt === b.updatedAt &&
+    a.route === b.route &&
+    a.changeId === b.changeId &&
     a.body === b.body &&
     a.status === b.status &&
     Boolean(a.deleted) === Boolean(b.deleted) &&
     a.title === b.title &&
+    (a.depId || '') === (b.depId || '') &&
+    (a.reviewReason || '') === (b.reviewReason || '') &&
     a.target.selector === b.target.selector &&
-    (a.target.surface || '') === (b.target.surface || '')
+    (a.target.surface || '') === (b.target.surface || '') &&
+    (a.target.when || '') === (b.target.when || '') &&
+    refsA === refsB
   );
 }
 
@@ -413,11 +421,16 @@ function computePopoverStyle(pos?: { state: string; x: number; y: number }): Rea
 }
 
 function computeCommentFingerprint(item: CommentItem): string {
+  const sortedRuleRefs = Array.isArray(item?.ruleRefs) ? [...item.ruleRefs].sort() : [];
   const payload = JSON.stringify([
     item?.changeId || '',
+    item?.route || '',
     String(item?.title || '').trim(),
     String(item?.body || '').replace(/\r\n?/g, '\n').trim(),
     item?.target?.selector || '',
+    item?.target?.surface || '',
+    item?.target?.when || '',
+    sortedRuleRefs,
   ]);
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
@@ -508,6 +521,15 @@ export function ReviewShell({
           dotClass: 'bg-emerald-500',
         };
       }
+      if (/^MINOR-\d{8}$/.test(changeId)) {
+        return {
+          stage: 'live' as const,
+          label: '已上线',
+          sprint: '极小微调',
+          textClass: 'text-emerald-700',
+          dotClass: 'bg-emerald-500',
+        };
+      }
       const ch = changes.find((c) => c.changeId === changeId);
       if (ch?.mergeStage === 'archived' || ch?.status === '已归档') {
         return {
@@ -541,9 +563,7 @@ export function ReviewShell({
     (item: CommentItem) => {
       const chMeta = getChangeMergeMeta(item.changeId);
       const syncedFp = syncedCommentFingerprintMap[item.id];
-      const isContentSynced = syncedFp
-        ? computeCommentFingerprint(item) === syncedFp
-        : syncedCommentIdSet.has(item.id);
+      const isContentSynced = Boolean(syncedFp && computeCommentFingerprint(item) === syncedFp);
       if (item.status !== 'confirmed' || !isContentSynced) {
         return {
           stage: 'draft' as const,
@@ -767,10 +787,14 @@ export function ReviewShell({
           const text = await file.text();
           if (!text.trim()) continue;
           const diskData = JSON.parse(text) as ModuleCommentFile;
+          const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
+          if (hasModDirty) {
+            // 本地存在未写盘脏编辑时保留原比较基线，避免恢复授权后跳过三方合并直接覆盖磁盘
+            continue;
+          }
           lastLoadedUpdatedAtRef.current[mod] = diskData.updatedAt || '';
           loadedItemsByModuleRef.current[mod] = buildItemMap(diskData.items);
-          const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
-          if (!hasModDirty && diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
+          if (diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
             nextSnapshot[mod] = diskData;
             changed = true;
           }
@@ -902,7 +926,15 @@ export function ReviewShell({
         try {
           const file = await fileHandle.getFile();
           const text = await file.text();
-          if (text.trim()) diskData = JSON.parse(text);
+          if (text.trim()) {
+            try {
+              diskData = JSON.parse(text);
+            } catch {
+              setStatusNotice(`本地文件 comments/${moduleName}.json 格式损坏，已停止写入以防覆盖丢失`);
+              setWriteState('needs-auth');
+              return false;
+            }
+          }
         } catch {
           diskData = null;
         }
@@ -930,10 +962,7 @@ export function ReviewShell({
             const localItem = localMap[id];
             if (!baseItem || !diskItem) continue;
             if (diskItem.updatedAt === baseItem.updatedAt) continue;
-            const diskChanged =
-              diskItem.body !== baseItem.body ||
-              diskItem.status !== baseItem.status ||
-              Boolean(diskItem.deleted) !== Boolean(baseItem.deleted);
+            const diskChanged = !areItemsEquivalent(diskItem, baseItem);
             if (diskChanged && (!localItem || !areItemsEquivalent(localItem, diskItem))) {
               conflictTitle = diskItem.title || diskItem.target?.label || id;
               break;
@@ -980,12 +1009,41 @@ export function ReviewShell({
 
         lastLoadedUpdatedAtRef.current[moduleName] = finalModuleData.updatedAt;
         loadedItemsByModuleRef.current[moduleName] = buildItemMap(finalModuleData.items);
-        dirtyItemIdsByModuleRef.current[moduleName] = new Set();
+        const flushedUpdatedAt = new Map(finalModuleData.items.map((it) => [it.id, it.updatedAt]));
+        const latestNowMap = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
+        const nextDirtySet = new Set<string>();
+        for (const id of dirtyItemIdsByModuleRef.current[moduleName] || []) {
+          const curItem = latestNowMap[id];
+          if (curItem && curItem.updatedAt !== flushedUpdatedAt.get(id)) {
+            nextDirtySet.add(id);
+          }
+        }
+        dirtyItemIdsByModuleRef.current[moduleName] = nextDirtySet;
 
         const fullSnapshot = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
         commentsByModuleRef.current = fullSnapshot;
 
-        const offlinePayload: PrototypeOfflineData = { ...initialData, commentsByModule: fullSnapshot };
+        let baseOfflineMeta: PrototypeOfflineData = initialData;
+        try {
+          const prevOfflineHandle = await handle.getFileHandle('offline-data.js', { create: false });
+          const prevOfflineText = await (await prevOfflineHandle.getFile()).text();
+          const prefix = 'window.__PROTOTYPE_DATA__ = ';
+          const pIdx = prevOfflineText.indexOf(prefix);
+          if (pIdx !== -1) {
+            const parsedDisk = JSON.parse(prevOfflineText.slice(pIdx + prefix.length).trim().replace(/;\s*$/, ''));
+            if (
+              parsedDisk &&
+              parsedDisk.systemName === initialData.systemName &&
+              parsedDisk.endType === initialData.endType
+            ) {
+              baseOfflineMeta = parsedDisk;
+            }
+          }
+        } catch {
+          // 忽略旧 offline-data 读取失败，回落 initialData
+        }
+
+        const offlinePayload: PrototypeOfflineData = { ...baseOfflineMeta, commentsByModule: fullSnapshot };
         const offlineHandle = await handle.getFileHandle('offline-data.js', { create: true });
         const offlineWritable = await offlineHandle.createWritable();
         await offlineWritable.write(
