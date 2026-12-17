@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>产品文档治理 · 项目与 8 技能流程图</title>
+<title>产品文档治理 · 项目与 10 技能流程图</title>
 <style>
   :root {
     --bg-page: #F8FAFC;
@@ -628,7 +628,7 @@
 <header class="topbar">
   <div class="brand">
     <span class="brand-mark"></span>
-    <h1>产品文档治理 · 项目与 8 技能流程图</h1>
+    <h1>产品文档治理 · 项目与 10 技能流程图</h1>
   </div>
 
   <nav class="path-filters" aria-label="场景路径高亮">
@@ -740,7 +740,16 @@
             <div class="node-say">说：“我要做备案导出，帮我梳理需求”</div>
           </div>
         </div>
-        <div class="cell"></div>
+        <div class="cell">
+          <div class="node kind-skill" id="n0-positioning" data-flows="all main">
+            <div class="node-top">
+              <span class="badge">/product-positioning</span>
+            </div>
+            <div class="node-title">产品定位与战略取舍</div>
+            <div class="node-point">五步法精简画布 → 产品定位.md</div>
+            <div class="node-say">说：“按五步法起草或体检产品定位”</div>
+          </div>
+        </div>
 
         <!-- ROW 2 -->
         <div class="cell">
@@ -939,6 +948,14 @@
 <script>
 (function () {
   const NODE_DATA = {
+    "n0-positioning": {
+      role: "立项上游 · /product-positioning",
+      title: "产品定位与五步法作战画布",
+      when: "新系统立项定方向、梳理战略取舍与不做清单、拷打现有定位漏洞，或业务验证证伪后需要战略转向时使用。",
+      say: "/product-positioning 帮我从 0 起草巡查系统的产品定位\n（或）体检现有 产品定位.md，排查伪需求、漏算成本和假壁垒",
+      outputs: ["{具体系统}/产品定位.md（一页纸精简作战画布 + 连环画转向记录）", "按需分流长篇测算至 06_日常事务/YYYY-MM-DD-定位深度推演.md"],
+      tip: "属于内部战略材料，写对外《用户操作手册》或外部问卷时严禁读取与引用。"
+    },
     "n-status": {
       role: "随时可用 · 只读摸底",
       title: "/opsx-status —— 查看全库进度与基线",
@@ -1111,7 +1128,7 @@
 
   const STEP_ORDER = [
     "n-status", "n-audit", "n-init", "n-special", "n-worktree",
-    "n1-grill", "n1-dep-gate", "n1-quest",
+    "n0-positioning", "n1-grill", "n1-dep-gate", "n1-quest",
     "n2-design", "n3-review", "n3-comments", "n3-gate",
     "n4-sync", "n4-dev-gate", "n4-tweak", "n4-unsync", "n4-defer",
     "n5-gate", "n5-fix-dep", "n5-archive", "n5-manual"
@@ -1119,6 +1136,9 @@
 
   // Zero-collision edge list tailored to our 300px / 168px-corridor / 300px grid
   const EDGES = [
+    // Row 1 positioning -> grill
+    { from: "n0-positioning", to: "n1-grill", fromSide: "left", toSide: "right", label: "校准方向与不做清单", flows: ["all", "main"], dashed: true, tone: "teal" },
+
     // Row 1 -> 2
     { from: "n1-grill", to: "n1-dep-gate", fromSide: "bottom", toSide: "top", flows: ["all", "main", "external"], tone: "main" },
     { from: "n1-dep-gate", to: "n1-quest", fromSide: "right", toSide: "left", label: "有卡点", labelType: "warn", flows: ["all", "external"], tone: "warn" },

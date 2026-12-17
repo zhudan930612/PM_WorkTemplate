@@ -9,7 +9,7 @@
 
 | 路径 | 内容定位 | 何时读取 |
 |---|---|---|
-| `.agents/skills/` | 9 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
+| `.agents/skills/` | 10 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
 | `.agents/tools/` | 原型编译器与治理校验脚本 | 供技能自动调用，或手动做 `pre-check / post-check / init-system` 兜底核验 |
 | [示例系统/](./示例系统/AGENTS.md) | 完整样板系统（`01～06` + 可双击静态原型） | 参考样板写法、体验静态原型或新增独立系统时对照 |
 
@@ -17,6 +17,7 @@
 
 | 技能 | 触发时机 | 核心作用与输出落点 |
 |---|---|---|
+| [product-positioning](./.agents/skills/product-positioning/SKILL.md) | 立项定方向、从 0 起草/拷打体检/迭代 `产品定位.md` 时 | 基于「一堂五步法」追问收敛战略取舍与定量假设，输出精简一页纸作战画布并记录关键转向（长篇测算分流至 `06_日常事务/`） |
 | [grill-with-docs](./.agents/skills/grill-with-docs/SKILL.md) | 启动新功能、需求模糊或边界有分歧时 | 以决策树逐轮追问澄清规则；确定做近期需求即在 `03_需求变更/{单号}-{简称}/需求草稿.md` 末尾暂存新术语与关键决策（`sync` 前不污染 `04`） |
 | [to-questionnaire](./.agents/skills/to-questionnaire/SKILL.md) | 存在需客户/业务方/监管方拍板的卡点，或外部答复回流时 | 在 `03_需求变更/{单号}-{简称}/待确认.md` 按需登记 `DEP-xxx`、跨包聚合导出外部沟通问卷至 `06_日常事务/`；收到回复后销项并解除气泡的 `question` 阻塞 |
 | [prototype-design](./.agents/skills/prototype-design/SKILL.md) | 需求草稿聊定后画初版原型，或后续多轮调界面/组件/多状态时 | 按三阶组件流程维护 `02_现行原型/{端型}/src/` 与 `src/routes.ts`，离线编译生成可双击打开的 `app.bundle.js` 与 `app.css`（初版可选是否同步出气泡，调界面期静默） |
