@@ -118,10 +118,11 @@ export function serializeFrontmatter(data, keyOrder = []) {
 }
 
 /**
- * 查找产品线仓库下的所有具体系统目录（含 01_现行规格 目录的顶层子目录）
+ * 返回系统相对路径。独立系统使用 "."，产品线仓库按顶层子目录发现系统。
  */
 export function listSystems(rootDir = REPO_ROOT) {
   const entries = fs.readdirSync(rootDir, { withFileTypes: true });
+  if (entries.some(entry => entry.isDirectory() && entry.name === '01_现行规格')) return ['.'];
   const systems = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
@@ -139,7 +140,7 @@ export function listEndDirs(systemDir) {
   if (!fs.existsSync(protoRoot)) return [];
   return fs
     .readdirSync(protoRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
+    .filter((d) => d.isDirectory() && d.name !== '80_共享资源')
     .map((d) => path.join(protoRoot, d.name))
     .sort((a, b) => a.localeCompare(b, 'zh-CN'));
 }
@@ -653,6 +654,14 @@ export function computeRouteInputHash(endDir, routeObj, commentsByModule, allowe
 /**
  * 解析 src/ 下所有代码文件拼接后的 LF 指纹（用于验证 app.bundle.js / app.css 与源码一致性）
  */
+export const reviewNumbersSource = path.join(TOOLS_DIR, 'lib', 'review-numbers.mjs');
+
+export function reviewDrawerSources(endDir) {
+  const shell = path.join(endDir, 'src', 'review-shell.tsx');
+  if (!fs.existsSync(shell) || !/from ['"]@review-drawer['"]/.test(readTextLF(shell))) return [];
+  return ['review-drawer.tsx','review-drawer.css'].map(name => path.join(TOOLS_DIR, 'templates', name));
+}
+
 export function computeSrcFingerprint(endDir) {
   const srcDir = path.join(endDir, 'src');
   if (!fs.existsSync(srcDir)) return sha256Tag('');
@@ -670,6 +679,17 @@ export function computeSrcFingerprint(endDir) {
     const rel = path.relative(endDir, file).replace(/\\/g, '/');
     return `=== ${rel} ===\n${readTextLF(file)}`;
   });
+  const shared = reviewDrawerSources(endDir);
+  const shell = path.join(srcDir, 'review-shell.tsx');
+  if (fs.existsSync(shell)) {
+    const shellSource = readTextLF(shell);
+    if (shellSource.includes('@review-numbers')) shared.push(reviewNumbersSource);
+    if (shellSource.includes('@scene-tools')) for(const name of ['scene-tools.tsx','scene-navigator.js','task-groups.tsx'])shared.push(path.join(TOOLS_DIR,'templates',name));
+    if (shellSource.includes('@review-save')) shared.push(path.join(TOOLS_DIR,'templates','review-save.tsx'));
+  }
+  for (const file of shared) {
+    parts.push('=== shared/' + path.basename(file) + ' ===\n' + readTextLF(file));
+  }
   return sha256Tag(parts.join('\n'));
 }
 
@@ -714,11 +734,12 @@ export function parseCliFlags(argv) {
 }
 
 export function buildDecisionIndexContent(sysDir, systemName) {
+  if (systemName === '.') systemName = path.basename(path.resolve(sysDir));
   const decDir = path.join(sysDir, '04_决策术语', '决策记录');
   const files = fs.existsSync(decDir)
     ? fs
         .readdirSync(decDir)
-        .filter((f) => f.endsWith('.md') && f !== '.gitkeep')
+        .filter((f) => f.endsWith('.md') && !/^(README|AGENTS)\.md$/i.test(f))
         .sort((a, b) => a.localeCompare(b, 'en'))
     : [];
 
@@ -728,12 +749,12 @@ export function buildDecisionIndexContent(sysDir, systemName) {
   for (const file of files) {
     const raw = readTextLF(path.join(decDir, file));
     const { data, body } = parseFrontmatter(raw);
-    const status = String(data['状态'] || '有效').trim();
+    const status = String(data['状态'] || '').trim() || '待核对';
     const linkedChange = String(data['关联变更'] || '-').replace(/\|/g, '｜').trim() || '-';
     const rawScope = Array.isArray(data['影响范围'])
       ? data['影响范围'].join('、')
       : String(data['影响范围'] || '');
-    const scopeText = rawScope.replace(/\|/g, '｜').trim() || '全局';
+    const scopeText = rawScope.replace(/\|/g, '｜').trim() || '范围待核对';
     const supersededBy = String(data['替代决策'] || '-').replace(/\|/g, '｜').trim() || '-';
 
     const h1Match = body.match(/^#\s+(DEC-[^：:\s]+)[：:]\s*(.+)$/m);
@@ -755,6 +776,7 @@ export function buildDecisionIndexContent(sysDir, systemName) {
         .join(' ');
     }
     summary = summary
+      .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')
       .replace(/\n+/g, ' ')
       .replace(/^-\s*/, '')
       .replace(/\s+/g, ' ')
@@ -789,7 +811,7 @@ export function buildDecisionIndexContent(sysDir, systemName) {
     `> AI 日常读取本表即可掌握全部有效决策，仅在存在冲突或需追溯详细背景时按需展开具体 DEC 文件。\n\n` +
     `## 有效决策（AI 日常必读）\n\n` +
     `${activeBlock}\n\n` +
-    `## 历史决策（已被替代 / 已废止，默认无需展开）\n\n` +
+    `## 历史决策与待核对记录（无明确状态的材料仅用于追溯）\n\n` +
     `${historyBlock}\n`
   );
 }

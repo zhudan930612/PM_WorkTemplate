@@ -3,6 +3,76 @@ window.__PROTOTYPE_DATA__ = {
   "schemaVersion": 1,
   "systemName": "示例系统",
   "endType": "管理后台",
+  "taskCatalogs": [
+    {
+      "sprint": "2026-S02",
+      "tasks": [
+        {
+          "id": "T-0002",
+          "name": "查询施工单位档案并识别黑名单",
+          "end": "管理后台",
+          "page": "施工单位档案",
+          "entry": "index.html?sprint=2026-S02#/filing/contractors",
+          "comments": [
+            "cmt-0002-01",
+            "cmt-0002-02",
+            "cmt-0002-03"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/contractors",
+              "state": "blacklist-alert",
+              "label": "黑名单预警"
+            }
+          ]
+        },
+        {
+          "id": "T-0003",
+          "name": "核对退回补正和逾期记录",
+          "end": "管理后台",
+          "page": "退回补正台账",
+          "entry": "index.html?sprint=2026-S02#/filing/rectify",
+          "comments": [
+            "cmt-0003-01",
+            "cmt-0003-02",
+            "cmt-0003-03"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/rectify",
+              "state": "overdue-alert",
+              "label": "逾期预警"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sprint": "待排期",
+      "tasks": [
+        {
+          "id": "T-0001",
+          "name": "按筛选结果导出工程备案",
+          "end": "管理后台",
+          "page": "工程备案列表",
+          "entry": "index.html?sprint=待排期#/filing/list",
+          "comments": [
+            "cmt-mxbxdcwl-rbg",
+            "cmt-mxbxe0xo-lxg",
+            "cmt-mxbxj2kl-xwm",
+            "cmt-mxbxnhwv-w7c"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/list",
+              "state": "empty",
+              "label": "空列表"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "routes": [
     {
       "route": "#/filing/list",
@@ -1440,6 +1510,72 @@ window.__PROTOTYPE_DATA__ = {
           "updatedAt": "2026-12-18T03:39:28.252Z"
         }
       ]
+    }
+  },
+  "numbering": {
+    "初始基线": {
+      "ids": [
+        "cmt-init-01",
+        "cmt-init-03",
+        "cmt-init-04"
+      ],
+      "locked": false
+    },
+    "待排期 · 0001-备案导出优化": {
+      "ids": [
+        "cmt-init-02",
+        "cmt-mxbxdcwl-rbg",
+        "cmt-mxbxdhrh-7fg",
+        "cmt-mxbxdmcj-o04",
+        "cmt-mxbxdn1w-ypz",
+        "cmt-mxbxe0xo-lxg",
+        "cmt-mxbxe1o3-72n",
+        "cmt-mxbxe26r-3qw",
+        "cmt-mxbxe2hf-udv",
+        "cmt-mxbxe2qj-m43",
+        "cmt-mxbxe2zn-jbg",
+        "cmt-mxbxepr0-rkv",
+        "cmt-mxbxf2ya-vnn",
+        "cmt-mxbxf363-bqp",
+        "cmt-mxbxf3d5-det",
+        "cmt-mxbxf3jt-26b",
+        "cmt-mxbxf3q9-pxv",
+        "cmt-mxbxhz92-e35",
+        "cmt-mxbxhzj9-e6m",
+        "cmt-mxbxiydg-11n",
+        "cmt-mxbxj2kl-xwm",
+        "cmt-mxbxl95s-e3l",
+        "cmt-mxbxlalc-29k",
+        "cmt-mxbxlbk8-cvu",
+        "cmt-mxbxlcmg-xeb",
+        "cmt-mxbxll3z-l15",
+        "cmt-mxbxnhwv-w7c",
+        "cmt-mxbxnmf1-wfx",
+        "cmt-mxbxqttc-wor",
+        "cmt-mxbxwd1b-ums",
+        "cmt-mxbxwejb-lke",
+        "cmt-mxsfvv30-hzn",
+        "cmt-mxsfw0os-e33",
+        "cmt-mxbymy6g-i1z"
+      ],
+      "locked": false
+    },
+    "2026-S02": {
+      "ids": [
+        "cmt-mxbxr08g-cmd",
+        "cmt-mxck5u1r-73h",
+        "cmt-mxck621y-1il",
+        "cmt-mxck6fzq-4px",
+        "cmt-mxck7hva-s34",
+        "cmt-mxck89fy-ueu",
+        "cmt-0002-01",
+        "cmt-0002-02",
+        "cmt-0002-03",
+        "cmt-0003-01",
+        "cmt-0003-02",
+        "cmt-0003-03"
+      ],
+      "locked": true
     }
   }
 };

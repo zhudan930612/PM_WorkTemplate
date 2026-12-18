@@ -10,6 +10,8 @@ import {
   parseCliFlags,
   readTextLF,
   resolveTargetEndDirs,
+  reviewDrawerSources,
+  reviewNumbersSource,
   sha256Tag,
   writeTextLF,
 } from '../lib/shared.mjs';
@@ -30,6 +32,18 @@ export async function buildEndDir(endDir) {
 
   // 1. 先计算源码指纹并生成带 src + out 双校验头的 IIFE 包，保证 file:// 下零 CORS 报错
   const srcHash = computeSrcFingerprint(endDir);
+  const [drawerSource, drawerStyle] = reviewDrawerSources(endDir);
+  // Carry declared sibling resources into the end's own static site.
+  const manifestPath = path.join(endDir, 'src', 'shared-assets.json');
+  if (fs.existsSync(manifestPath)) {
+    const destination = path.join(endDir, '01_正式原型', 'assets', 'shared');
+    fs.mkdirSync(destination, {recursive: true});
+    for (const [folder, names] of Object.entries(JSON.parse(readTextLF(manifestPath)))) {
+      for (const name of names) {
+        fs.copyFileSync(path.resolve(endDir, folder, name), path.join(destination, name));
+      }
+    }
+  }
   const bundleOut = path.join(endDir, 'app.bundle.js');
 
   const esbuildRes = await esbuild.build({
@@ -45,6 +59,11 @@ export async function buildEndDir(endDir) {
     minify: false,
     nodePaths: [path.join(TOOLS_DIR, 'node_modules')],
     alias: {
+      '@review-numbers': reviewNumbersSource,
+      '@scene-tools': path.join(TOOLS_DIR,'templates','scene-tools.tsx'),
+      '@review-tasks': path.join(TOOLS_DIR,'templates','task-groups.tsx'),
+      '@review-save': path.join(TOOLS_DIR,'templates','review-save.tsx'),
+      ...(drawerSource ? { '@review-drawer': drawerSource } : {}),
       '@': path.join(endDir, 'src'),
     },
     define: {
@@ -65,6 +84,7 @@ export async function buildEndDir(endDir) {
     content: [
       path.join(endDir, 'index.html').replace(/\\/g, '/'),
       path.join(endDir, 'src/**/*.{ts,tsx,js,jsx}').replace(/\\/g, '/'),
+      path.join(TOOLS_DIR,'templates','review-save.tsx').replace(/\\/g, '/'),
     ],
     theme: {
       extend: {},
@@ -75,7 +95,7 @@ export async function buildEndDir(endDir) {
     from: stylesCss,
     to: cssOut,
   });
-  const cssBody = normalizeLF(cssResult.css);
+  const cssBody = normalizeLF(cssResult.css) + (drawerStyle ? '\n' + readTextLF(drawerStyle) : '');
   const cssOutHash = sha256Tag(cssBody);
   writeTextLF(cssOut, `/* build:src=${srcHash},out=${cssOutHash} */\n${cssBody}`);
 

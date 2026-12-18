@@ -1,4 +1,4 @@
-/* build:src=sha256:72cb4c35c8cdcdc023831c30b831194033d831010c467f16b282a81b5398d8ee,out=sha256:042651411656ddcc8714c4808ec504ff89a870c65c58d884baf350105447c1ef */
+/* build:src=sha256:84611a94f3bbade650cd7b2f3b213318a7a3c2aadef5b12a80b85a3dbf5af988,out=sha256:188bcae2193a9ce030cbf595bcb8c32a496d56b2f872b27bb1e0feaf04233eb5 */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -779,7 +779,7 @@
   var require_react_dom_production = __commonJS({
     ".agents/tools/node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
-      var React8 = require_react();
+      var React11 = require_react();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
         if (1 < arguments.length) {
@@ -821,7 +821,7 @@
           implementation
         };
       }
-      var ReactSharedInternals = React8.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React11.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       function getCrossOriginStringAs(as, input) {
         if ("font" === as) return "";
         if ("string" === typeof input)
@@ -963,7 +963,7 @@
     ".agents/tools/node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
-      var React8 = require_react();
+      var React11 = require_react();
       var ReactDOM = require_react_dom();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
@@ -1256,7 +1256,7 @@
         return null;
       }
       var isArrayImpl = Array.isArray;
-      var ReactSharedInternals = React8.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React11.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var sharedNotPendingObject = {
         pending: false,
@@ -14405,7 +14405,7 @@
           0 === i && attemptExplicitHydrationTarget(target);
         }
       };
-      var isomorphicReactPackageVersion$jscomp$inline_2043 = React8.version;
+      var isomorphicReactPackageVersion$jscomp$inline_2043 = React11.version;
       if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
         throw Error(
           formatProdErrorMessage(
@@ -14575,11 +14575,73 @@
   // 示例系统/02_现行原型/管理后台/src/entry.tsx
   var import_client = __toESM(require_client());
 
-  // 示例系统/02_现行原型/管理后台/src/review-shell.tsx
-  var import_react3 = __toESM(require_react());
+  // .agents/tools/templates/task-groups.tsx
+  var import_react = __toESM(require_react());
+  var import_jsx_runtime = __toESM(require_jsx_runtime());
+  function taskNames(catalogs, id) {
+    return catalogs.flatMap((c) => c.tasks.filter((t) => t.comments.includes(id)).map((t) => t.name));
+  }
+  function TaskGroups({
+    catalog,
+    rows,
+    end,
+    locate,
+    pageTitle,
+    limited,
+    sceneLinks
+  }) {
+    const [copyState, setCopyState] = (0, import_react.useState)("ready");
+    const text = catalog.tasks.map((t, i) => i + 1 + ". " + t.name).join("\n");
+    const groups = catalog.tasks.map((task) => ({ task, entries: rows.filter((r2) => task.comments.includes(r2.item.id)).sort((a, b) => a.indexInRoute - b.indexInRoute) })).filter((g) => !limited || g.entries.length);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dev-tasks", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "dev-task-tools", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+          catalog.sprint,
+          " \xB7 ",
+          groups.length,
+          " \u9879\u4EFB\u52A1"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setCopyState("copied");
+          } catch {
+            setCopyState("manual");
+          }
+        }, children: copyState === "copied" ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u672C\u671F\u4EFB\u52A1" })
+      ] }),
+      copyState === "manual" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { "aria-label": "\u590D\u5236\u672C\u671F\u4EFB\u52A1", readOnly: true, value: text, onFocus: (e) => e.target.select(), autoFocus: true }),
+      groups.map(({ task, entries }) => {
+        const safe = /^[^\\/:?#]+$/.test(task.end) && !task.end.startsWith(".") && /^index\.html(?:[?#].*)?$/.test(task.entry);
+        const href = safe && location.protocol === "file:" ? "../" + encodeURIComponent(task.end) + "/" + task.entry : void 0;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { children: task.name }),
+          task.end !== end && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dev-task-path", children: href ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", { href, target: "_blank", rel: "noreferrer", children: [
+            task.page,
+            " \u2197"
+          ] }) : task.page }),
+          entries.map(({ item, indexInRoute }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { type: "button", className: "dev-task-row", onClick: () => locate(item), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", { children: [
+              "#",
+              indexInRoute,
+              "\u3000",
+              item.title
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: pageTitle(item.route) })
+          ] }, item.id)),
+          task.end === end && sceneLinks(task),
+          !entries.length && task.end === end && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("small", { children: [
+            task.page,
+            " \xB7 \u5F53\u524D\u8303\u56F4\u65E0\u6807\u6CE8"
+          ] })
+        ] }, task.id);
+      }),
+      !groups.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: "\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u5173\u8054\u4EFB\u52A1" })
+    ] });
+  }
 
   // .agents/tools/node_modules/lucide-react/dist/esm/createLucideIcon.js
-  var import_react2 = __toESM(require_react());
+  var import_react3 = __toESM(require_react());
 
   // .agents/tools/node_modules/lucide-react/dist/esm/shared/src/utils.js
   var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
@@ -14596,7 +14658,7 @@
   }).join(" ").trim();
 
   // .agents/tools/node_modules/lucide-react/dist/esm/Icon.js
-  var import_react = __toESM(require_react());
+  var import_react2 = __toESM(require_react());
 
   // .agents/tools/node_modules/lucide-react/dist/esm/defaultAttributes.js
   var defaultAttributes = {
@@ -14612,7 +14674,7 @@
   };
 
   // .agents/tools/node_modules/lucide-react/dist/esm/Icon.js
-  var Icon = (0, import_react.forwardRef)(
+  var Icon = (0, import_react2.forwardRef)(
     ({
       color = "currentColor",
       size = 24,
@@ -14623,7 +14685,7 @@
       iconNode,
       ...rest
     }, ref) => {
-      return (0, import_react.createElement)(
+      return (0, import_react2.createElement)(
         "svg",
         {
           ref,
@@ -14636,7 +14698,7 @@
           ...rest
         },
         [
-          ...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)),
+          ...iconNode.map(([tag, attrs]) => (0, import_react2.createElement)(tag, attrs)),
           ...Array.isArray(children) ? children : [children]
         ]
       );
@@ -14645,8 +14707,8 @@
 
   // .agents/tools/node_modules/lucide-react/dist/esm/createLucideIcon.js
   var createLucideIcon = (iconName, iconNode) => {
-    const Component = (0, import_react2.forwardRef)(
-      ({ className, ...props }, ref) => (0, import_react2.createElement)(Icon, {
+    const Component = (0, import_react3.forwardRef)(
+      ({ className, ...props }, ref) => (0, import_react3.createElement)(Icon, {
         ref,
         iconNode,
         className: mergeClasses(
@@ -14697,43 +14759,47 @@
   ];
   var ChartColumn = createLucideIcon("chart-column", __iconNode3);
 
+  // .agents/tools/node_modules/lucide-react/dist/esm/icons/check.js
+  var __iconNode4 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+  var Check = createLucideIcon("check", __iconNode4);
+
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/chevron-down.js
-  var __iconNode4 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-  var ChevronDown = createLucideIcon("chevron-down", __iconNode4);
+  var __iconNode5 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+  var ChevronDown = createLucideIcon("chevron-down", __iconNode5);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/chevron-left.js
-  var __iconNode5 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-  var ChevronLeft = createLucideIcon("chevron-left", __iconNode5);
+  var __iconNode6 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+  var ChevronLeft = createLucideIcon("chevron-left", __iconNode6);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/chevron-right.js
-  var __iconNode6 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-  var ChevronRight = createLucideIcon("chevron-right", __iconNode6);
+  var __iconNode7 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+  var ChevronRight = createLucideIcon("chevron-right", __iconNode7);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/circle-alert.js
-  var __iconNode7 = [
+  var __iconNode8 = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
     ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
   ];
-  var CircleAlert = createLucideIcon("circle-alert", __iconNode7);
+  var CircleAlert = createLucideIcon("circle-alert", __iconNode8);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/circle-check.js
-  var __iconNode8 = [
+  var __iconNode9 = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
   ];
-  var CircleCheck = createLucideIcon("circle-check", __iconNode8);
+  var CircleCheck = createLucideIcon("circle-check", __iconNode9);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/circle-help.js
-  var __iconNode9 = [
+  var __iconNode10 = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
     ["path", { d: "M12 17h.01", key: "p32p05" }]
   ];
-  var CircleHelp = createLucideIcon("circle-help", __iconNode9);
+  var CircleHelp = createLucideIcon("circle-help", __iconNode10);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/clipboard-check.js
-  var __iconNode10 = [
+  var __iconNode11 = [
     ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
     [
       "path",
@@ -14744,25 +14810,25 @@
     ],
     ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
   ];
-  var ClipboardCheck = createLucideIcon("clipboard-check", __iconNode10);
+  var ClipboardCheck = createLucideIcon("clipboard-check", __iconNode11);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/clock.js
-  var __iconNode11 = [
+  var __iconNode12 = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
   ];
-  var Clock = createLucideIcon("clock", __iconNode11);
+  var Clock = createLucideIcon("clock", __iconNode12);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/download.js
-  var __iconNode12 = [
+  var __iconNode13 = [
     ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
     ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
     ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
   ];
-  var Download = createLucideIcon("download", __iconNode12);
+  var Download = createLucideIcon("download", __iconNode13);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/eye-off.js
-  var __iconNode13 = [
+  var __iconNode14 = [
     [
       "path",
       {
@@ -14780,10 +14846,10 @@
     ],
     ["path", { d: "m2 2 20 20", key: "1ooewy" }]
   ];
-  var EyeOff = createLucideIcon("eye-off", __iconNode13);
+  var EyeOff = createLucideIcon("eye-off", __iconNode14);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/eye.js
-  var __iconNode14 = [
+  var __iconNode15 = [
     [
       "path",
       {
@@ -14793,24 +14859,15 @@
     ],
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ];
-  var Eye = createLucideIcon("eye", __iconNode14);
+  var Eye = createLucideIcon("eye", __iconNode15);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/file-check-2.js
-  var __iconNode15 = [
+  var __iconNode16 = [
     ["path", { d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4", key: "1pf5j1" }],
     ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
     ["path", { d: "m3 15 2 2 4-4", key: "1lhrkk" }]
   ];
-  var FileCheck2 = createLucideIcon("file-check-2", __iconNode15);
-
-  // .agents/tools/node_modules/lucide-react/dist/esm/icons/file-down.js
-  var __iconNode16 = [
-    ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-    ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-    ["path", { d: "M12 18v-6", key: "17g6i2" }],
-    ["path", { d: "m9 15 3 3 3-3", key: "1npd3o" }]
-  ];
-  var FileDown = createLucideIcon("file-down", __iconNode16);
+  var FileCheck2 = createLucideIcon("file-check-2", __iconNode16);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/file-text.js
   var __iconNode17 = [
@@ -14925,29 +14982,42 @@
   ];
   var Pencil = createLucideIcon("pencil", __iconNode25);
 
-  // .agents/tools/node_modules/lucide-react/dist/esm/icons/plus.js
+  // .agents/tools/node_modules/lucide-react/dist/esm/icons/pin.js
   var __iconNode26 = [
+    ["path", { d: "M12 17v5", key: "bb1du9" }],
+    [
+      "path",
+      {
+        d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+        key: "1nkz8b"
+      }
+    ]
+  ];
+  var Pin = createLucideIcon("pin", __iconNode26);
+
+  // .agents/tools/node_modules/lucide-react/dist/esm/icons/plus.js
+  var __iconNode27 = [
     ["path", { d: "M5 12h14", key: "1ays0h" }],
     ["path", { d: "M12 5v14", key: "s699le" }]
   ];
-  var Plus = createLucideIcon("plus", __iconNode26);
+  var Plus = createLucideIcon("plus", __iconNode27);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/rotate-ccw.js
-  var __iconNode27 = [
+  var __iconNode28 = [
     ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ];
-  var RotateCcw = createLucideIcon("rotate-ccw", __iconNode27);
+  var RotateCcw = createLucideIcon("rotate-ccw", __iconNode28);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/search.js
-  var __iconNode28 = [
+  var __iconNode29 = [
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
     ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
   ];
-  var Search = createLucideIcon("search", __iconNode28);
+  var Search = createLucideIcon("search", __iconNode29);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/shield-alert.js
-  var __iconNode29 = [
+  var __iconNode30 = [
     [
       "path",
       {
@@ -14958,10 +15028,10 @@
     ["path", { d: "M12 8v4", key: "1got3b" }],
     ["path", { d: "M12 16h.01", key: "1drbdi" }]
   ];
-  var ShieldAlert = createLucideIcon("shield-alert", __iconNode29);
+  var ShieldAlert = createLucideIcon("shield-alert", __iconNode30);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/shield-check.js
-  var __iconNode30 = [
+  var __iconNode31 = [
     [
       "path",
       {
@@ -14971,10 +15041,10 @@
     ],
     ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
   ];
-  var ShieldCheck = createLucideIcon("shield-check", __iconNode30);
+  var ShieldCheck = createLucideIcon("shield-check", __iconNode31);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/sliders-horizontal.js
-  var __iconNode31 = [
+  var __iconNode32 = [
     ["line", { x1: "21", x2: "14", y1: "4", y2: "4", key: "obuewd" }],
     ["line", { x1: "10", x2: "3", y1: "4", y2: "4", key: "1q6298" }],
     ["line", { x1: "21", x2: "12", y1: "12", y2: "12", key: "1iu8h1" }],
@@ -14985,28 +15055,28 @@
     ["line", { x1: "8", x2: "8", y1: "10", y2: "14", key: "1i6ji0" }],
     ["line", { x1: "16", x2: "16", y1: "18", y2: "22", key: "1lctlv" }]
   ];
-  var SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode31);
+  var SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode32);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/target.js
-  var __iconNode32 = [
+  var __iconNode33 = [
     ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
     ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
     ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
   ];
-  var Target = createLucideIcon("target", __iconNode32);
+  var Target = createLucideIcon("target", __iconNode33);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/trash-2.js
-  var __iconNode33 = [
+  var __iconNode34 = [
     ["path", { d: "M3 6h18", key: "d0wm0j" }],
     ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
     ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
     ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
     ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
   ];
-  var Trash2 = createLucideIcon("trash-2", __iconNode33);
+  var Trash2 = createLucideIcon("trash-2", __iconNode34);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/triangle-alert.js
-  var __iconNode34 = [
+  var __iconNode35 = [
     [
       "path",
       {
@@ -15017,27 +15087,163 @@
     ["path", { d: "M12 9v4", key: "juzpu7" }],
     ["path", { d: "M12 17h.01", key: "p32p05" }]
   ];
-  var TriangleAlert = createLucideIcon("triangle-alert", __iconNode34);
+  var TriangleAlert = createLucideIcon("triangle-alert", __iconNode35);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/user.js
-  var __iconNode35 = [
+  var __iconNode36 = [
     ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
     ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
   ];
-  var User = createLucideIcon("user", __iconNode35);
+  var User = createLucideIcon("user", __iconNode36);
 
   // .agents/tools/node_modules/lucide-react/dist/esm/icons/x.js
-  var __iconNode36 = [
+  var __iconNode37 = [
     ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ];
-  var X = createLucideIcon("x", __iconNode36);
+  var X = createLucideIcon("x", __iconNode37);
 
-  // 示例系统/02_现行原型/管理后台/src/review-shell.tsx
-  var import_jsx_runtime = __toESM(require_jsx_runtime());
-  var DB_NAME = "proto_governance_handles_v1";
-  var STORE_NAME = "dir_handles";
-  var STORAGE_KEY_PREFIX = "proto_draft_comments_v2::";
+  // .agents/tools/templates/scene-navigator.js
+  function taskVariants(task, catalogs) {
+    const refs = task.sceneRefs || [];
+    const sources = refs.length ? catalogs.flatMap((g) => g.tasks).filter((t) => t.end === task.end) : [];
+    const inherited = refs.flatMap((ref) => {
+      const source = sources.find((t) => t.id === ref.task);
+      return (source?.scenes || []).filter((s) => s.page === ref.page && (!ref.states || ref.states.includes(s.state)));
+    });
+    const distinct = /* @__PURE__ */ new Map();
+    for (const s of [...inherited, ...task.scenes || []]) {
+      if (!s.page || !s.label || !s.record && !s.role && (!s.state || s.state === "default")) continue;
+      distinct.set(JSON.stringify([s.page, s.state || "default", s.record || "", s.role || ""]), s);
+    }
+    return [...distinct.values()];
+  }
+  function baselineVariants(routes, page) {
+    const states = routes.find((r2) => r2.route === page)?.states || [];
+    return states.filter((s) => s.key !== "default" && s.baseline !== false).map((s) => ({ page, state: s.key, label: s.label }));
+  }
+
+  // .agents/tools/templates/scene-tools.tsx
+  var import_jsx_runtime2 = __toESM(require_jsx_runtime());
+  function SceneTools({ task, data, routes, scope, current, adapter, move, clear, notify }) {
+    const end = data.endType;
+    const page = adapter?.currentRoute?.() || current;
+    const baseline = scope === "\u521D\u59CB\u57FA\u7EBF (INIT)";
+    if (!task && !baseline) return null;
+    const rows = task ? taskVariants(task, data.taskCatalogs || []) : baselineVariants(routes, page, end);
+    if (!rows.length) return null;
+    const blocked = () => notify("\u8BF7\u5148\u5904\u7406\u5F53\u524D\u64CD\u4F5C\uFF0C\u5E76\u786E\u8BA4\u5F53\u524D\u8EAB\u4EFD\u53EF\u4EE5\u8BBF\u95EE\u76EE\u6807\u9875\u9762\u3002");
+    const go = (r2) => {
+      if (adapter?.canSwitchScene?.() === false) {
+        blocked();
+        return;
+      }
+      clear();
+      if (r2.role) adapter?.setRole?.(r2.role);
+      const key = r2.state || "default";
+      if (!adapter) move(r2.page, key);
+      else if (!task && r2.page === page) adapter.setState?.(key);
+      else if (!adapter.navigate(r2.page, { recordId: r2.record || "", when: "state:" + key })) {
+        blocked();
+        return;
+      }
+      window.dispatchEvent(new Event("prototype:render"));
+    };
+    const links = rows.map((r2, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { className: "rs-link", type: "button", onClick: () => go(r2), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        routes.find((route) => route.route === r2.page)?.title || r2.page.slice(2),
+        " \xB7 ",
+        r2.label
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ChevronRight, { size: 14 })
+    ] }, i));
+    if (task) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "rs-links", "data-rs-task": task.id, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+        "\u5173\u8054\u573A\u666F\uFF08",
+        rows.length,
+        "\uFF09"
+      ] }),
+      links
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { className: "rs-links rs-baseline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("summary", { children: [
+        "\u901A\u7528\u573A\u666F\uFF08",
+        rows.length,
+        "\uFF09"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "rs-link", type: "button", onClick: () => go({ page, state: "default" }), children: "\u6062\u590D\u672C\u9875\u6B63\u5E38\u72B6\u6001" }),
+      links
+    ] });
+  }
+
+  // .agents/tools/templates/review-save.tsx
+  var import_react4 = __toESM(require_react());
+
+  // .agents/tools/lib/review-numbers.mjs
+  var sprintNumber = (name) => Number(/^Sprint\s*(\d+)$/i.exec(name)?.[1] ?? -1);
+  var sprintLabel = (name) => name === "\u521D\u59CB\u57FA\u7EBF (INIT)" ? "\u521D\u59CB\u57FA\u7EBF" : name;
+  function sprintOptionsFor(changes, includeBaseline) {
+    const batches = new Set(changes.map((c) => c.sprint || "\u5F85\u6392\u671F"));
+    const hasBaseline = batches.delete("\u521D\u59CB\u57FA\u7EBF");
+    const options = ["\u5168\u90E8\u6279\u6B21"];
+    if (batches.delete("\u5F85\u6392\u671F")) options.push("\u5F85\u6392\u671F");
+    options.push(...Array.from(batches).sort((a, b) => sprintNumber(b) - sprintNumber(a)));
+    if (includeBaseline || hasBaseline) options.push("\u521D\u59CB\u57FA\u7EBF (INIT)");
+    return options;
+  }
+  function batchOf(changeId, changes) {
+    if (changeId === "INIT") return "\u521D\u59CB\u57FA\u7EBF";
+    const sprint = changes.find((c) => c.changeId === changeId)?.sprint?.trim();
+    return sprint && sprint !== "\u5F85\u6392\u671F" ? sprint : "\u5F85\u6392\u671F \xB7 " + changeId;
+  }
+  function numberReview(data, comments = data.commentsByModule, previous = data.numbering || {}) {
+    const ledger = JSON.parse(JSON.stringify(previous));
+    const pages = new Map(data.routes.map((r2, i) => [r2.route, i]));
+    const grouped = /* @__PURE__ */ new Map(), rows = [];
+    for (const [module, file] of Object.entries(comments)) {
+      for (const item of file.items) {
+        const batch = batchOf(item.changeId, data.changes);
+        if (!grouped.has(batch)) grouped.set(batch, []);
+        grouped.get(batch).push({ module, item, batch });
+      }
+    }
+    for (const [batch, group] of grouped) {
+      const book = ledger[batch] ??= { ids: [], locked: false };
+      const slots = new Set(book.ids);
+      if (slots.size !== book.ids.length) throw Error("\u91CD\u590D\u6807\u6CE8 ID\uFF1A" + batch);
+      const tasks = data.taskCatalogs?.find((c) => c.sprint === batch)?.tasks.filter((t) => t.end === data.endType) || [];
+      const ranks = /* @__PURE__ */ new Map();
+      for (const [i, task] of tasks.entries()) {
+        for (const id of task.comments) if (!ranks.has(id)) ranks.set(id, i);
+      }
+      const rank = (row) => ranks.get(row.item.id) ?? Infinity;
+      const page = (row) => pages.get(row.item.route) ?? Infinity;
+      const arrange = batch !== "\u521D\u59CB\u57FA\u7EBF" && !book.locked && group.some((row) => ranks.has(row.item.id));
+      const ordered = [...group].sort((a, b) => rank(a) - rank(b) || page(a) - page(b) || (a.item.number ?? Infinity) - (b.item.number ?? Infinity));
+      if (arrange) {
+        const live = ordered.filter((row) => !row.item.deleted).map((row) => row.item.id);
+        const active = new Set(live);
+        let i = 0;
+        book.ids = book.ids.map((id) => active.has(id) ? live[i++] : id);
+        book.ids.push(...live.slice(i));
+        book.locked = true;
+      }
+      const numbers = new Map(book.ids.map((id, i) => [id, i + 1]));
+      const created = ({ item }) => parseInt(/^cmt-([a-z0-9]{8,})-[a-z0-9]{1,3}$/.exec(item.id)?.[1] || "0", 36);
+      if (!arrange && slots.size) ordered.sort((a, b) => created(a) - created(b));
+      for (const { item } of ordered) {
+        if (!numbers.has(item.id)) numbers.set(item.id, book.ids.push(item.id));
+      }
+      for (const row of group) {
+        if (!row.item.deleted) rows.push({ ...row, indexInRoute: numbers.get(row.item.id) });
+      }
+    }
+    rows.sort((a, b) => a.batch.localeCompare(b.batch, "zh-CN", { numeric: true }) || a.indexInRoute - b.indexInRoute);
+    return { ledger, rows };
+  }
+
+  // .agents/tools/templates/review-save.tsx
+  var import_jsx_runtime3 = __toESM(require_jsx_runtime());
   function buildItemMap(items) {
     const map = {};
     for (const item of items || []) {
@@ -15050,13 +15256,8 @@
     const refsB = JSON.stringify([...b.ruleRefs || []].sort());
     return a.updatedAt === b.updatedAt && a.route === b.route && a.changeId === b.changeId && a.body === b.body && a.status === b.status && Boolean(a.deleted) === Boolean(b.deleted) && a.title === b.title && (a.depId || "") === (b.depId || "") && (a.reviewReason || "") === (b.reviewReason || "") && a.target.selector === b.target.selector && (a.target.surface || "") === (b.target.surface || "") && (a.target.when || "") === (b.target.when || "") && refsA === refsB;
   }
-  function formatUpdatedAt(iso) {
-    if (!iso) return "-";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "-";
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
+  var DB_NAME = "proto_governance_handles_v1";
+  var STORE_NAME = "dir_handles";
   function makePickerId(seed) {
     let hash = 2166136261;
     for (let i = 0; i < seed.length; i++) {
@@ -15103,18 +15304,6 @@
     } catch {
     }
   }
-  async function deleteSavedHandle(key) {
-    try {
-      const db = await openHandleDb();
-      await new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).delete(key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      });
-    } catch {
-    }
-  }
   async function validatePrototypeDirectory(handle, expectedSystem, expectedEndType) {
     const expectedPathHint = `${expectedSystem}/02_\u73B0\u884C\u539F\u578B/${expectedEndType}`;
     try {
@@ -15145,6 +15334,547 @@
     } catch {
     }
     return { ok: true };
+  }
+  var stable = (value) => JSON.stringify(value, (_, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : v);
+  async function writeFile(handle, content) {
+    const stream = await handle.createWritable();
+    try {
+      await stream.write(content);
+      await stream.close();
+    } catch (e) {
+      await stream.abort().catch(() => {
+      });
+      throw e;
+    }
+  }
+  function reviewConnection(data) {
+    const key = location.pathname;
+    const token = window.__LOCAL_REVIEW__;
+    if (new URLSearchParams(location.search).get("offline") === "1" || document.querySelector('meta[name="review-readonly"]')) return {};
+    if (location.hostname === "127.0.0.1" && token) return {
+      saveModule: async (module, edits) => {
+        const res = await fetch("/review/module", { method: "POST", headers: { "Content-Type": "application/json", "X-Review-Token": token }, body: JSON.stringify({ module, edits }) });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "\u4FDD\u5B58\u5931\u8D25");
+        return result;
+      }
+    };
+    const picker = window.showDirectoryPicker;
+    if (location.protocol !== "file:" || !picker) return {};
+    let selected;
+    async function authorize() {
+      const dir = await picker.call(window, { id: makePickerId(key), mode: "readwrite" });
+      const check = await validatePrototypeDirectory(dir, data.systemName, data.endType);
+      if (!check.ok) throw new Error(check.reason);
+      selected = dir;
+      await saveHandle(key, dir).catch(() => {
+      });
+    }
+    async function restore() {
+      const dir = await getSavedHandle(key).catch(() => null);
+      if (dir && await dir.queryPermission({ mode: "readwrite" }) === "granted" && (await validatePrototypeDirectory(dir, data.systemName, data.endType)).ok) selected = dir;
+      return Boolean(selected);
+    }
+    async function saveModule(module, edits) {
+      if (!selected) throw new Error("\u8BF7\u5173\u8054\u5F53\u524D\u7AEF\u7684\u76EE\u5F55\u540E\u91CD\u8BD5\u3002");
+      const dir = selected;
+      if (!module || /[\\/:]/.test(module) || module.startsWith(".")) throw new Error("\u6A21\u5757\u540D\u65E0\u6548");
+      const perform = async () => {
+        const offline = await dir.getFileHandle("offline-data.js");
+        const original = await (await offline.getFile()).text();
+        const payload = JSON.parse(original.slice(original.indexOf(" = ") + 3).trim().replace(/;$/, ""));
+        if (payload.systemName !== data.systemName || payload.endType !== data.endType || !payload.routes.some((r2) => r2.module === module))
+          throw new Error("\u76EE\u5F55\u6216\u6A21\u5757\u4E0D\u5339\u914D\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054\u3002");
+        const folder = await dir.getDirectoryHandle("comments", { create: true });
+        const file = await folder.getFileHandle(module + ".json", { create: true });
+        const raw = await (await file.getFile()).text();
+        const group = raw ? JSON.parse(raw) : { schemaVersion: 1, module, items: [] };
+        const items = buildItemMap(group.items);
+        for (const { id, previous, next } of edits) {
+          if (!/^cmt-[\w-]+$/.test(id)) throw new Error("\u65E0\u6548\u6807\u6CE8");
+          const disk = items[id] || null;
+          if (stable(disk) === stable(next)) continue;
+          if (stable(disk) !== stable(previous)) throw new Error("\u540C\u4E00\u6761\u6807\u6CE8\u5DF2\u88AB\u4FEE\u6539\uFF0C\u8BF7\u6838\u5BF9\u6700\u65B0\u6587\u4EF6\u3002");
+          if (!next) {
+            if (disk?.body || disk?.basis) throw new Error("\u5DF2\u6709\u6B63\u6587\u7684\u6807\u6CE8\u53EA\u80FD\u6807\u8BB0\u5220\u9664");
+            delete items[id];
+          } else {
+            if (next.id !== id || disk?.deleted && !next.deleted || !payload.routes.some((r2) => r2.route === next.route && r2.module === module))
+              throw new Error("\u6807\u6CE8\u8EAB\u4EFD\u6216\u9875\u9762\u4E0D\u5339\u914D");
+            items[id] = next;
+          }
+        }
+        group.items = Object.values(items);
+        group.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        payload.commentsByModule[module] = group;
+        const ledger = await dir.getFileHandle("review-numbering.json", { create: true });
+        const prior = await (await ledger.getFile()).text();
+        payload.numbering = numberReview(payload, payload.commentsByModule, prior ? JSON.parse(prior) : payload.numbering).ledger;
+        await writeFile(file, JSON.stringify(group, null, 2) + "\n");
+        await writeFile(ledger, JSON.stringify(payload.numbering, null, 2) + "\n");
+        await writeFile(offline, "// AUTO-GENERATED FILE \u2014 DO NOT EDIT MANUALLY\nwindow.__PROTOTYPE_DATA__ = " + JSON.stringify(payload, null, 2) + ";\n");
+        return { ...group, numbering: payload.numbering };
+      };
+      return navigator.locks ? navigator.locks.request("review:" + key, perform) : perform();
+    }
+    return { authorize, restore, saveModule };
+  }
+  function useReviewSave(initialData, compiledNumbers = {}) {
+    const [adapter] = (0, import_react4.useState)(() => reviewConnection(initialData));
+    const pathKey = window.location.pathname;
+    const draftStorageKey = "review:unsaved:v3:" + initialData.systemName + ":" + initialData.endType + ":" + pathKey;
+    const oldKey = "proto_draft_comments_v2::" + pathKey + ":pending-v2";
+    const canEdit = Boolean(adapter?.saveModule);
+    const [linked, setLinked] = (0, import_react4.useState)(false);
+    (0, import_react4.useEffect)(() => {
+      adapter.restore?.().then(setLinked).catch(() => {
+      });
+    }, [adapter]);
+    const [recovered] = (0, import_react4.useState)(() => {
+      if (!canEdit) return [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(draftStorageKey) || sessionStorage.getItem(oldKey) || "[]");
+        return Array.isArray(saved) ? saved.filter((e) => e && typeof e.module === "string" && /^cmt-[a-zA-Z0-9_-]+$/.test(e.id) && (e.next === null || e.next?.id === e.id)) : [];
+      } catch {
+        return [];
+      }
+    });
+    const [commentsByModule, setCommentsByModule] = (0, import_react4.useState)(() => {
+      const result = { ...initialData.commentsByModule };
+      for (const { module, id, next } of recovered) {
+        const file = result[module] || { schemaVersion: 1, module, updatedAt: "", items: [] };
+        const items = buildItemMap(file.items);
+        if (next) items[id] = next;
+        else delete items[id];
+        result[module] = { ...file, items: Object.values(items) };
+      }
+      return result;
+    });
+    const numberCacheKey = "review-numbers:" + initialData.endType;
+    const [ledger, setLedger] = (0, import_react4.useState)(() => {
+      if (initialData.numbering) return initialData.numbering;
+      try {
+        const cached = localStorage.getItem(numberCacheKey);
+        if (cached) return JSON.parse(cached);
+      } catch {
+      }
+      return compiledNumbers;
+    });
+    const ledgerRef = (0, import_react4.useRef)(ledger);
+    ledgerRef.current = ledger;
+    const commentsByModuleRef = (0, import_react4.useRef)(commentsByModule);
+    commentsByModuleRef.current = commentsByModule;
+    const loadedItemsByModuleRef = (0, import_react4.useRef)({});
+    const dirtyItemIdsByModuleRef = (0, import_react4.useRef)({});
+    const queuedWrites = (0, import_react4.useRef)(0);
+    const writeQueueRef = (0, import_react4.useRef)(Promise.resolve());
+    const debounceTimersRef = (0, import_react4.useRef)({});
+    const [writeState, setWriteState] = (0, import_react4.useState)(recovered.length ? "failed" : "idle");
+    const [saveError, setSaveError] = (0, import_react4.useState)(recovered.length ? "\u5DF2\u6062\u590D\u672A\u4FDD\u5B58\u7684\u8349\u7A3F\uFF0C\u70B9\u51FB\u91CD\u8BD5\u5199\u5165\u9879\u76EE\u3002" : "");
+    const [statusNotice, setStatusNotice] = (0, import_react4.useState)("");
+    (0, import_react4.useEffect)(() => {
+      if (!statusNotice) return;
+      const isWarn = /未能|未完成|不匹配/.test(statusNotice);
+      const timer = window.setTimeout(() => setStatusNotice(""), isWarn ? 6e3 : 3e3);
+      return () => window.clearTimeout(timer);
+    }, [statusNotice]);
+    (0, import_react4.useEffect)(() => {
+      const itemsBaseline = {};
+      const initialDirty = {};
+      for (const [mod, file] of Object.entries(initialData.commentsByModule || {})) {
+        itemsBaseline[mod] = buildItemMap(file.items);
+      }
+      for (const { module, id, previous } of recovered) {
+        const items = itemsBaseline[module] ??= {};
+        if (previous) items[id] = previous;
+        else delete items[id];
+        (initialDirty[module] ??= /* @__PURE__ */ new Set()).add(id);
+      }
+      loadedItemsByModuleRef.current = itemsBaseline;
+      dirtyItemIdsByModuleRef.current = initialDirty;
+    }, [initialData, recovered]);
+    (0, import_react4.useEffect)(() => {
+      return () => {
+        for (const timer of Object.values(debounceTimersRef.current)) {
+          window.clearTimeout(timer);
+        }
+      };
+    }, []);
+    const cachePending = (0, import_react4.useCallback)(() => {
+      const pending = [];
+      for (const [module, ids] of Object.entries(dirtyItemIdsByModuleRef.current)) {
+        if (!ids.size) continue;
+        const baseline = loadedItemsByModuleRef.current[module] || {};
+        const current = buildItemMap(commentsByModuleRef.current[module]?.items);
+        for (const id of ids) pending.push({ module, id, previous: baseline[id] || null, next: current[id] || null });
+      }
+      try {
+        if (pending.length) localStorage.setItem(draftStorageKey, JSON.stringify(pending));
+        else localStorage.removeItem(draftStorageKey);
+        sessionStorage.removeItem(oldKey);
+        return true;
+      } catch {
+        return false;
+      }
+    }, [draftStorageKey, oldKey]);
+    const persistModuleToDisk = (0, import_react4.useCallback)(
+      async (moduleName, customNotice) => {
+        if (!adapter?.saveModule) return;
+        try {
+          const baseline = loadedItemsByModuleRef.current[moduleName] || {};
+          const current = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
+          const ids = [...dirtyItemIdsByModuleRef.current[moduleName] || []];
+          if (ids.length) {
+            if (ids.some((id) => current[id] && !current[id].deleted && baseline[id]?.body.trim() && !current[id].body.trim()))
+              throw new Error("\u6807\u6CE8\u6B63\u6587\u4E0D\u80FD\u4E3A\u7A7A\uFF0C\u9879\u76EE\u4E2D\u4FDD\u7559\u539F\u6587\u3002");
+            const { numbering, ...saved } = await adapter.saveModule(moduleName, ids.map((id) => ({ id, previous: baseline[id] || null, next: current[id] || null })));
+            if (numbering) setLedger(numbering);
+            else {
+              const snapshot2 = { ...commentsByModuleRef.current, [moduleName]: saved };
+              const backup = numberReview(initialData, snapshot2, ledgerRef.current).ledger;
+              setLedger(backup);
+              try {
+                localStorage.setItem(numberCacheKey, JSON.stringify(backup));
+              } catch {
+              }
+            }
+            const pending = dirtyItemIdsByModuleRef.current[moduleName];
+            const latest = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
+            for (const id of ids) if (latest[id] === current[id]) pending.delete(id);
+            const merged = buildItemMap(saved.items);
+            for (const id of pending) {
+              if (latest[id]) merged[id] = latest[id];
+              else delete merged[id];
+            }
+            loadedItemsByModuleRef.current[moduleName] = buildItemMap(saved.items);
+            const snapshot = { ...commentsByModuleRef.current, [moduleName]: { ...saved, items: Object.values(merged) } };
+            commentsByModuleRef.current = snapshot;
+            setCommentsByModule(snapshot);
+            cachePending();
+          }
+          if (!Object.values(dirtyItemIdsByModuleRef.current).some((ids2) => ids2.size)) {
+            setWriteState("saved");
+            setSaveError("");
+            setStatusNotice(customNotice || "");
+          } else if (queuedWrites.current === 1 && !Object.keys(debounceTimersRef.current).length) {
+            setWriteState("failed");
+          }
+        } catch (err) {
+          const retained = cachePending();
+          setWriteState("failed");
+          setSaveError((err?.message || "\u4FDD\u5B58\u5931\u8D25\u3002") + (retained ? " \u8349\u7A3F\u5DF2\u4FDD\u7559\u3002" : " \u4EC5\u4FDD\u7559\u5728\u5F53\u524D\u9875\u9762\uFF0C\u8BF7\u52FF\u5173\u95ED\u3002"));
+        }
+      },
+      [adapter, cachePending, initialData, numberCacheKey]
+    );
+    const enqueueModuleFlush = (0, import_react4.useCallback)((moduleName, debounceMs = 0, notice) => {
+      setWriteState("writing");
+      window.clearTimeout(debounceTimersRef.current[moduleName]);
+      const push = () => {
+        delete debounceTimersRef.current[moduleName];
+        queuedWrites.current++;
+        const task = writeQueueRef.current.then(() => persistModuleToDisk(moduleName, notice)).finally(() => {
+          queuedWrites.current--;
+        });
+        writeQueueRef.current = task;
+        return task;
+      };
+      if (!debounceMs) return push();
+      debounceTimersRef.current[moduleName] = window.setTimeout(push, debounceMs);
+    }, [persistModuleToDisk]);
+    const retryPending = (0, import_react4.useCallback)(() => {
+      for (const [mod, ids] of Object.entries(dirtyItemIdsByModuleRef.current)) {
+        if (ids.size) enqueueModuleFlush(mod);
+      }
+    }, [enqueueModuleFlush]);
+    const commitModuleUpdate = (0, import_react4.useCallback)(
+      async (moduleName, updater, noticeOrOptions) => {
+        if (!canEdit) return;
+        const opts = typeof noticeOrOptions === "string" ? { notice: noticeOrOptions } : noticeOrOptions || {};
+        const customNotice = opts.notice;
+        const debounceMs = opts.debounceMs ?? 0;
+        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+        const prevAll = commentsByModuleRef.current;
+        const prevMod = prevAll[moduleName] || {
+          schemaVersion: 1,
+          module: moduleName,
+          updatedAt: nowIso,
+          items: []
+        };
+        const prevItems = prevMod.items || [];
+        const nextItems = updater(prevItems);
+        const updatedModule = { ...prevMod, updatedAt: nowIso, items: nextItems };
+        const nextAll = { ...prevAll, [moduleName]: updatedModule };
+        const prevMap = buildItemMap(prevItems);
+        const nextMap = buildItemMap(nextItems);
+        const dirtySet = dirtyItemIdsByModuleRef.current[moduleName] || /* @__PURE__ */ new Set();
+        for (const item of nextItems) {
+          const prevItem = prevMap[item.id];
+          if (!prevItem || !areItemsEquivalent(prevItem, item)) {
+            dirtySet.add(item.id);
+          }
+        }
+        for (const prevItem of prevItems) {
+          if (!nextMap[prevItem.id]) {
+            dirtySet.add(prevItem.id);
+          }
+        }
+        dirtyItemIdsByModuleRef.current[moduleName] = dirtySet;
+        commentsByModuleRef.current = nextAll;
+        setCommentsByModule(nextAll);
+        cachePending();
+        await enqueueModuleFlush(moduleName, debounceMs, customNotice);
+      },
+      [canEdit, cachePending, enqueueModuleFlush]
+    );
+    const handleResetLocalDraft = () => {
+      if (!window.confirm("\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u6807\u6CE8\u4FEE\u6539\uFF0C\u91CD\u65B0\u8BFB\u53D6\u9879\u76EE\u4E2D\u7684\u5185\u5BB9\uFF1F")) return;
+      localStorage.removeItem(draftStorageKey);
+      sessionStorage.removeItem(oldKey);
+      location.reload();
+    };
+    const saveStatus = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { role: "status", className: "inline-flex items-center gap-1 px-2 py-1 text-slate-500", children: [
+      adapter.authorize && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: async () => {
+        try {
+          await adapter.authorize();
+          setLinked(true);
+          setSaveError("");
+          retryPending();
+        } catch (e) {
+          setStatusNotice(e.name === "AbortError" ? "\u5DF2\u53D6\u6D88\u5173\u8054" : e.message);
+        }
+      }, children: linked ? "\u5207\u6362\u76EE\u5F55" : "\u5173\u8054\u76EE\u5F55\u4FDD\u5B58" }),
+      adapter.authorize && !linked ? "\u672C\u5730\u8349\u7A3F" : canEdit ? writeState === "failed" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "button",
+        {
+          type: "button",
+          onClick: retryPending,
+          title: saveError,
+          className: "inline-flex items-center gap-1 text-amber-700",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
+            "\u672A\u4FDD\u5B58\uFF0C\u70B9\u51FB\u91CD\u8BD5"
+          ]
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "inline-flex items-center gap-1 text-emerald-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(FolderOpen, { className: "h-3.5 w-3.5" }),
+        writeState === "writing" ? "\u4FDD\u5B58\u4E2D\u2026" : writeState === "saved" ? "\u5DF2\u4FDD\u5B58" : "\u81EA\u52A8\u4FDD\u5B58"
+      ] }) : "\u53EA\u8BFB\u9884\u89C8"
+    ] });
+    return {
+      canEdit,
+      commentsByModule,
+      commentsByModuleRef,
+      ledger,
+      dirtyItemIdsByModuleRef,
+      commitModuleUpdate,
+      writeState,
+      saveError,
+      saveStatus,
+      handleResetLocalDraft,
+      hasPendingLocalDraft: writeState === "failed",
+      statusNotice,
+      setStatusNotice
+    };
+  }
+
+  // .agents/tools/templates/review-drawer.tsx
+  var import_react5 = __toESM(require_react());
+  var import_jsx_runtime4 = __toESM(require_jsx_runtime());
+  var statuses = { pending: "\u5F85\u5BA1\u9605", confirmed: "\u5DF2\u786E\u8BA4", "needs-review": "\u9700\u590D\u6838", question: "\u5F85\u5916\u90E8\u786E\u8BA4" };
+  var stages = { draft: "\u8349\u7A3F\u4E2D", synced: "\u5DF2\u5165\u89C4\u683C", live: "\u5DF2\u4E0A\u7EBF" };
+  function useReviewDrawer(drawerOpen) {
+    const [scopeAllRoutes, setScopeAllRoutes] = (0, import_react5.useState)(true);
+    const [drawerPinned, setDrawerPinned] = (0, import_react5.useState)(true);
+    const [locatedItem, setLocatedItem] = (0, import_react5.useState)(null);
+    (0, import_react5.useEffect)(() => {
+      if (!drawerOpen) {
+        setDrawerPinned(true);
+        setLocatedItem(null);
+      }
+    }, [drawerOpen]);
+    return { scopeAllRoutes, setScopeAllRoutes, drawerPinned, setDrawerPinned, locatedItem, setLocatedItem };
+  }
+  function avoidReviewDock(x, y, dock) {
+    const gap = 26;
+    if (!dock || x < dock.left - gap || x > dock.right + gap || y < dock.top - gap || y > dock.bottom + gap) return y;
+    return dock.bottom + gap <= window.innerHeight - 22 ? dock.bottom + gap : Math.max(18, dock.top - gap);
+  }
+  function reviewBounds(pinned) {
+    const side = window.innerWidth > 800;
+    return {
+      width: window.innerWidth - (pinned && side ? 340 : 0),
+      height: Math.floor(window.innerHeight * (pinned && !side ? 0.62 : 1))
+    };
+  }
+  function ReviewDrawer(props) {
+    const { rows, meta, pageTitle, pinned, allPages } = props;
+    const [status, setStatus] = (0, import_react5.useState)(null);
+    const [stage, setStage] = (0, import_react5.useState)(null);
+    const [folded, setFolded] = (0, import_react5.useState)({});
+    const filtered = rows.filter(({ item }) => (!status || item.status === status) && (!stage || meta(item).stage === stage));
+    const batches = /* @__PURE__ */ new Map();
+    for (const row of filtered) {
+      const key = row.batch || "";
+      if (!batches.has(key)) batches.set(key, []);
+      batches.get(key).push(row);
+    }
+    function entry({ item, indexInRoute }) {
+      const info = meta(item);
+      const title = item.title || item.target.label;
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+        "button",
+        {
+          type: "button",
+          className: "list-entry",
+          "aria-current": pinned && props.current === item.id ? "true" : void 0,
+          onClick: () => props.locate(item),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "list-line", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { title, children: [
+                indexInRoute,
+                ". ",
+                title
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-badge", "data-status": item.status, children: statuses[item.status] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "list-line", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-batch", children: info.sprint }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-ellipsis", title: item.changeId, children: item.changeId }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-stage", "data-stage": info.stage, children: stages[info.stage] })
+            ] }),
+            props.labels?.(item.id).map((name) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "dev-task-label", children: name }, name)),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "list-line list-context", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-ellipsis", children: pageTitle(item.route) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { dateTime: item.updatedAt, children: props.time(item.updatedAt) })
+            ] })
+          ]
+        },
+        item.id
+      );
+    }
+    function batchRows(batch, entries) {
+      const pages = /* @__PURE__ */ new Map();
+      for (const row of entries) {
+        const key = row.item.route;
+        if (!pages.has(key)) pages.set(key, []);
+        pages.get(key).push(row);
+      }
+      const seen = /* @__PURE__ */ new Set();
+      return entries.map((row) => {
+        const route = row.item.route;
+        const key = batch + "|" + route;
+        const count = pages.get(route).length;
+        const group = allPages && count > 1 && pages.size > 1;
+        const first = group && !seen.has(route);
+        seen.add(route);
+        return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_react5.default.Fragment, { children: [
+          first && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+            "button",
+            {
+              type: "button",
+              className: "list-page",
+              "aria-expanded": !folded[key],
+              onClick: () => setFolded((prev) => ({ ...prev, [key]: !prev[key] })),
+              children: [
+                pageTitle(route),
+                "\uFF08",
+                count,
+                "\uFF09",
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ChevronDown, { size: 14 })
+              ]
+            }
+          ),
+          (!group || !folded[key]) && entry(row)
+        ] }, row.item.id);
+      });
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { "data-review-ui": "true", "data-comment-drawer": "true", className: "review-drawer", "aria-label": "\u89C4\u5219\u6C14\u6CE1\u6E05\u5355", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: "list-heading", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "list-heading-title", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ListChecks, { size: 16 }),
+          "\u89C4\u5219\u6C14\u6CE1\u6E05\u5355",
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "list-total", children: [
+            filtered.length,
+            filtered.length !== rows.length && "/" + rows.length
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "list-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { type: "button", role: "checkbox", "aria-checked": !allPages, onClick: () => props.setAllPages(!allPages), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "list-check", children: !allPages && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Check, { size: 12 }) }),
+            "\u53EA\u770B\u5F53\u524D\u9875"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            "button",
+            {
+              type: "button",
+              title: pinned ? "\u53D6\u6D88\u56FA\u5B9A" : "\u56FA\u5B9A\u6E05\u5355",
+              "aria-label": pinned ? "\u53D6\u6D88\u56FA\u5B9A" : "\u56FA\u5B9A\u6E05\u5355",
+              "aria-pressed": pinned,
+              onClick: () => props.setPinned(!pinned),
+              children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Pin, { size: 15 })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", title: "\u5173\u95ED\u6E05\u5355", "aria-label": "\u5173\u95ED\u6E05\u5355", onClick: props.close, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(X, { size: 16 }) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "list-filters", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: Object.keys(statuses).map((k) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+          "button",
+          {
+            type: "button",
+            className: "list-filter",
+            "aria-pressed": status === k,
+            onClick: () => setStatus(status === k ? null : k),
+            children: [
+              statuses[k],
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: rows.filter((x) => x.item.status === k).length })
+            ]
+          },
+          k
+        )) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: Object.keys(stages).map((k) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+          "button",
+          {
+            type: "button",
+            className: "list-filter",
+            "data-stage": k,
+            "aria-pressed": stage === k,
+            onClick: () => setStage(stage === k ? null : k),
+            children: [
+              stages[k],
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: rows.filter((x) => meta(x.item).stage === k).length })
+            ]
+          },
+          k
+        )) })
+      ] }),
+      props.tabs,
+      props.tasks ? props.tasks(filtered, !!status || !!stage) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "list-entries", children: [
+        props.baselineScenes,
+        Array.from(batches, ([name, entries]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_react5.default.Fragment, { children: [
+          name && props.showBatch && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "review-batch-heading", children: [
+            name,
+            "\uFF08",
+            entries.length,
+            "\uFF09"
+          ] }),
+          batchRows(name, entries)
+        ] }, name)),
+        !filtered.length && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "list-empty", children: "\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u6C14\u6CE1" })
+      ] })
+    ] });
+  }
+
+  // 示例系统/02_现行原型/管理后台/src/review-shell.tsx
+  var import_react6 = __toESM(require_react());
+  var import_jsx_runtime5 = __toESM(require_jsx_runtime());
+  function formatUpdatedAt(iso) {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "-";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
   function buildBasisSnapshot(item) {
     return {
@@ -15278,18 +16008,23 @@
       when
     };
   }
-  function computePopoverStyle(pos) {
-    if (!pos || pos.state !== "ok") {
-      return { top: 112, right: 20 };
-    }
-    const cardWidth = Math.min(390, window.innerWidth - 24);
-    const estHeight = 330;
-    const preferRight = pos.x + 24 + cardWidth <= window.innerWidth - 12;
-    let left = preferRight ? pos.x + 24 : pos.x - 24 - cardWidth;
-    left = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, left));
-    let top = pos.y - 20;
-    top = Math.max(12, Math.min(window.innerHeight - estHeight - 12, top));
-    return { top, left, width: cardWidth };
+  function computePopoverStyle(pos, pinned) {
+    const gap = 12;
+    const viewport = reviewBounds(pinned);
+    const width = Math.min(390, viewport.width - gap * 2);
+    const x = pos?.x || 0;
+    const y = pos?.y || gap;
+    const right = x + 26;
+    const left = right + width <= viewport.width - gap ? right : x - 26 - width;
+    const beside = left >= gap && left + width <= viewport.width - gap;
+    const top = Math.max(gap, Math.min(y - 20, viewport.height - 360));
+    const base = { width, overflowY: "auto" };
+    if (beside) return { ...base, left, top, maxHeight: viewport.height - top - gap };
+    const anchor = Math.min(viewport.height, y);
+    const below = anchor + 24;
+    const above = viewport.height - anchor + 24;
+    const vertical = below <= above ? { top: below, maxHeight: viewport.height - below - gap } : { top: void 0, bottom: window.innerHeight - viewport.height + above, maxHeight: viewport.height - above - gap };
+    return { ...base, left: Math.max(gap, Math.min(x - width / 2, viewport.width - width - gap)), ...vertical };
   }
   function computeCommentFingerprint(item) {
     const sortedRuleRefs = Array.isArray(item?.ruleRefs) ? [...item.ruleRefs].sort() : [];
@@ -15344,9 +16079,10 @@
   };
   function ReviewShell({
     roles,
+    adapter,
     renderPage
   }) {
-    const initialData = (0, import_react3.useMemo)(
+    const initialData = (0, import_react6.useMemo)(
       () => window.__PROTOTYPE_DATA__ || {
         schemaVersion: 1,
         systemName: "\u672A\u547D\u540D\u7CFB\u7EDF",
@@ -15357,20 +16093,18 @@
       },
       []
     );
-    const pathKey = (0, import_react3.useMemo)(() => `${window.location.pathname || "local-root"}`, []);
-    const draftStorageKey = `${STORAGE_KEY_PREFIX}${pathKey}`;
-    const [routes] = (0, import_react3.useState)(initialData.routes);
-    const [changes] = (0, import_react3.useState)(initialData.changes);
-    const syncedCommentIdSet = (0, import_react3.useMemo)(() => new Set(initialData.syncedCommentIds || []), [initialData]);
-    const syncedCommentFingerprintMap = (0, import_react3.useMemo)(
+    const [routes] = (0, import_react6.useState)(initialData.routes);
+    const [changes] = (0, import_react6.useState)(initialData.changes);
+    const syncedCommentIdSet = (0, import_react6.useMemo)(() => new Set(initialData.syncedCommentIds || []), [initialData]);
+    const syncedCommentFingerprintMap = (0, import_react6.useMemo)(
       () => initialData.syncedCommentFingerprints || {},
       [initialData]
     );
-    const activeChanges = (0, import_react3.useMemo)(
+    const activeChanges = (0, import_react6.useMemo)(
       () => changes.filter((c) => c.mergeStage !== "archived" && c.status !== "\u5DF2\u5F52\u6863"),
       [changes]
     );
-    const getChangeMergeMeta = (0, import_react3.useCallback)(
+    const getChangeMergeMeta = (0, import_react6.useCallback)(
       (changeId) => {
         if (changeId === "INIT") {
           return {
@@ -15419,7 +16153,7 @@
       },
       [changes]
     );
-    const getItemMergeMeta = (0, import_react3.useCallback)(
+    const getItemMergeMeta = (0, import_react6.useCallback)(
       (item) => {
         const chMeta = getChangeMergeMeta(item.changeId);
         const syncedFp = syncedCommentFingerprintMap[item.id];
@@ -15437,62 +16171,64 @@
       },
       [getChangeMergeMeta, syncedCommentIdSet, syncedCommentFingerprintMap]
     );
-    const [commentsByModule, setCommentsByModule] = (0, import_react3.useState)(() => {
-      try {
-        const cached = localStorage.getItem(draftStorageKey);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed === "object") return parsed;
-        }
-      } catch {
-      }
-      return initialData.commentsByModule || {};
-    });
-    const commentsByModuleRef = (0, import_react3.useRef)(commentsByModule);
-    commentsByModuleRef.current = commentsByModule;
-    const loadedItemsByModuleRef = (0, import_react3.useRef)({});
-    const dirtyItemIdsByModuleRef = (0, import_react3.useRef)({});
-    const writeQueueRef = (0, import_react3.useRef)(Promise.resolve());
-    const debounceTimersRef = (0, import_react3.useRef)({});
-    const [currentHash, setCurrentHash] = (0, import_react3.useState)(() => {
-      const h = window.location.hash;
+    const {
+      canEdit,
+      commentsByModule,
+      commentsByModuleRef,
+      ledger,
+      dirtyItemIdsByModuleRef,
+      commitModuleUpdate,
+      writeState,
+      saveError,
+      saveStatus,
+      handleResetLocalDraft,
+      hasPendingLocalDraft,
+      statusNotice,
+      setStatusNotice
+    } = useReviewSave(initialData);
+    const [currentHash, setCurrentHash] = (0, import_react6.useState)(() => {
+      const h = adapter?.currentRoute() || window.location.hash;
       return h && h.startsWith("#/") ? h : initialData.routes[0]?.route || "#/";
     });
-    const activeRoute = (0, import_react3.useMemo)(
+    const activeRoute = (0, import_react6.useMemo)(
       () => routes.find((r2) => r2.route === currentHash) || routes[0],
       [routes, currentHash]
     );
-    const navigate = (0, import_react3.useCallback)((route) => {
+    const navigate = (0, import_react6.useCallback)((route) => {
+      if (adapter) {
+        adapter.navigate(route);
+        return;
+      }
       if (window.location.hash !== route) {
         window.location.hash = route;
       }
       setCurrentHash(route);
     }, []);
-    const [role, setRole] = (0, import_react3.useState)(roles[0] || "\u7BA1\u7406\u5458");
-    const [pageState, setPageState] = (0, import_react3.useState)("default");
-    const [activeSurface, setActiveSurface] = (0, import_react3.useState)(null);
-    const [activeTab, setActiveTab] = (0, import_react3.useState)("default");
-    const [selectedRecordId, setSelectedRecordId] = (0, import_react3.useState)(null);
-    const [mergeFilter, setMergeFilter] = (0, import_react3.useState)("all");
-    const stageChanges = (0, import_react3.useMemo)(() => {
+    const [role, setRole] = (0, import_react6.useState)(adapter?.initialRole || roles[0] || "\u7BA1\u7406\u5458");
+    const [pageState, setPageState] = (0, import_react6.useState)("default");
+    const [activeSurface, setActiveSurface] = (0, import_react6.useState)(null);
+    const [activeTab, setActiveTab] = (0, import_react6.useState)("default");
+    const [selectedRecordId, setSelectedRecordId] = (0, import_react6.useState)(null);
+    const [mergeFilter, setMergeFilter] = (0, import_react6.useState)(adapter?.initialStage || "all");
+    const stageChanges = (0, import_react6.useMemo)(() => {
       if (mergeFilter === "all") return changes;
       return changes.filter((c) => getChangeMergeMeta(c.changeId).stage === mergeFilter);
     }, [changes, mergeFilter, getChangeMergeMeta]);
-    const sprintOptions = (0, import_react3.useMemo)(() => {
-      const set = /* @__PURE__ */ new Set(["\u5168\u90E8\u6279\u6B21"]);
-      if (mergeFilter === "all" || mergeFilter === "live") set.add("\u521D\u59CB\u57FA\u7EBF (INIT)");
-      for (const c of stageChanges) set.add(c.sprint || "\u5F85\u6392\u671F");
-      return Array.from(set);
+    const sprintOptions = (0, import_react6.useMemo)(() => {
+      return sprintOptionsFor(stageChanges, mergeFilter === "all" || mergeFilter === "live");
     }, [stageChanges, mergeFilter]);
-    const [selectedSprint, setSelectedSprint] = (0, import_react3.useState)("\u5168\u90E8\u6279\u6B21");
-    const changeOptions = (0, import_react3.useMemo)(() => {
+    const [selectedSprint, setSelectedSprint] = (0, import_react6.useState)(adapter?.initialSprint || new URLSearchParams(location.search).get("sprint") || "\u5168\u90E8\u6279\u6B21");
+    const changeOptions = (0, import_react6.useMemo)(() => {
       if (selectedSprint === "\u521D\u59CB\u57FA\u7EBF (INIT)") return [];
       if (selectedSprint === "\u5168\u90E8\u6279\u6B21") return stageChanges;
       return stageChanges.filter((c) => (c.sprint || "\u5F85\u6392\u671F") === selectedSprint);
     }, [stageChanges, selectedSprint]);
-    const [selectedChangeId, setSelectedChangeId] = (0, import_react3.useState)("ALL");
-    const [showBaselineGhost, setShowBaselineGhost] = (0, import_react3.useState)(false);
-    (0, import_react3.useEffect)(() => {
+    const [selectedChangeId, setSelectedChangeId] = (0, import_react6.useState)(adapter?.initialChange || "ALL");
+    (0, import_react6.useEffect)(() => {
+      adapter?.onScopeChange?.(mergeFilter, selectedSprint, selectedChangeId);
+    }, [mergeFilter, selectedSprint, selectedChangeId]);
+    const [showBaselineGhost, setShowBaselineGhost] = (0, import_react6.useState)(false);
+    (0, import_react6.useEffect)(() => {
       if (!sprintOptions.includes(selectedSprint)) {
         setSelectedSprint("\u5168\u90E8\u6279\u6B21");
         setSelectedChangeId("ALL");
@@ -15500,7 +16236,7 @@
         setSelectedChangeId("ALL");
       }
     }, [sprintOptions, selectedSprint, changeOptions, selectedChangeId]);
-    const [pureMode, setPureMode] = (0, import_react3.useState)(() => {
+    const [pureMode, setPureMode] = (0, import_react6.useState)(() => {
       try {
         const q = new URLSearchParams(window.location.search);
         return q.get("pure") === "1" || q.get("clean") === "1";
@@ -15508,88 +16244,48 @@
         return false;
       }
     });
-    const [topHotspotHover, setTopHotspotHover] = (0, import_react3.useState)(false);
-    const [floatPos, setFloatPos] = (0, import_react3.useState)({ top: 62, right: 20 });
-    const dragStateRef = (0, import_react3.useRef)(null);
-    const [openMenu, setOpenMenu] = (0, import_react3.useState)(null);
-    const [drawerOpen, setDrawerOpen] = (0, import_react3.useState)(false);
-    const [scopeAllRoutes, setScopeAllRoutes] = (0, import_react3.useState)(true);
-    const [drawerStatusFilter, setDrawerStatusFilter] = (0, import_react3.useState)(null);
-    const [drawerStageFilter, setDrawerStageFilter] = (0, import_react3.useState)(null);
-    (0, import_react3.useEffect)(() => {
-      if (!drawerOpen) {
-        setDrawerStatusFilter(null);
-        setDrawerStageFilter(null);
+    const [topHotspotHover, setTopHotspotHover] = (0, import_react6.useState)(false);
+    const [floatPos, setFloatPos] = (0, import_react6.useState)({ top: 62, right: 20 });
+    const dragStateRef = (0, import_react6.useRef)(null);
+    const [openMenu, setOpenMenu] = (0, import_react6.useState)(null);
+    const [taskView, setTaskView] = (0, import_react6.useState)(true);
+    const renderScenes = (task) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      SceneTools,
+      {
+        task,
+        data: initialData,
+        routes,
+        scope: selectedSprint,
+        current: currentHash,
+        adapter,
+        move: (route, key) => {
+          navigate(route);
+          setPageState(key);
+        },
+        clear: () => {
+          setExpandedId(null);
+          setOpenMenu(null);
+          if (!drawerPinned) setDrawerOpen(false);
+        },
+        notify: setStatusNotice
       }
-    }, [drawerOpen]);
-    const [pickMode, setPickMode] = (0, import_react3.useState)(false);
-    const [pickTargetChangeId, setPickTargetChangeId] = (0, import_react3.useState)("");
-    const [rebindId, setRebindId] = (0, import_react3.useState)(null);
-    const [hoverBox, setHoverBox] = (0, import_react3.useState)(null);
-    const [pulseBox, setPulseBox] = (0, import_react3.useState)(null);
-    const [expandedId, setExpandedId] = (0, import_react3.useState)(null);
-    const [editingChangeOwnerId, setEditingChangeOwnerId] = (0, import_react3.useState)(null);
-    const [locateReq, setLocateReq] = (0, import_react3.useState)(null);
-    (0, import_react3.useEffect)(() => {
+    );
+    const scopeName = selectedSprint === "\u5F85\u6392\u671F" && selectedChangeId !== "ALL" ? "\u5F85\u6392\u671F \xB7 " + selectedChangeId : selectedSprint;
+    const catalog = initialData.taskCatalogs?.find((c) => c.sprint === scopeName) || initialData.taskCatalogs?.find((c) => c.sprint === selectedSprint);
+    const [drawerOpen, setDrawerOpen] = (0, import_react6.useState)(false);
+    const { scopeAllRoutes, setScopeAllRoutes, drawerPinned, setDrawerPinned, locatedItem, setLocatedItem } = useReviewDrawer(drawerOpen);
+    const [pickMode, setPickMode] = (0, import_react6.useState)(false);
+    const [pickTargetChangeId, setPickTargetChangeId] = (0, import_react6.useState)("");
+    const [rebindId, setRebindId] = (0, import_react6.useState)(null);
+    const [hoverBox, setHoverBox] = (0, import_react6.useState)(null);
+    const [pulseBox, setPulseBox] = (0, import_react6.useState)(null);
+    const [expandedId, setExpandedId] = (0, import_react6.useState)(null);
+    const [editingChangeOwnerId, setEditingChangeOwnerId] = (0, import_react6.useState)(null);
+    const [locateReq, setLocateReq] = (0, import_react6.useState)(null);
+    (0, import_react6.useEffect)(() => {
       setEditingChangeOwnerId(null);
     }, [expandedId]);
-    const [dirHandle, setDirHandle] = (0, import_react3.useState)(null);
-    const [writeState, setWriteState] = (0, import_react3.useState)(
-      () => typeof window.showDirectoryPicker === "function" ? "needs-auth" : "readonly"
-    );
-    const flushSeqRef = (0, import_react3.useRef)(0);
-    const [statusNotice, setStatusNotice] = (0, import_react3.useState)("");
-    (0, import_react3.useEffect)(() => {
-      if (!statusNotice) return;
-      const isWarn = /选错目录|已被外部修改|未能写入|未完成|不匹配/.test(statusNotice);
-      const timer = window.setTimeout(() => setStatusNotice(""), isWarn ? 6e3 : 3e3);
-      return () => window.clearTimeout(timer);
-    }, [statusNotice]);
-    const [hasPendingLocalDraft, setHasPendingLocalDraft] = (0, import_react3.useState)(() => {
-      try {
-        return Boolean(localStorage.getItem(draftStorageKey));
-      } catch {
-        return false;
-      }
-    });
-    const lastLoadedUpdatedAtRef = (0, import_react3.useRef)({});
-    (0, import_react3.useEffect)(() => {
-      const updatedMap = {};
-      const itemsBaseline = {};
-      const initialDirty = {};
-      for (const [mod, file] of Object.entries(initialData.commentsByModule || {})) {
-        updatedMap[mod] = file.updatedAt || "";
-        itemsBaseline[mod] = buildItemMap(file.items);
-      }
-      for (const [mod, memFile] of Object.entries(commentsByModuleRef.current || {})) {
-        const baseMap = itemsBaseline[mod] || {};
-        const memMap = buildItemMap(memFile.items);
-        const dirtySet = /* @__PURE__ */ new Set();
-        for (const item of memFile.items || []) {
-          const baseItem = baseMap[item.id];
-          if (!baseItem || !areItemsEquivalent(baseItem, item)) {
-            dirtySet.add(item.id);
-          }
-        }
-        for (const baseItem of Object.values(baseMap)) {
-          if (!memMap[baseItem.id]) {
-            dirtySet.add(baseItem.id);
-          }
-        }
-        if (dirtySet.size > 0) initialDirty[mod] = dirtySet;
-      }
-      lastLoadedUpdatedAtRef.current = updatedMap;
-      loadedItemsByModuleRef.current = itemsBaseline;
-      dirtyItemIdsByModuleRef.current = initialDirty;
-    }, [initialData]);
-    (0, import_react3.useEffect)(() => {
-      return () => {
-        for (const timer of Object.values(debounceTimersRef.current)) {
-          window.clearTimeout(timer);
-        }
-      };
-    }, []);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       const onMove = (e) => {
         const d = dragStateRef.current;
         if (!d) return;
@@ -15610,84 +16306,7 @@
         window.removeEventListener("mouseup", onUp);
       };
     }, []);
-    const syncBaselineFromDisk = (0, import_react3.useCallback)(async (handle) => {
-      try {
-        const commentsDir = await handle.getDirectoryHandle("comments", { create: true });
-        const modules = /* @__PURE__ */ new Set([
-          ...Object.keys(initialData.commentsByModule || {}),
-          ...Object.keys(commentsByModuleRef.current || {})
-        ]);
-        const nextSnapshot = { ...commentsByModuleRef.current };
-        let changed = false;
-        for (const mod of modules) {
-          try {
-            const fh = await commentsDir.getFileHandle(`${mod}.json`, { create: false });
-            const file = await fh.getFile();
-            const text = await file.text();
-            if (!text.trim()) continue;
-            const diskData = JSON.parse(text);
-            const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
-            if (hasModDirty) {
-              continue;
-            }
-            lastLoadedUpdatedAtRef.current[mod] = diskData.updatedAt || "";
-            loadedItemsByModuleRef.current[mod] = buildItemMap(diskData.items);
-            if (diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
-              nextSnapshot[mod] = diskData;
-              changed = true;
-            }
-          } catch {
-          }
-        }
-        if (changed) {
-          commentsByModuleRef.current = nextSnapshot;
-          setCommentsByModule(nextSnapshot);
-        }
-      } catch {
-      }
-    }, [initialData]);
-    (0, import_react3.useEffect)(() => {
-      let cancelled = false;
-      (async () => {
-        if (typeof window.showDirectoryPicker !== "function") {
-          if (!cancelled) setWriteState("readonly");
-          return;
-        }
-        const saved = await getSavedHandle(pathKey);
-        if (!saved || cancelled) return;
-        try {
-          const perm = await saved.queryPermission({ mode: "readwrite" });
-          if (perm === "granted") {
-            const check = await validatePrototypeDirectory(saved, initialData.systemName, initialData.endType);
-            if (!check.ok) {
-              await deleteSavedHandle(pathKey);
-              if (!cancelled) {
-                setDirHandle(null);
-                setWriteState("needs-auth");
-                setStatusNotice(check.reason);
-              }
-              return;
-            }
-            if (!cancelled) {
-              setDirHandle(saved);
-              setWriteState("saved");
-              await syncBaselineFromDisk(saved);
-            }
-            return;
-          }
-          if (!cancelled) {
-            setDirHandle(saved);
-            setWriteState("needs-auth");
-          }
-        } catch {
-          if (!cancelled) setWriteState("needs-auth");
-        }
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }, [pathKey, syncBaselineFromDisk]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       const onKeyDown = (e) => {
         if (e.key === "F8") {
           e.preventDefault();
@@ -15720,7 +16339,7 @@
       window.addEventListener("keydown", onKeyDown);
       return () => window.removeEventListener("keydown", onKeyDown);
     }, [expandedId, openMenu, drawerOpen]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       const onDocMouseDown = (e) => {
         const el = e.target;
         if (!el) return;
@@ -15734,313 +16353,25 @@
       document.addEventListener("mousedown", onDocMouseDown);
       return () => document.removeEventListener("mousedown", onDocMouseDown);
     }, [expandedId, openMenu, rebindId]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       const onHash = () => {
+        if (adapter) {
+          if (adapter.currentRole) setRole(adapter.currentRole());
+          if (adapter.currentSurface) setActiveSurface(adapter.currentSurface());
+          setCurrentHash(adapter.currentRoute());
+          setPageState(adapter.getState?.() || "default");
+          return;
+        }
         if (window.location.hash.startsWith("#/")) setCurrentHash(window.location.hash);
       };
       window.addEventListener("hashchange", onHash);
-      return () => window.removeEventListener("hashchange", onHash);
-    }, []);
-    const persistModuleToDisk = (0, import_react3.useCallback)(
-      async (handle, moduleName, customNotice, seq) => {
-        const startedAt = Date.now();
-        setWriteState("writing");
-        try {
-          const commentsDir = await handle.getDirectoryHandle("comments", { create: true });
-          const fileHandle = await commentsDir.getFileHandle(`${moduleName}.json`, { create: true });
-          let diskData = null;
-          try {
-            const file = await fileHandle.getFile();
-            const text = await file.text();
-            if (text.trim()) {
-              try {
-                diskData = JSON.parse(text);
-              } catch {
-                setStatusNotice(`\u672C\u5730\u6587\u4EF6 comments/${moduleName}.json \u683C\u5F0F\u635F\u574F\uFF0C\u5DF2\u505C\u6B62\u5199\u5165\u4EE5\u9632\u8986\u76D6\u4E22\u5931`);
-                setWriteState("needs-auth");
-                return false;
-              }
-            }
-          } catch {
-            diskData = null;
-          }
-          const latestModuleData = commentsByModuleRef.current[moduleName] || {
-            schemaVersion: 1,
-            module: moduleName,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            items: []
-          };
-          const diskUpdatedAt = diskData?.updatedAt || "";
-          const expectedPrev = lastLoadedUpdatedAtRef.current[moduleName] || "";
-          let finalModuleData = latestModuleData;
-          if (diskData && diskUpdatedAt && expectedPrev && diskUpdatedAt !== expectedPrev) {
-            const dirtyIds = dirtyItemIdsByModuleRef.current[moduleName] || /* @__PURE__ */ new Set();
-            const baselineMap = loadedItemsByModuleRef.current[moduleName] || {};
-            const localMap = buildItemMap(latestModuleData.items);
-            const diskMap = buildItemMap(diskData.items);
-            let conflictTitle = "";
-            for (const id of dirtyIds) {
-              const baseItem = baselineMap[id];
-              const diskItem = diskMap[id];
-              const localItem = localMap[id];
-              if (!baseItem || !diskItem) continue;
-              if (diskItem.updatedAt === baseItem.updatedAt) continue;
-              const diskChanged = !areItemsEquivalent(diskItem, baseItem);
-              if (diskChanged && (!localItem || !areItemsEquivalent(localItem, diskItem))) {
-                conflictTitle = diskItem.title || diskItem.target?.label || id;
-                break;
-              }
-            }
-            if (conflictTitle) {
-              setStatusNotice(`\u6C14\u6CE1\u300C${conflictTitle}\u300D\u5728\u672C\u5730\u6587\u4EF6\u5DF2\u88AB\u5916\u90E8\u4FEE\u6539\uFF08\u53EF\u80FD\u521A\u7531 AI \u66F4\u65B0\uFF09\uFF0C\u8BF7\u5148\u5237\u65B0\u9875\u9762\u540E\u518D\u7F16\u8F91`);
-              setWriteState("needs-auth");
-              return false;
-            }
-            const mergedItems = [];
-            const seenIds = /* @__PURE__ */ new Set();
-            for (const diskItem of diskData.items || []) {
-              seenIds.add(diskItem.id);
-              if (dirtyIds.has(diskItem.id)) {
-                const localItem = localMap[diskItem.id];
-                if (localItem) mergedItems.push(localItem);
-              } else {
-                mergedItems.push(diskItem);
-              }
-            }
-            for (const localItem of latestModuleData.items || []) {
-              if (!seenIds.has(localItem.id) && dirtyIds.has(localItem.id)) {
-                mergedItems.push(localItem);
-              }
-            }
-            finalModuleData = {
-              schemaVersion: diskData.schemaVersion || 1,
-              module: moduleName,
-              updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              items: mergedItems
-            };
-            const syncedAll = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
-            commentsByModuleRef.current = syncedAll;
-            setCommentsByModule(syncedAll);
-          }
-          const writable = await fileHandle.createWritable();
-          await writable.write(JSON.stringify(finalModuleData, null, 2) + "\n");
-          await writable.close();
-          lastLoadedUpdatedAtRef.current[moduleName] = finalModuleData.updatedAt;
-          loadedItemsByModuleRef.current[moduleName] = buildItemMap(finalModuleData.items);
-          const flushedUpdatedAt = new Map(finalModuleData.items.map((it) => [it.id, it.updatedAt]));
-          const latestNowMap = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
-          const nextDirtySet = /* @__PURE__ */ new Set();
-          for (const id of dirtyItemIdsByModuleRef.current[moduleName] || []) {
-            const curItem = latestNowMap[id];
-            if (curItem && curItem.updatedAt !== flushedUpdatedAt.get(id)) {
-              nextDirtySet.add(id);
-            }
-          }
-          dirtyItemIdsByModuleRef.current[moduleName] = nextDirtySet;
-          const fullSnapshot = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
-          commentsByModuleRef.current = fullSnapshot;
-          let baseOfflineMeta = initialData;
-          try {
-            const prevOfflineHandle = await handle.getFileHandle("offline-data.js", { create: false });
-            const prevOfflineText = await (await prevOfflineHandle.getFile()).text();
-            const prefix = "window.__PROTOTYPE_DATA__ = ";
-            const pIdx = prevOfflineText.indexOf(prefix);
-            if (pIdx !== -1) {
-              const parsedDisk = JSON.parse(prevOfflineText.slice(pIdx + prefix.length).trim().replace(/;\s*$/, ""));
-              if (parsedDisk && parsedDisk.systemName === initialData.systemName && parsedDisk.endType === initialData.endType) {
-                baseOfflineMeta = parsedDisk;
-              }
-            }
-          } catch {
-          }
-          const offlinePayload = { ...baseOfflineMeta, commentsByModule: fullSnapshot };
-          const offlineHandle = await handle.getFileHandle("offline-data.js", { create: true });
-          const offlineWritable = await offlineHandle.createWritable();
-          await offlineWritable.write(
-            `// AUTO-GENERATED FILE \u2014 DO NOT EDIT MANUALLY
-window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
-`
-          );
-          await offlineWritable.close();
-          const hasAnyDirty = Object.values(dirtyItemIdsByModuleRef.current).some((set) => set && set.size > 0);
-          if (!hasAnyDirty) {
-            localStorage.removeItem(draftStorageKey);
-            setHasPendingLocalDraft(false);
-          } else {
-            try {
-              localStorage.setItem(draftStorageKey, JSON.stringify(fullSnapshot));
-              setHasPendingLocalDraft(true);
-            } catch {
-            }
-          }
-          const elapsed = Date.now() - startedAt;
-          if (elapsed < 220) {
-            await new Promise((resolve) => window.setTimeout(resolve, 220 - elapsed));
-          }
-          if (seq === void 0 || seq === flushSeqRef.current) {
-            setWriteState("saved");
-          }
-          setStatusNotice(customNotice || `\u5DF2\u4FDD\u5B58\u5230\u672C\u5730\u6587\u4EF6 comments/${moduleName}.json`);
-          return true;
-        } catch (err) {
-          setWriteState("needs-auth");
-          setStatusNotice(`\u672A\u80FD\u5199\u5165\u672C\u5730\u6587\u4EF6\u5939\uFF08\u5DF2\u4E34\u65F6\u5B58\u5728\u6D4F\u89C8\u5668\u91CC\uFF09: ${err?.message || "\u8BF7\u70B9\u201C\u5173\u8054\u76EE\u5F55\u4FDD\u5B58\u201D\u6388\u6743"}`);
-          return false;
-        }
-      },
-      [draftStorageKey, initialData]
-    );
-    const enqueueModuleFlush = (0, import_react3.useCallback)(
-      (handle, moduleName, options) => {
-        const debounceMs = options?.debounceMs ?? 0;
-        const customNotice = options?.customNotice;
-        const seq = ++flushSeqRef.current;
-        setWriteState("writing");
-        const prevTimer = debounceTimersRef.current[moduleName];
-        if (prevTimer) {
-          window.clearTimeout(prevTimer);
-          delete debounceTimersRef.current[moduleName];
-        }
-        const pushToQueue = () => {
-          const task = writeQueueRef.current.then(async () => {
-            await persistModuleToDisk(handle, moduleName, customNotice, seq);
-          });
-          writeQueueRef.current = task.catch(() => {
-          });
-          return task;
-        };
-        if (debounceMs > 0) {
-          return new Promise((resolve) => {
-            debounceTimersRef.current[moduleName] = window.setTimeout(() => {
-              delete debounceTimersRef.current[moduleName];
-              pushToQueue().finally(resolve);
-            }, debounceMs);
-          });
-        }
-        return pushToQueue();
-      },
-      [persistModuleToDisk]
-    );
-    const handleConnectDirectory = async () => {
-      if (typeof window.showDirectoryPicker !== "function") {
-        setStatusNotice("\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u76F4\u63A5\u5199\u5165\u6587\u4EF6\u5939\uFF0C\u8BF7\u7528 Chrome / Edge \u6216\u70B9\u201C\u5BFC\u51FA\u201D");
-        return;
-      }
-      const pickerId = makePickerId(`${initialData.systemName}::${initialData.endType}`);
-      const pickDirectory = async () => {
-        try {
-          return await window.showDirectoryPicker({ id: pickerId, mode: "readwrite" });
-        } catch (err) {
-          if (err?.name === "AbortError") throw err;
-          return await window.showDirectoryPicker({ mode: "readwrite" });
-        }
+      window.addEventListener("prototype:render", onHash);
+      return () => {
+        window.removeEventListener("hashchange", onHash);
+        window.removeEventListener("prototype:render", onHash);
       };
-      try {
-        let handle = dirHandle;
-        if (handle) {
-          const perm = await handle.requestPermission({ mode: "readwrite" });
-          if (perm === "granted") {
-            const checkOld = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
-            if (!checkOld.ok) {
-              await deleteSavedHandle(pathKey);
-              setDirHandle(null);
-              handle = await pickDirectory();
-            }
-          } else {
-            handle = await pickDirectory();
-          }
-        } else {
-          handle = await pickDirectory();
-        }
-        const check = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
-        if (!check.ok) {
-          await deleteSavedHandle(pathKey);
-          setDirHandle(null);
-          setWriteState("needs-auth");
-          setStatusNotice(check.reason);
-          return;
-        }
-        await saveHandle(pathKey, handle);
-        setDirHandle(handle);
-        await handle.getDirectoryHandle("comments", { create: true });
-        const dirtyModules = Object.entries(dirtyItemIdsByModuleRef.current).filter(([, set]) => set && set.size > 0).map(([mod]) => mod);
-        if (dirtyModules.length > 0) {
-          for (const mod of dirtyModules) {
-            await enqueueModuleFlush(handle, mod, { debounceMs: 0 });
-          }
-        } else if (hasPendingLocalDraft) {
-          for (const mod of Object.keys(commentsByModuleRef.current)) {
-            await enqueueModuleFlush(handle, mod, { debounceMs: 0 });
-          }
-        } else {
-          await syncBaselineFromDisk(handle);
-          setWriteState("saved");
-          setStatusNotice("\u5DF2\u5173\u8054\u672C\u5730\u89C4\u5219\u6587\u4EF6\uFF0C\u540E\u7EED\u6539\u52A8\u5C06\u81EA\u52A8\u4FDD\u5B58");
-        }
-      } catch (err) {
-        if (err?.name !== "AbortError") setStatusNotice(`\u672A\u5B8C\u6210\u76EE\u5F55\u5173\u8054: ${err?.message || err}`);
-      }
-    };
-    const commitModuleUpdate = (0, import_react3.useCallback)(
-      async (moduleName, updater, noticeOrOptions) => {
-        const opts = typeof noticeOrOptions === "string" ? { notice: noticeOrOptions } : noticeOrOptions || {};
-        const customNotice = opts.notice;
-        const debounceMs = opts.debounceMs ?? 0;
-        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-        const prevAll = commentsByModuleRef.current;
-        const prevMod = prevAll[moduleName] || {
-          schemaVersion: 1,
-          module: moduleName,
-          updatedAt: nowIso,
-          items: []
-        };
-        const prevItems = prevMod.items || [];
-        const nextItems = updater(prevItems);
-        const updatedModule = { ...prevMod, updatedAt: nowIso, items: nextItems };
-        const nextAll = { ...prevAll, [moduleName]: updatedModule };
-        const prevMap = buildItemMap(prevItems);
-        const nextMap = buildItemMap(nextItems);
-        const dirtySet = dirtyItemIdsByModuleRef.current[moduleName] || /* @__PURE__ */ new Set();
-        for (const item of nextItems) {
-          const prevItem = prevMap[item.id];
-          if (!prevItem || !areItemsEquivalent(prevItem, item)) {
-            dirtySet.add(item.id);
-          }
-        }
-        for (const prevItem of prevItems) {
-          if (!nextMap[prevItem.id]) {
-            dirtySet.add(prevItem.id);
-          }
-        }
-        dirtyItemIdsByModuleRef.current[moduleName] = dirtySet;
-        commentsByModuleRef.current = nextAll;
-        setCommentsByModule(nextAll);
-        try {
-          localStorage.setItem(draftStorageKey, JSON.stringify(nextAll));
-          setHasPendingLocalDraft(true);
-        } catch {
-        }
-        if (dirHandle) {
-          try {
-            const perm = await dirHandle.queryPermission({ mode: "readwrite" });
-            if (perm === "granted") {
-              await enqueueModuleFlush(dirHandle, moduleName, { debounceMs, customNotice });
-              return;
-            }
-          } catch {
-          }
-        }
-        if (typeof window.showDirectoryPicker === "function") {
-          setWriteState("needs-auth");
-          const guideAction = dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u5173\u8054\u76EE\u5F55\u4FDD\u5B58";
-          setStatusNotice(
-            customNotice ? `${customNotice} \xB7 \u76EE\u524D\u4EC5\u6682\u5B58\u6D4F\u89C8\u5668\uFF0C\u70B9\u53F3\u4E0A\u89D2\u201C${guideAction}\u201D\u9009\u4E2D\u5F53\u524D\u6587\u4EF6\u5939\u5373\u53EF\u5199\u5165\u672C\u5730\u6587\u4EF6` : `\u6539\u52A8\u76EE\u524D\u4EC5\u6682\u5B58\u6D4F\u89C8\u5668\uFF0C\u8BF7\u70B9\u53F3\u4E0A\u89D2\u201C${guideAction}\u201D\u9009\u4E2D\u5F53\u524D\u539F\u578B\u6587\u4EF6\u5939\uFF0C\u5373\u53EF\u5199\u5165\u672C\u5730\u6587\u4EF6`
-          );
-        }
-      },
-      [dirHandle, draftStorageKey, enqueueModuleFlush]
-    );
-    const matchesFilter = (0, import_react3.useCallback)(
+    }, []);
+    const matchesFilter = (0, import_react6.useCallback)(
       (c) => {
         if (mergeFilter !== "all" && getItemMergeMeta(c).stage !== mergeFilter) return false;
         if (selectedSprint === "\u521D\u59CB\u57FA\u7EBF (INIT)") return c.changeId === "INIT";
@@ -16057,23 +16388,15 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       [mergeFilter, getItemMergeMeta, selectedSprint, selectedChangeId, changes, changeOptions]
     );
     const canShowLiveOverlay = mergeFilter !== "live" && selectedSprint !== "\u521D\u59CB\u57FA\u7EBF (INIT)" && (mergeFilter !== "all" || selectedSprint !== "\u5168\u90E8\u6279\u6B21" || selectedChangeId !== "ALL");
-    const isVisibleInScope = (0, import_react3.useCallback)(
+    const isVisibleInScope = (0, import_react6.useCallback)(
       (c) => matchesFilter(c) || showBaselineGhost && canShowLiveOverlay && getItemMergeMeta(c).stage === "live",
       [matchesFilter, showBaselineGhost, canShowLiveOverlay, getItemMergeMeta]
     );
-    const allActiveItems = (0, import_react3.useMemo)(() => {
-      const out = [];
-      for (const [mod, file] of Object.entries(commentsByModule)) {
-        const perRouteCount = {};
-        for (const item of file.items || []) {
-          if (item.deleted) continue;
-          perRouteCount[item.route] = (perRouteCount[item.route] || 0) + 1;
-          out.push({ module: mod, item, indexInRoute: perRouteCount[item.route] });
-        }
-      }
-      return out;
-    }, [commentsByModule]);
-    const filteredRoutes = (0, import_react3.useMemo)(() => {
+    const allActiveItems = (0, import_react6.useMemo)(
+      () => numberReview(initialData, commentsByModule, ledger).rows,
+      [initialData, commentsByModule, ledger]
+    );
+    const filteredRoutes = (0, import_react6.useMemo)(() => {
       if (mergeFilter === "all" && selectedSprint === "\u5168\u90E8\u6279\u6B21" && selectedChangeId === "ALL") return routes;
       const matchedIds = new Set(changeOptions.map((c) => c.changeId));
       return routes.filter((r2) => {
@@ -16112,7 +16435,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       pickMode,
       activeRoute
     ]);
-    const scopeStatusBadge = (0, import_react3.useMemo)(() => {
+    const scopeStatusBadge = (0, import_react6.useMemo)(() => {
       if (selectedChangeId !== "ALL") return getChangeMergeMeta(selectedChangeId);
       if (selectedSprint === "\u521D\u59CB\u57FA\u7EBF (INIT)") {
         return { label: "\u5DF2\u4E0A\u7EBF", textClass: "text-emerald-700", dotClass: "bg-emerald-500" };
@@ -16121,32 +16444,32 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       if (mergeFilter === "synced") return { label: "\u5DF2\u5165\u89C4\u683C", textClass: "text-[#409EFF]", dotClass: "bg-[#409EFF]" };
       if (mergeFilter === "live") return { label: "\u5DF2\u4E0A\u7EBF", textClass: "text-emerald-700", dotClass: "bg-emerald-500" };
       if (selectedSprint !== "\u5168\u90E8\u6279\u6B21" && changeOptions.length > 0) {
-        const stages = new Set(changeOptions.map((c) => getChangeMergeMeta(c.changeId).stage));
-        if (stages.size === 1) {
+        const stages2 = new Set(changeOptions.map((c) => getChangeMergeMeta(c.changeId).stage));
+        if (stages2.size === 1) {
           return getChangeMergeMeta(changeOptions[0].changeId);
         }
-        if (stages.has("draft")) return { label: "\u542B\u8349\u7A3F", textClass: "text-amber-700", dotClass: "bg-amber-500" };
+        if (stages2.has("draft")) return { label: "\u542B\u8349\u7A3F", textClass: "text-amber-700", dotClass: "bg-amber-500" };
         return { label: "\u5DF2\u5165\u89C4\u683C", textClass: "text-[#409EFF]", dotClass: "bg-[#409EFF]" };
       }
       return null;
     }, [selectedChangeId, selectedSprint, mergeFilter, changeOptions, getChangeMergeMeta]);
-    const filteredRouteSet = (0, import_react3.useMemo)(() => new Set(filteredRoutes.map((r2) => r2.route)), [filteredRoutes]);
-    (0, import_react3.useEffect)(() => {
-      if (pickMode || filteredRoutes.length === 0) return;
+    const filteredRouteSet = (0, import_react6.useMemo)(() => new Set(filteredRoutes.map((r2) => r2.route)), [filteredRoutes]);
+    (0, import_react6.useEffect)(() => {
+      if (adapter?.independentNavigation || pickMode || filteredRoutes.length === 0) return;
       if (!filteredRoutes.some((r2) => r2.route === currentHash)) {
         setActiveSurface(null);
         setExpandedId(null);
         navigate(filteredRoutes[0].route);
       }
-    }, [pickMode, filteredRoutes, currentHash, navigate]);
-    const [bubblePositions, setBubblePositions] = (0, import_react3.useState)({});
-    const bubblePositionsRef = (0, import_react3.useRef)(bubblePositions);
+    }, [adapter?.independentNavigation, pickMode, filteredRoutes, currentHash, navigate]);
+    const [bubblePositions, setBubblePositions] = (0, import_react6.useState)({});
+    const bubblePositionsRef = (0, import_react6.useRef)(bubblePositions);
     bubblePositionsRef.current = bubblePositions;
-    const currentRouteItems = (0, import_react3.useMemo)(() => {
+    const currentRouteItems = (0, import_react6.useMemo)(() => {
       if (!activeRoute) return [];
       return allActiveItems.filter((x) => x.item.route === activeRoute.route);
     }, [allActiveItems, activeRoute]);
-    const currentRouteActiveChanges = (0, import_react3.useMemo)(() => {
+    const currentRouteActiveChanges = (0, import_react6.useMemo)(() => {
       if (!activeRoute) return [];
       const relatedIds = /* @__PURE__ */ new Set();
       if (activeRoute.changeId && activeRoute.changeId !== "INIT") {
@@ -16159,19 +16482,20 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       }
       return activeChanges.filter((c) => relatedIds.has(c.changeId));
     }, [activeRoute, currentRouteItems, activeChanges]);
-    const otherActiveChanges = (0, import_react3.useMemo)(() => {
+    const otherActiveChanges = (0, import_react6.useMemo)(() => {
       const currentSet = new Set(currentRouteActiveChanges.map((c) => c.changeId));
       return activeChanges.filter((c) => !currentSet.has(c.changeId));
     }, [activeChanges, currentRouteActiveChanges]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       setPickTargetChangeId("");
       setPickMode(false);
       setOpenMenu((prev) => prev === "pick-owner" ? null : prev);
     }, [currentHash]);
-    const recomputePositions = (0, import_react3.useCallback)(() => {
+    const recomputePositions = (0, import_react6.useCallback)(() => {
       if (pureMode) return null;
       const next = {};
       const placed = [];
+      const dock = document.querySelector('[data-float-dock="true"]')?.getBoundingClientRect();
       const STEP = 28;
       for (const { item } of currentRouteItems) {
         const requiredSurface = item.target.surface || null;
@@ -16199,10 +16523,17 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         else if (matches.length > 1) next[item.id] = { state: "ambiguous", x: 0, y: 0 };
         else {
           const rect = matches[0].getBoundingClientRect();
-          const baseX = Math.max(18, Math.min(window.innerWidth - 22, rect.right - 4));
+          const baseX = Math.max(18, Math.min(window.innerWidth - 22, rect.right - (adapter?.renderPin ? 17 : 4)));
           const baseY = Math.max(18, Math.min(window.innerHeight - 22, rect.top - 4));
+          if (adapter?.renderPin && !requiredSurface) {
+            const clip = matches[0].closest(".screen")?.getBoundingClientRect();
+            if (rect.bottom < Math.max(0, clip?.top || 0) || rect.top > Math.min(window.innerHeight, clip?.bottom ?? window.innerHeight)) {
+              next[item.id] = { state: "hidden", x: 0, y: 0 };
+              continue;
+            }
+          }
           let x = baseX;
-          let y = baseY;
+          let y = avoidReviewDock(x, baseY, dock);
           if (isVisibleInScope(item)) {
             for (let attempt = 0; attempt < 12; attempt++) {
               const overlaps = placed.some((p) => Math.hypot(p.x - x, p.y - y) < STEP);
@@ -16226,21 +16557,24 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       setBubblePositions(next);
       return next;
     }, [currentRouteItems, activeSurface, pageState, pureMode, isVisibleInScope]);
-    const recomputePositionsRef = (0, import_react3.useRef)(recomputePositions);
+    const recomputePositionsRef = (0, import_react6.useRef)(recomputePositions);
     recomputePositionsRef.current = recomputePositions;
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
+      const onRender = () => window.requestAnimationFrame(recomputePositions);
+      window.addEventListener("prototype:render", onRender);
       const raf = window.requestAnimationFrame(recomputePositions);
       const timer = window.setTimeout(recomputePositions, 80);
       window.addEventListener("resize", recomputePositions);
       window.addEventListener("scroll", recomputePositions, true);
       return () => {
+        window.removeEventListener("prototype:render", onRender);
         window.cancelAnimationFrame(raf);
         window.clearTimeout(timer);
         window.removeEventListener("resize", recomputePositions);
         window.removeEventListener("scroll", recomputePositions, true);
       };
-    }, [recomputePositions, commentsByModule, role, activeTab, currentHash, activeSurface, pageState, isVisibleInScope]);
-    (0, import_react3.useEffect)(() => {
+    }, [recomputePositions, drawerPinned, drawerOpen, floatPos, commentsByModule, role, activeTab, currentHash, activeSurface, pageState, isVisibleInScope]);
+    (0, import_react6.useEffect)(() => {
       if (!locateReq) return;
       const entry = allActiveItems.find((x) => x.item.id === locateReq.id);
       if (!entry) {
@@ -16250,6 +16584,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       if (entry.item.route !== currentHash) return;
       const expectedSurface = entry.item.target.surface || null;
       if (expectedSurface !== activeSurface) return;
+      let expandTimer;
       const timer = window.setTimeout(() => {
         let targetEl = null;
         try {
@@ -16260,7 +16595,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         }
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-          window.setTimeout(() => {
+          expandTimer = window.setTimeout(() => {
             recomputePositionsRef.current();
             const rect = targetEl.getBoundingClientRect();
             setPulseBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
@@ -16276,9 +16611,12 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
           setLocateReq(null);
         }
       }, 90);
-      return () => window.clearTimeout(timer);
+      return () => {
+        window.clearTimeout(timer);
+        window.clearTimeout(expandTimer);
+      };
     }, [locateReq, currentHash, activeSurface, pageState, allActiveItems]);
-    (0, import_react3.useEffect)(() => {
+    (0, import_react6.useEffect)(() => {
       if (!pickMode && !rebindId) {
         setHoverBox(null);
         return;
@@ -16313,7 +16651,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             commitModuleUpdate(
               hit.module,
               (prev) => prev.map(
-                (item) => item.id === targetRebindId ? { ...item, target: extracted, status: "pending", updatedAt: (/* @__PURE__ */ new Date()).toISOString() } : item
+                (item) => item.id === targetRebindId ? { ...item, target: adapter?.snapshot ? { ...extracted, recordId: adapter.snapshot(), when: "state:" + pageState } : extracted, status: "pending", updatedAt: (/* @__PURE__ */ new Date()).toISOString() } : item
               ),
               `\u6C14\u6CE1\u5DF2\u91CD\u7ED1\u81F3\u300C${extracted.label}\u300D`
             );
@@ -16367,8 +16705,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         const newId = `cmt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
         const newComment = {
           id: newId,
+          ...adapter?.renderPin ? { number: 1 + Math.max(0, ...Object.values(commentsByModuleRef.current).flatMap((file) => file.items.map((it) => it.number || 0))) } : {},
           route: activeRoute.route,
-          target: extracted,
+          target: adapter?.snapshot ? { ...extracted, recordId: adapter.snapshot(), when: "state:" + pageState } : extracted,
           title: extracted.label,
           body: "",
           changeId: resolvedChangeId,
@@ -16409,7 +16748,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       allActiveItems,
       commitModuleUpdate
     ]);
-    const syncScopeToChange = (0, import_react3.useCallback)(
+    const syncScopeToChange = (0, import_react6.useCallback)(
       (changeId) => {
         if (!changeId) return;
         if (changeId === "INIT") {
@@ -16462,7 +16801,6 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       setPickMode(false);
       setPickTargetChangeId("");
       setRebindId(null);
-      setDrawerOpen(false);
       setOpenMenu(null);
       setExpandedId(null);
       if (!matchesFilter(item)) {
@@ -16470,7 +16808,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         setSelectedSprint("\u5168\u90E8\u6279\u6B21");
         setSelectedChangeId("ALL");
       }
-      if (item.route !== currentHash) {
+      if (adapter) {
+        if (!adapter.navigate(item.route, item.target)) {
+          setStatusNotice("\u5F53\u524D\u9875\u9762\u5C1A\u6709\u672A\u4FDD\u5B58\u5185\u5BB9\uFF0C\u6216\u8D26\u53F7\u65E0\u6743\u67E5\u770B\u8BE5\u8BB0\u5F55\u3002");
+          return;
+        }
+        setCurrentHash(adapter.currentRoute());
+      } else if (item.route !== currentHash) {
         navigate(item.route);
       }
       if (item.target.when && item.target.when.startsWith("state:")) {
@@ -16484,58 +16828,20 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       } else {
         setActiveSurface(null);
       }
+      if (!drawerPinned) setDrawerOpen(false);
+      setLocatedItem(item.id);
       setLocateReq({ id: item.id, nonce: Date.now() });
     };
-    const handleExportPatch = () => {
-      const blob = new Blob([JSON.stringify(commentsByModule, null, 2)], { type: "application/json;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `comments-patch-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
-    const handleResetLocalDraft = () => {
-      localStorage.removeItem(draftStorageKey);
-      dirtyItemIdsByModuleRef.current = {};
-      const resetData = initialData.commentsByModule || {};
-      commentsByModuleRef.current = resetData;
-      setHasPendingLocalDraft(false);
-      setCommentsByModule(resetData);
-      setStatusNotice("\u5DF2\u6E05\u7A7A\u6D4F\u89C8\u5668\u4E34\u65F6\u8349\u7A3F\uFF0C\u6062\u590D\u4E3A\u78C1\u76D8\u539F\u59CB\u6C14\u6CE1\u6570\u636E");
-    };
-    const expandedEntry = (0, import_react3.useMemo)(
+    const expandedEntry = (0, import_react6.useMemo)(
       () => allActiveItems.find((x) => x.item.id === expandedId) || null,
       [allActiveItems, expandedId]
     );
-    const visibleListItems = (0, import_react3.useMemo)(() => {
+    const visibleListItems = (0, import_react6.useMemo)(() => {
       const base = scopeAllRoutes ? allActiveItems.filter((x) => filteredRouteSet.has(x.item.route)) : allActiveItems.filter((x) => x.item.route === activeRoute?.route);
       return base.filter((x) => isVisibleInScope(x.item));
     }, [allActiveItems, scopeAllRoutes, filteredRouteSet, activeRoute, isVisibleInScope]);
-    const drawerStats = (0, import_react3.useMemo)(() => {
-      const statusCounts = {
-        pending: 0,
-        confirmed: 0,
-        "needs-review": 0,
-        question: 0
-      };
-      const stageCounts = { draft: 0, synced: 0, live: 0 };
-      for (const { item } of visibleListItems) {
-        statusCounts[item.status] = (statusCounts[item.status] || 0) + 1;
-        const st = getItemMergeMeta(item).stage;
-        stageCounts[st] = (stageCounts[st] || 0) + 1;
-      }
-      return { statusCounts, stageCounts };
-    }, [visibleListItems, getItemMergeMeta]);
-    const drawerFilteredItems = (0, import_react3.useMemo)(
-      () => visibleListItems.filter(({ item }) => {
-        if (drawerStatusFilter && item.status !== drawerStatusFilter) return false;
-        if (drawerStageFilter && getItemMergeMeta(item).stage !== drawerStageFilter) return false;
-        return true;
-      }),
-      [visibleListItems, drawerStatusFilter, drawerStageFilter, getItemMergeMeta]
-    );
     const activeExpandedTargetRect = expandedEntry ? bubblePositions[expandedEntry.item.id]?.rect : void 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "h-screen w-screen overflow-hidden", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "h-screen w-screen overflow-hidden", "data-review-list": drawerOpen && !pureMode ? "open" : "closed", children: [
       activeRoute ? renderPage({
         activeRoute,
         role,
@@ -16555,15 +16861,15 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         closeSurface: () => setActiveSurface(null),
         setActiveTab,
         setPageState
-      }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex h-full w-full items-center justify-center bg-[#f0f2f5] text-sm text-slate-500", children: "\u8BF7\u5728 `src/routes.ts` \u4E2D\u767B\u8BB0\u81F3\u5C11\u4E00\u6761\u8DEF\u7531\u540E\u6267\u884C\u672C\u5730\u7F16\u8BD1\u3002" }),
-      pureMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "flex h-full w-full items-center justify-center bg-[#f0f2f5] text-sm text-slate-500", children: "\u8BF7\u5728 `src/routes.ts` \u4E2D\u767B\u8BB0\u81F3\u5C11\u4E00\u6761\u8DEF\u7531\u540E\u6267\u884C\u672C\u5730\u7F16\u8BD1\u3002" }),
+      pureMode && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "div",
         {
           "data-review-ui": "true",
           onMouseEnter: () => setTopHotspotHover(true),
           onMouseLeave: () => setTopHotspotHover(false),
           className: "fixed left-1/2 top-0 z-50 flex h-2 w-56 -translate-x-1/2 justify-center",
-          children: topHotspotHover && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+          children: topHotspotHover && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
             "button",
             {
               type: "button",
@@ -16573,14 +16879,14 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               },
               className: "mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-full bg-slate-900/85 px-3 text-xs text-white shadow-lg backdrop-blur hover:bg-slate-900",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Eye, { className: "h-3.5 w-3.5" }),
                 "\u6062\u590D\u5BA1\u9605\u6D6E\u680F (F8)"
               ]
             }
           )
         }
       ),
-      !pureMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      !pureMode && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
         "div",
         {
           "data-review-ui": "true",
@@ -16588,8 +16894,8 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
           style: { top: floatPos.top, right: floatPos.right },
           className: "fixed z-[45] select-none",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex h-9 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/95 px-2 text-xs text-slate-700 shadow-lg backdrop-blur", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex min-h-9 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/95 px-2 text-xs text-slate-700 shadow-lg backdrop-blur", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "button",
                 {
                   type: "button",
@@ -16603,101 +16909,78 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     };
                   },
                   className: "cursor-grab rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing",
-                  children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GripVertical, { className: "h-3.5 w-3.5" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GripVertical, { className: "h-3.5 w-3.5" })
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => setOpenMenu((m) => m === "scope" ? null : "scope"),
                   className: `inline-flex items-center gap-1 rounded px-2 py-1 transition hover:bg-slate-100 ${openMenu === "scope" ? "bg-blue-50 font-medium text-[#409EFF]" : ""}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: selectedChangeId === "ALL" ? selectedSprint : selectedChangeId }),
-                    scopeStatusBadge && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Layers, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: selectedChangeId === "ALL" ? sprintLabel(selectedSprint) : selectedChangeId }),
+                    scopeStatusBadge && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                       "span",
                       {
                         className: `inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium leading-none ${scopeStatusBadge.textClass}`,
                         children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `h-1.5 w-1.5 rounded-full ${scopeStatusBadge.dotClass}` }),
+                          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `h-1.5 w-1.5 rounded-full ${scopeStatusBadge.dotClass}` }),
                           scopeStatusBadge.label
                         ]
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "h-3 w-3 opacity-60" })
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronDown, { className: "h-3 w-3 opacity-60" })
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => setOpenMenu((m) => m === "view" ? null : "view"),
                   className: `inline-flex items-center gap-1 rounded px-2 py-1 transition hover:bg-slate-100 ${openMenu === "view" ? "bg-blue-50 font-medium text-[#409EFF]" : ""}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: role }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "h-3 w-3 opacity-60" })
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(SlidersHorizontal, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: role }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronDown, { className: "h-3 w-3 opacity-60" })
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "mx-0.5 h-4 w-px bg-slate-200" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "mx-0.5 h-4 w-px bg-slate-200" }),
+              canEdit && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: handleToggleAddMode,
                   className: `inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition ${pickMode ? "bg-[#409EFF] text-white" : "text-[#409EFF] hover:bg-blue-50"}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MessageSquarePlus, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MessageSquarePlus, { className: "h-3.5 w-3.5" }),
                     pickMode ? "\u9000\u51FA\u6253\u70B9(Esc)" : "\u6DFB\u52A0\u6C14\u6CE1"
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => {
                     setOpenMenu(null);
+                    if (!drawerOpen) setExpandedId(null);
                     setDrawerOpen((v) => !v);
                   },
                   className: `inline-flex items-center gap-1 rounded px-2 py-1 transition hover:bg-slate-100 ${drawerOpen ? "bg-slate-100 font-medium text-slate-900" : ""}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ListChecks, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ListChecks, { className: "h-3.5 w-3.5" }),
                     "\u6E05\u5355(",
                     visibleListItems.length,
                     ")"
                   ]
                 }
               ),
-              writeState === "readonly" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                "button",
-                {
-                  type: "button",
-                  onClick: handleExportPatch,
-                  title: "\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u76F4\u63A5\u5199\u5165\u78C1\u76D8\uFF0C\u70B9\u6B64\u5BFC\u51FA\u6C14\u6CE1\u8865\u4E01\u6587\u4EF6",
-                  className: "inline-flex items-center gap-1 rounded px-2 py-1 text-slate-600 hover:bg-slate-100",
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileDown, { className: "h-3.5 w-3.5" }),
-                    "\u5BFC\u51FA"
-                  ]
-                }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                "button",
-                {
-                  type: "button",
-                  onClick: handleConnectDirectory,
-                  title: writeState === "writing" ? "\u6B63\u5728\u5C06\u6539\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6..." : writeState === "saved" ? "\u5DF2\u5173\u8054\u672C\u5730\u6587\u4EF6\u5939\uFF1A\u7F51\u9875\u4E0A\u4FEE\u6539\u6216\u65B0\u589E\u7684\u6C14\u6CE1\u90FD\u4F1A\u81EA\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6" : dirHandle ? "\u6D4F\u89C8\u5668\u91CD\u5F00\u540E\u5B89\u5168\u6743\u9650\u5DF2\u590D\u4F4D\uFF0C\u70B9\u4E00\u4E0B\u6062\u590D\u81EA\u52A8\u4FDD\u5B58\uFF08\u65E0\u9700\u91CD\u627E\u76EE\u5F55\uFF09" : `\u70B9\u6B64\u9009\u4E2D\u5F53\u524D\u201C${initialData.endType}\u201D\u6587\u4EF6\u5939\u5E76\u6388\u6743\uFF0C\u5373\u53EF\u5C06\u6539\u52A8\u81EA\u52A8\u5199\u56DE\u672C\u5730\u89C4\u5219\u6587\u4EF6\uFF08\u53CC\u51FB file:// \u91CD\u5F00\u53D7\u6D4F\u89C8\u5668\u5B89\u5168\u7B56\u7565\u9650\u5236\u9700\u91CD\u65B0\u6388\u6743\uFF09`,
-                  className: `inline-flex items-center gap-1 rounded px-2 py-1 transition ${writeState === "writing" ? "bg-blue-50 text-[#409EFF]" : writeState === "saved" ? "text-emerald-700 hover:bg-emerald-50" : "bg-amber-50 text-amber-700 hover:bg-amber-100"}`,
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderOpen, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: writeState === "writing" ? "\u4FDD\u5B58\u4E2D" : writeState === "saved" ? "\u5DF2\u4FDD\u5B58" : dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u5173\u8054\u76EE\u5F55\u4FDD\u5B58" })
-                  ]
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              saveStatus,
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -16712,26 +16995,26 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                   title: "\u9690\u85CF\u5168\u90E8\u6C14\u6CE1\u4E0E\u5BA1\u9605\u6D6E\u680F (F8)",
                   className: "inline-flex items-center gap-1 rounded px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u7EAF\u53EF\u89C6 F8" })
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(EyeOff, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u7EAF\u53EF\u89C6 F8" })
                   ]
                 }
               )
             ] }),
-            openMenu === "scope" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-xl", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u6279\u6B21\u4E0E\u53D8\u66F4\u5355\u8303\u56F4" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" }) })
+            openMenu === "scope" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-xl", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u6279\u6B21\u4E0E\u53D8\u66F4\u5355\u8303\u56F4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-3.5 w-3.5" }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "space-y-2.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "mb-1 block text-slate-500", children: "\u89C4\u683C\u9636\u6BB5" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "grid grid-cols-4 gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-2.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "mb-1 block text-slate-500", children: "\u89C4\u683C\u9636\u6BB5" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "grid grid-cols-4 gap-1", children: [
                     { key: "all", label: "\u5168\u90E8" },
                     { key: "draft", label: "\u8349\u7A3F\u4E2D" },
                     { key: "synced", label: "\u5DF2\u5165\u89C4\u683C" },
                     { key: "live", label: "\u5DF2\u4E0A\u7EBF" }
-                  ].map((opt) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  ].map((opt) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -16742,9 +17025,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     opt.key
                   )) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "mb-1 text-slate-500", children: "Sprint \u6279\u6B21" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-slate-500", children: "Sprint \u6279\u6B21" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "select",
                     {
                       className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
@@ -16753,49 +17036,52 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                         setSelectedSprint(e.target.value);
                         setSelectedChangeId("ALL");
                       },
-                      children: sprintOptions.map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: sp, children: sp }, sp))
+                      children: sprintOptions.map((sp) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: sp, children: sprintLabel(sp) }, sp))
                     }
                   )
                 ] }),
-                selectedSprint !== "\u521D\u59CB\u57FA\u7EBF (INIT)" && changeOptions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "mb-1 text-slate-500", children: "\u53D8\u66F4\u5355" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                selectedSprint !== "\u521D\u59CB\u57FA\u7EBF (INIT)" && changeOptions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-slate-500", children: "\u53D8\u66F4\u5355" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                     "select",
                     {
                       className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
                       value: selectedChangeId,
                       onChange: (e) => setSelectedChangeId(e.target.value),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "ALL", children: "\u5168\u90E8\u53D8\u66F4" }),
-                        changeOptions.map((ch) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: ch.changeId, children: ch.changeId }, ch.changeId))
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "ALL", children: "\u5168\u90E8\u53D8\u66F4" }),
+                        changeOptions.map((ch) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: ch.changeId, children: ch.changeId }, ch.changeId))
                       ]
                     }
                   )
                 ] }),
-                filteredRoutes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-1 text-slate-500", children: [
+                filteredRoutes.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mb-1 text-slate-500", children: [
                     "\u9875\u9762\u8DEF\u7531\uFF08",
                     filteredRoutes.length,
                     "/",
                     routes.length,
                     "\uFF09"
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                     "select",
                     {
                       className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
-                      value: activeRoute?.route || "",
+                      value: filteredRouteSet.has(currentHash) ? currentHash : "",
                       onChange: (e) => navigate(e.target.value),
-                      children: filteredRoutes.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: r2.route, children: [
-                        r2.module,
-                        " / ",
-                        r2.title
-                      ] }, r2.route))
+                      children: [
+                        !filteredRouteSet.has(currentHash) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "", disabled: true, children: "\u9009\u62E9\u7B5B\u9009\u8303\u56F4\u5185\u7684\u9875\u9762" }),
+                        filteredRoutes.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: r2.route, children: [
+                          r2.module,
+                          " / ",
+                          r2.title
+                        ] }, r2.route))
+                      ]
                     }
                   )
                 ] }),
-                canShowLiveOverlay && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "flex cursor-pointer items-center gap-1.5 pt-1 text-slate-700", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                canShowLiveOverlay && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "flex cursor-pointer items-center gap-1.5 pt-1 text-slate-700", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "input",
                     {
                       type: "checkbox",
@@ -16807,41 +17093,32 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 ] })
               ] })
             ] }),
-            openMenu === "view" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-xl", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u89C6\u89D2\u4E0E\u9875\u9762\u72B6\u6001\u9884\u8BBE" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" }) })
+            openMenu === "view" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-xl", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u5207\u6362\u8EAB\u4EFD" }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-3.5 w-3.5" }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "space-y-2.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "mb-1 text-slate-500", children: "\u6A21\u62DF\u8D26\u53F7\u89D2\u8272" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-2.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-slate-500", children: "\u6A21\u62DF\u8D26\u53F7\u89D2\u8272" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "select",
                     {
                       className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
                       value: role,
-                      onChange: (e) => setRole(e.target.value),
-                      children: roles.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: r2, children: r2 }, r2))
+                      onChange: (e) => {
+                        setRole(e.target.value);
+                        adapter?.setRole?.(e.target.value);
+                      },
+                      children: roles.map((r2) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: r2, children: r2 }, r2))
                     }
                   )
                 ] }),
-                activeRoute?.states?.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "mb-1 block text-slate-500", children: "\u9875\u9762\u72B6\u6001\u9884\u8BBE" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex flex-wrap gap-1.5", children: activeRoute.states.map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: () => setPageState(st.key),
-                      className: `rounded border px-2 py-1 transition ${pageState === st.key ? "border-[#409EFF] bg-[#ecf3ff] font-medium text-[#409EFF]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`,
-                      children: st.label
-                    },
-                    st.key
-                  )) })
-                ] }) : null,
-                hasPendingLocalDraft && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "border-t border-slate-100 pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                hasPendingLocalDraft && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "border-t border-slate-100 pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
+                    disabled: writeState === "writing",
                     onClick: handleResetLocalDraft,
                     className: "text-[11px] text-rose-600 hover:underline",
                     children: "\u6E05\u7A7A\u6D4F\u89C8\u5668\u4E34\u65F6\u8349\u7A3F\uFF08\u6062\u590D\u4E3A\u78C1\u76D8\u539F\u6570\u636E\uFF09"
@@ -16849,12 +17126,12 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 ) })
               ] })
             ] }),
-            openMenu === "pick-owner" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-amber-200 bg-white p-3 text-xs shadow-xl", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "\u9009\u62E9\u672C\u6B21\u6253\u70B9\u5F52\u5C5E\u53D8\u66F4\u5355" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" }) })
+            openMenu === "pick-owner" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1.5 w-72 rounded-lg border border-amber-200 bg-white p-3 text-xs shadow-xl", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mb-2 flex items-center justify-between font-semibold text-slate-800", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u9009\u62E9\u672C\u6B21\u6253\u70B9\u5F52\u5C5E\u53D8\u66F4\u5355" }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: () => setOpenMenu(null), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-3.5 w-3.5" }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "select",
                 {
                   className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
@@ -16872,11 +17149,11 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     }
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "", children: "\u8BF7\u9009\u62E9..." }),
-                    currentRouteActiveChanges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("optgroup", { label: "\u5F53\u524D\u9875\u5DF2\u6709\u53D8\u66F4\u5355", children: currentRouteActiveChanges.map((c) => {
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "", children: "\u8BF7\u9009\u62E9..." }),
+                    currentRouteActiveChanges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("optgroup", { label: "\u5F53\u524D\u9875\u5DF2\u6709\u53D8\u66F4\u5355", children: currentRouteActiveChanges.map((c) => {
                         const meta = getChangeMergeMeta(c.changeId);
-                        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: c.changeId, children: [
+                        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: c.changeId, children: [
                           c.changeId,
                           "\uFF08",
                           meta.sprint,
@@ -16885,9 +17162,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                           "\uFF09"
                         ] }, c.changeId);
                       }) }),
-                      otherActiveChanges.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("optgroup", { label: "\u5176\u4ED6\u6D3B\u8DC3\u53D8\u66F4\u5355", children: otherActiveChanges.map((c) => {
+                      otherActiveChanges.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("optgroup", { label: "\u5176\u4ED6\u6D3B\u8DC3\u53D8\u66F4\u5355", children: otherActiveChanges.map((c) => {
                         const meta = getChangeMergeMeta(c.changeId);
-                        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: c.changeId, children: [
+                        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: c.changeId, children: [
                           c.changeId,
                           "\uFF08",
                           meta.sprint,
@@ -16898,7 +17175,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                       }) })
                     ] }) : activeChanges.map((c) => {
                       const meta = getChangeMergeMeta(c.changeId);
-                      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", { value: c.changeId, children: [
+                      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("option", { value: c.changeId, children: [
                         c.changeId,
                         "\uFF08",
                         meta.sprint,
@@ -16911,14 +17188,15 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 }
               )
             ] }),
-            statusNotice && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 flex max-w-[460px] items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-900/90 px-3 py-1.5 text-[11px] text-white shadow-md", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: statusNotice }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setStatusNotice(""), className: "shrink-0 text-slate-300 hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3 w-3" }) })
+            writeState === "failed" && saveError && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "alert", className: "mt-1.5 max-w-[460px] rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-800", children: saveError }),
+            statusNotice && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1.5 flex max-w-[460px] items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-900/90 px-3 py-1.5 text-[11px] text-white shadow-md", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: statusNotice }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: () => setStatusNotice(""), className: "shrink-0 text-slate-300 hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-3 w-3" }) })
             ] })
           ]
         }
       ),
-      !pureMode && hoverBox && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      !pureMode && hoverBox && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "div",
         {
           "data-review-ui": "true",
@@ -16926,7 +17204,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
           style: { left: hoverBox.left - 2, top: hoverBox.top - 2, width: hoverBox.width + 4, height: hoverBox.height + 4 }
         }
       ),
-      !pureMode && (pulseBox || activeExpandedTargetRect) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      !pureMode && (pulseBox || activeExpandedTargetRect) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "div",
         {
           "data-review-ui": "true",
@@ -16946,11 +17224,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         if (!pos || pos.state !== "ok") return null;
         const meta = STATUS_META[item.status] || STATUS_META.pending;
         const isActive = expandedId === item.id;
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           "button",
           {
             "data-review-ui": "true",
             "data-bubble-pin": "true",
+            "data-status": item.status,
+            "data-comment-number": indexInRoute,
             type: "button",
             onClick: () => setExpandedId(isActive ? null : item.id),
             title: `${indexInRoute}. ${item.title} (${meta.label})`,
@@ -16961,34 +17241,37 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               boxShadow: isActive ? `0 0 0 3px ${meta.soft}, 0 2px 8px rgba(0,0,0,0.28)` : "0 2px 6px rgba(0,0,0,0.22)"
             },
             className: `fixed z-[35] flex h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-xs font-bold leading-none text-white tabular-nums transition hover:scale-110 ${!isMatchedFilter ? "opacity-45" : ""} ${isActive ? "scale-110" : ""}`,
-            children: indexInRoute
+            children: adapter?.renderPin ? adapter.renderPin(item, indexInRoute) : indexInRoute
           },
           item.id
         );
       }),
-      !pureMode && expandedEntry && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      !pureMode && expandedEntry && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
         "div",
         {
           "data-review-ui": "true",
           "data-bubble-popover": "true",
-          style: computePopoverStyle(bubblePositions[expandedEntry.item.id]),
+          style: computePopoverStyle(bubblePositions[expandedEntry.item.id], drawerOpen && drawerPinned),
           className: "fixed z-50 max-w-[calc(100vw-24px)] rounded-lg border border-slate-200 bg-white p-4 shadow-2xl",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-2 flex items-start justify-between gap-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1a2b4a] text-[11px] font-bold text-white", children: expandedEntry.indexInRoute }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-sm font-semibold text-slate-900", children: expandedEntry.item.title || expandedEntry.item.target.label })
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-head mb-2 flex items-start justify-between gap-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-heading flex items-center gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1a2b4a] text-[11px] font-bold text-white", children: expandedEntry.indexInRoute }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "text-sm font-semibold text-slate-900", children: [
+                    expandedEntry.item.title || expandedEntry.item.target.label,
+                    taskNames(initialData.taskCatalogs || [], expandedEntry.item.id).map((name) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { className: "dev-task-label block", children: name }, name))
+                  ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `rounded border px-1.5 py-0.5 ${STATUS_META[expandedEntry.item.status].badgeClass}`, children: STATUS_META[expandedEntry.item.status].label }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-meta mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `rounded border px-1.5 py-0.5 ${STATUS_META[expandedEntry.item.status].badgeClass}`, children: STATUS_META[expandedEntry.item.status].label }),
                   (() => {
                     const isDraftStage = getItemMergeMeta(expandedEntry.item).stage === "draft";
-                    const canSwitchChange = isDraftStage && (activeChanges.length > 1 || activeChanges.length === 1 && activeChanges[0].changeId !== expandedEntry.item.changeId);
+                    const canSwitchChange = canEdit && isDraftStage && (activeChanges.length > 1 || activeChanges.length === 1 && activeChanges[0].changeId !== expandedEntry.item.changeId);
                     const needsAssignFromLive = canSwitchChange && getChangeMergeMeta(expandedEntry.item.changeId).stage === "live";
                     const showChangeSelect = canSwitchChange && (editingChangeOwnerId === expandedEntry.item.id || needsAssignFromLive);
                     if (showChangeSelect) {
-                      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                         "select",
                         {
                           autoFocus: !needsAssignFromLive,
@@ -17022,38 +17305,38 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                             );
                           },
                           children: [
-                            !activeChanges.some((c) => c.changeId === expandedEntry.item.changeId) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: expandedEntry.item.changeId, children: expandedEntry.item.changeId }),
-                            currentRouteActiveChanges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-                              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("optgroup", { label: "\u5F53\u524D\u9875\u5DF2\u6709\u53D8\u66F4\u5355", children: currentRouteActiveChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId)) }),
-                              otherActiveChanges.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("optgroup", { label: "\u5176\u4ED6\u6D3B\u8DC3\u53D8\u66F4\u5355", children: otherActiveChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId)) })
-                            ] }) : activeChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId))
+                            !activeChanges.some((c) => c.changeId === expandedEntry.item.changeId) && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: expandedEntry.item.changeId, children: expandedEntry.item.changeId }),
+                            currentRouteActiveChanges.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("optgroup", { label: "\u5F53\u524D\u9875\u5DF2\u6709\u53D8\u66F4\u5355", children: currentRouteActiveChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId)) }),
+                              otherActiveChanges.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("optgroup", { label: "\u5176\u4ED6\u6D3B\u8DC3\u53D8\u66F4\u5355", children: otherActiveChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId)) })
+                            ] }) : activeChanges.map((c) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: c.changeId, children: c.changeId }, c.changeId))
                           ]
                         }
                       );
                     }
-                    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "inline-flex items-center gap-1", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+                    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "comment-owner inline-flex items-center gap-1", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
                         "\u5355\u53F7\uFF1A",
                         expandedEntry.item.changeId
                       ] }),
-                      canSwitchChange && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      canSwitchChange && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                         "button",
                         {
                           type: "button",
                           title: "\u4FEE\u6539\u5F52\u5C5E\u53D8\u66F4\u5355",
                           onClick: () => setEditingChangeOwnerId(expandedEntry.item.id),
                           className: "rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700",
-                          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3 w-3" })
+                          children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Pencil, { className: "h-3 w-3" })
                         }
                       )
                     ] });
                   })(),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                     "span",
                     {
                       className: `inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium leading-none ${getItemMergeMeta(expandedEntry.item).textClass}`,
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                           "span",
                           {
                             className: `h-1.5 w-1.5 rounded-full ${getItemMergeMeta(expandedEntry.item).dotClass}`
@@ -17063,11 +17346,11 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                       ]
                     }
                   ),
-                  bubblePositions[expandedEntry.item.id]?.state === "unmatched" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-rose-600", children: "\u672A\u627E\u5230\u5173\u8054\u5143\u7D20" })
+                  bubblePositions[expandedEntry.item.id]?.state === "unmatched" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-rose-600", children: "\u672A\u627E\u5230\u5173\u8054\u5143\u7D20" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center gap-1", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-tools flex items-center gap-1", children: [
+                canEdit && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -17085,27 +17368,35 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                       setExpandedId(null);
                     },
                     className: "rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Trash2, { className: "h-4 w-4" })
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
+                    title: "\u5173\u95ED\u6807\u6CE8",
+                    "aria-label": "\u5173\u95ED\u6807\u6CE8",
                     onClick: () => setExpandedId(null),
                     className: "rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-4 w-4" })
                   }
                 )
               ] })
             ] }),
-            expandedEntry.item.reviewReason && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mb-2 flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-xs text-rose-700", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "h-3.5 w-3.5 shrink-0" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: expandedEntry.item.reviewReason })
+            expandedEntry.item.reviewReason && typeof expandedEntry.item.basis?.body === "string" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("details", { className: "mb-2 text-xs", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("summary", { children: "\u539F\u786E\u8BA4\u6587\u5B57" }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "whitespace-pre-wrap", children: String(expandedEntry.item.basis.body) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            expandedEntry.item.reviewReason && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-reason mb-2 flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-xs text-rose-700", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TriangleAlert, { className: "h-3.5 w-3.5 shrink-0" }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: expandedEntry.item.reviewReason })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "textarea",
               {
+                "aria-label": "\u6807\u6CE8\u6B63\u6587",
+                readOnly: !canEdit,
                 className: "h-32 w-full resize-y rounded border border-slate-200 p-2 text-xs leading-relaxed text-slate-800 focus:border-[#409EFF] focus:outline-none",
                 placeholder: "\u8F93\u5165\u5907\u6CE8\u6216\u7B80\u8981\u8981\u6C42\uFF0C\u7136\u540E\u56DE AI \u5BF9\u8BDD\u7A97\u53E3\u8BF4\u201C\u751F\u6210\u521A\u624D\u6DFB\u52A0\u7684\u6C14\u6CE1\u201D",
                 value: expandedEntry.item.body,
@@ -17147,9 +17438,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 }
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center gap-1.5", children: [
-                expandedEntry.item.status === "confirmed" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            canEdit && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "comment-actions mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-1.5", children: [
+                expandedEntry.item.status === "confirmed" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -17161,11 +17452,11 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     ),
                     className: "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-700 hover:bg-slate-50",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
                       "\u64A4\u56DE\u786E\u8BA4"
                     ]
                   }
-                ) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -17183,12 +17474,12 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     ),
                     className: "inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CircleCheck, { className: "h-3.5 w-3.5" }),
                       "\u786E\u8BA4\u6B64\u6761"
                     ]
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -17200,13 +17491,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     ),
                     className: "inline-flex items-center gap-1 rounded border border-violet-300 bg-violet-50 px-2 py-1 text-violet-700 hover:bg-violet-100",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleHelp, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CircleHelp, { className: "h-3.5 w-3.5" }),
                       "\u5F85\u5916\u90E8\u786E\u8BA4"
                     ]
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -17219,7 +17510,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                   },
                   className: "inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-50",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Target, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Target, { className: "h-3.5 w-3.5" }),
                     "\u91CD\u65B0\u5173\u8054"
                   ]
                 }
@@ -17228,141 +17519,38 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
           ]
         }
       ),
-      !pureMode && drawerOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "aside",
+      !pureMode && drawerOpen && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        ReviewDrawer,
         {
-          "data-review-ui": "true",
-          "data-comment-drawer": "true",
-          className: "fixed right-0 top-0 z-40 flex h-screen w-[340px] flex-col border-l border-slate-200 bg-white shadow-2xl",
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center justify-between border-b border-slate-200 px-4 py-3 text-xs font-semibold", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-                "\u89C4\u5219\u6C14\u6CE1\u6E05\u5355 (",
-                drawerFilteredItems.length,
-                drawerFilteredItems.length !== visibleListItems.length ? `/${visibleListItems.length}` : "",
-                ")"
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "flex cursor-pointer items-center gap-1 font-normal text-slate-600", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                    "input",
-                    {
-                      type: "checkbox",
-                      checked: !scopeAllRoutes,
-                      onChange: (e) => setScopeAllRoutes(!e.target.checked)
-                    }
-                  ),
-                  "\u53EA\u770B\u5F53\u524D\u9875"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => setDrawerOpen(false), className: "text-slate-400 hover:text-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" }) })
-              ] })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "space-y-1.5 border-b border-slate-200 bg-slate-50/70 px-3 py-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex flex-wrap items-center gap-1.5", children: ["pending", "confirmed", "needs-review", "question"].map((stKey) => {
-                const stMeta = STATUS_META[stKey];
-                const count = drawerStats.statusCounts[stKey] || 0;
-                const active = drawerStatusFilter === stKey;
-                return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setDrawerStatusFilter((prev) => prev === stKey ? null : stKey),
-                    className: `inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] leading-none transition ${stMeta.badgeClass} ${active ? "font-semibold ring-1 ring-[#409EFF]" : count === 0 ? "opacity-55 hover:opacity-90" : "hover:opacity-90"}`,
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: stMeta.label }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tabular-nums font-semibold", children: count })
-                    ]
-                  },
-                  stKey
-                );
-              }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex flex-wrap items-center gap-1.5", children: [
-                { key: "draft", label: "\u8349\u7A3F\u4E2D", dotClass: "bg-amber-500", textClass: "text-amber-700" },
-                { key: "synced", label: "\u5DF2\u5165\u89C4\u683C", dotClass: "bg-[#409EFF]", textClass: "text-[#409EFF]" },
-                { key: "live", label: "\u5DF2\u4E0A\u7EBF", dotClass: "bg-emerald-500", textClass: "text-emerald-700" }
-              ].map((stageOpt) => {
-                const count = drawerStats.stageCounts[stageOpt.key] || 0;
-                const active = drawerStageFilter === stageOpt.key;
-                return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setDrawerStageFilter((prev) => prev === stageOpt.key ? null : stageOpt.key),
-                    className: `inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[11px] font-medium leading-none transition ${stageOpt.textClass} ${active ? "bg-white shadow-sm ring-1 ring-[#409EFF]" : count === 0 ? "opacity-55 hover:bg-white/70" : "hover:bg-white/80"}`,
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `h-1.5 w-1.5 rounded-full ${stageOpt.dotClass}` }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: stageOpt.label }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tabular-nums", children: count })
-                    ]
-                  },
-                  stageOpt.key
-                );
-              }) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex-1 space-y-2 overflow-y-auto p-3", children: [
-              drawerFilteredItems.map(({ item, indexInRoute }) => {
-                const meta = STATUS_META[item.status] || STATUS_META.pending;
-                const mergeMeta = getItemMergeMeta(item);
-                const routeMeta = routes.find((r2) => r2.route === item.route);
-                const itemTitle = item.title || item.target.label;
-                return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => handleLocateBubble(item),
-                    className: "w-full rounded-lg border border-slate-200 px-3 py-2.5 text-left transition hover:border-[#409EFF] hover:bg-blue-50/30",
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center justify-between gap-2 text-xs", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { title: itemTitle, className: "min-w-0 flex-1 truncate font-semibold text-slate-900", children: [
-                          indexInRoute,
-                          ". ",
-                          itemTitle
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                          "span",
-                          {
-                            className: `shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] leading-none ${meta.badgeClass}`,
-                            children: meta.label
-                          }
-                        )
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "shrink-0 whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium leading-none text-slate-700", children: mergeMeta.sprint }),
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { title: item.changeId, className: "min-w-0 flex-1 truncate", children: item.changeId }),
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                          "span",
-                          {
-                            className: `inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium leading-none ${mergeMeta.textClass}`,
-                            children: [
-                              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `h-1.5 w-1.5 rounded-full ${mergeMeta.dotClass}` }),
-                              mergeMeta.label
-                            ]
-                          }
-                        )
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-400", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "min-w-0 truncate", children: routeMeta?.title || item.route }),
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "shrink-0 whitespace-nowrap tabular-nums", children: formatUpdatedAt(item.updatedAt) })
-                      ] })
-                    ]
-                  },
-                  item.id
-                );
-              }),
-              drawerFilteredItems.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "py-8 text-center text-xs text-slate-400", children: "\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u6C14\u6CE1" })
-            ] })
-          ]
+          showBatch: true,
+          baselineScenes: renderScenes(),
+          rows: visibleListItems,
+          tabs: catalog && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "dev-view-switch", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", "aria-pressed": taskView, onClick: () => setTaskView(true), children: "\u5F00\u53D1\u4EFB\u52A1" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", "aria-pressed": !taskView, onClick: () => setTaskView(false), children: "\u5168\u90E8\u6807\u6CE8" })
+          ] }),
+          tasks: catalog && taskView ? (rows, limited) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TaskGroups, { sceneLinks: renderScenes, catalog, end: initialData.endType, rows, pageTitle: (r2) => routes.find((x) => x.route === r2)?.title || r2, locate: handleLocateBubble, limited: limited || !scopeAllRoutes || selectedChangeId !== "ALL" || mergeFilter !== "all" }) : void 0,
+          meta: getItemMergeMeta,
+          pageTitle: (route) => routes.find((r2) => r2.route === route)?.title || route,
+          time: formatUpdatedAt,
+          allPages: scopeAllRoutes,
+          setAllPages: setScopeAllRoutes,
+          pinned: drawerPinned,
+          setPinned: setDrawerPinned,
+          current: expandedId || locatedItem,
+          close: () => setDrawerOpen(false),
+          locate: handleLocateBubble
         }
       )
     ] });
   }
 
   // 示例系统/02_现行原型/管理后台/src/pages/filing-list.tsx
-  var import_react5 = __toESM(require_react());
+  var import_react8 = __toESM(require_react());
 
   // 示例系统/02_现行原型/管理后台/src/components/admin-layout.tsx
-  var import_react4 = __toESM(require_react());
-  var import_jsx_runtime2 = __toESM(require_jsx_runtime());
+  var import_react7 = __toESM(require_react());
+  var import_jsx_runtime6 = __toESM(require_jsx_runtime());
   var TOP_TABS = ["\u4F01\u4E1A\u4E2D\u5FC3", "\u5907\u6848\u7BA1\u7406", "\u5DE1\u67E5\u7BA1\u7406", "\u8FD0\u8425\u7BA1\u7406", "\u7CFB\u7EDF\u7BA1\u7406"];
   var SIDE_MENUS = [
     { key: "filing-list", route: "#/filing/list", label: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868", icon: FolderKanban },
@@ -17382,27 +17570,27 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
     pageTitle,
     children
   }) {
-    const [sidebarCollapsed, setSidebarCollapsed] = (0, import_react4.useState)(false);
-    const [activeTopTab, setActiveTopTab] = (0, import_react4.useState)("\u5907\u6848\u7BA1\u7406");
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex h-full w-full flex-col bg-[#f0f2f5] text-[#303133]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "flex h-14 shrink-0 items-center gap-4 bg-[#1a2b4a] px-5 text-white shadow-sm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    const [sidebarCollapsed, setSidebarCollapsed] = (0, import_react7.useState)(false);
+    const [activeTopTab, setActiveTopTab] = (0, import_react7.useState)("\u5907\u6848\u7BA1\u7406");
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex h-full w-full flex-col bg-[#f0f2f5] text-[#303133]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "flex h-14 shrink-0 items-center gap-4 bg-[#1a2b4a] px-5 text-white shadow-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "button",
           {
             type: "button",
             onClick: () => setSidebarCollapsed((v) => !v),
             title: sidebarCollapsed ? "\u5C55\u5F00\u5DE6\u4FA7\u83DC\u5355" : "\u6536\u8D77\u5DE6\u4FA7\u83DC\u5355",
             className: "flex h-8 w-9 items-center justify-center rounded border border-white/20 text-white/80 hover:bg-white/10 hover:text-white",
-            children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Menu, { className: "h-4 w-4" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Menu, { className: "h-4 w-4" })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex items-center gap-2.5 whitespace-nowrap font-semibold tracking-wide", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-[#409EFF] to-[#00c6ff]", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ShieldCheck, { className: "h-4 w-4 text-white" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "text-[15px]", children: "\u5C0F\u578B\u5DE5\u7A0B\u7EFC\u5408\u7EB3\u7BA1\u5E73\u53F0" })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center gap-2.5 whitespace-nowrap font-semibold tracking-wide", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-[#409EFF] to-[#00c6ff]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShieldCheck, { className: "h-4 w-4 text-white" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[15px]", children: "\u5C0F\u578B\u5DE5\u7A0B\u7EFC\u5408\u7EB3\u7BA1\u5E73\u53F0" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("nav", { className: "mx-auto flex items-center gap-1 overflow-x-auto", children: TOP_TABS.map((tab) => {
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("nav", { className: "mx-auto flex items-center gap-1 overflow-x-auto", children: TOP_TABS.map((tab) => {
           const active = tab === activeTopTab;
-          return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -17413,21 +17601,21 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             tab
           );
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex items-center gap-2 whitespace-nowrap text-sm text-white", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "flex h-7 w-7 items-center justify-center rounded-full bg-[#5b7bb0]", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(User, { className: "h-4 w-4" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: ctx.role }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ChevronDown, { className: "h-3.5 w-3.5 text-white/75" })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center gap-2 whitespace-nowrap text-sm text-white", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "flex h-7 w-7 items-center justify-center rounded-full bg-[#5b7bb0]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(User, { className: "h-4 w-4" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: ctx.role }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChevronDown, { className: "h-3.5 w-3.5 text-white/75" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex min-h-0 flex-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex min-h-0 flex-1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "aside",
           {
             className: `shrink-0 border-r border-[#ebeef5] bg-white py-3 transition-all duration-200 ${sidebarCollapsed ? "w-[52px]" : "w-[200px]"}`,
             children: SIDE_MENUS.map((m) => {
               const Icon2 = m.icon;
               const active = m.route ? ctx.activeRoute.route === m.route : false;
-              return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+              return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -17437,8 +17625,8 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                   title: sidebarCollapsed ? m.label : void 0,
                   className: `flex w-full items-center gap-2.5 border-l-[3px] px-4 py-2.5 text-left text-sm transition ${active ? "border-[#409EFF] bg-[#ecf3ff] font-semibold text-[#409EFF]" : "border-transparent text-[#606266] hover:bg-[#f5f7fa]"} ${sidebarCollapsed ? "justify-center px-0" : ""} ${!m.route ? "opacity-65" : ""}`,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon2, { className: `h-4 w-4 shrink-0 ${active ? "text-[#409EFF]" : "text-[#909399]"}` }),
-                    !sidebarCollapsed && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "min-w-0 flex-1 truncate", children: m.label })
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon2, { className: `h-4 w-4 shrink-0 ${active ? "text-[#409EFF]" : "text-[#909399]"}` }),
+                    !sidebarCollapsed && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "min-w-0 flex-1 truncate", children: m.label })
                   ]
                 },
                 m.key
@@ -17446,13 +17634,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col bg-[#f0f2f5]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex h-10 shrink-0 items-center border-b border-[#ebeef5] bg-white px-6 text-sm text-[#606266]", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: activeTopTab }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "mx-2 text-[#909399]", children: ">" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "text-[#303133]", children: pageTitle })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex min-w-0 flex-1 flex-col bg-[#f0f2f5]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex h-10 shrink-0 items-center border-b border-[#ebeef5] bg-white px-6 text-sm text-[#606266]", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: activeTopTab }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "mx-2 text-[#909399]", children: ">" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[#303133]", children: pageTitle })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "flex h-10 shrink-0 items-center gap-2 border-b border-[#ebeef5] bg-white px-3", children: TAB_ROUTES.map((t) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "flex h-10 shrink-0 items-center gap-2 border-b border-[#ebeef5] bg-white px-3", children: TAB_ROUTES.map((t) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               type: "button",
@@ -17462,7 +17650,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             },
             t.route
           )) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("main", { className: "flex-1 space-y-4 overflow-auto p-5", children })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("main", { className: "flex-1 space-y-4 overflow-auto p-5", children })
         ] })
       ] })
     ] });
@@ -20846,7 +21034,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/components/ui/badge.tsx
-  var import_jsx_runtime3 = __toESM(require_jsx_runtime());
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime());
   function Badge({
     className,
     variant = "default",
@@ -20859,7 +21047,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       success: "bg-emerald-50 text-emerald-700 border border-emerald-200",
       warning: "bg-amber-50 text-amber-700 border border-amber-200"
     }[variant];
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       "span",
       {
         className: cn(
@@ -20873,9 +21061,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/components/ui/button.tsx
-  var React3 = __toESM(require_react());
-  var import_jsx_runtime4 = __toESM(require_jsx_runtime());
-  var Button = React3.forwardRef(
+  var React6 = __toESM(require_react());
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime());
+  var Button = React6.forwardRef(
     ({ className, variant = "default", size = "default", ...props }, ref) => {
       const variantCls = {
         default: "bg-slate-900 text-white hover:bg-slate-800",
@@ -20889,7 +21077,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         sm: "h-8 px-3 text-xs",
         lg: "h-10 px-6 text-base"
       }[size];
-      return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         "button",
         {
           ref,
@@ -20907,7 +21095,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   Button.displayName = "Button";
 
   // 示例系统/02_现行原型/管理后台/src/pages/filing-list.tsx
-  var import_jsx_runtime5 = __toESM(require_jsx_runtime());
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime());
   var MOCK_RECORDS = [
     {
       id: "rec-1",
@@ -20966,13 +21154,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
     }
   ];
   function FilingListPage({ ctx }) {
-    const [records, setRecords] = (0, import_react5.useState)(MOCK_RECORDS);
-    const [keyword, setKeyword] = (0, import_react5.useState)("");
-    const [streetFilter, setStreetFilter] = (0, import_react5.useState)("\u5168\u90E8\u8857\u9547");
-    const [statusFilter, setStatusFilter] = (0, import_react5.useState)("\u5168\u90E8");
-    const [toastMsg, setToastMsg] = (0, import_react5.useState)("");
+    const [records, setRecords] = (0, import_react8.useState)(MOCK_RECORDS);
+    const [keyword, setKeyword] = (0, import_react8.useState)("");
+    const [streetFilter, setStreetFilter] = (0, import_react8.useState)("\u5168\u90E8\u8857\u9547");
+    const [statusFilter, setStatusFilter] = (0, import_react8.useState)("\u5168\u90E8");
+    const [toastMsg, setToastMsg] = (0, import_react8.useState)("");
     const isDistrictAuditor = ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458";
-    const visibleRecords = (0, import_react5.useMemo)(() => {
+    const visibleRecords = (0, import_react8.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       return records.filter((r2) => {
         if (!isDistrictAuditor && r2.street !== "\u590F\u9633\u8857\u9053") return false;
@@ -20988,12 +21176,12 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         return cmp !== 0 ? cmp : a.code.localeCompare(b.code);
       });
     }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
-    const activeCount = (0, import_react5.useMemo)(
+    const activeCount = (0, import_react8.useMemo)(
       () => records.filter((r2) => r2.status === "\u5F85\u5BA1\u6838" || r2.status === "\u9000\u56DE\u8865\u6B63").length,
       [records]
     );
-    const doneCount = (0, import_react5.useMemo)(() => records.filter((r2) => r2.status === "\u5DF2\u5907\u6848").length, [records]);
-    const drawerRecord = (0, import_react5.useMemo)(
+    const doneCount = (0, import_react8.useMemo)(() => records.filter((r2) => r2.status === "\u5DF2\u5907\u6848").length, [records]);
+    const drawerRecord = (0, import_react8.useMemo)(
       () => records.find((r2) => r2.id === ctx.selectedRecordId) || records[0],
       [records, ctx.selectedRecordId]
     );
@@ -21014,57 +21202,57 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       setStreetFilter("\u5168\u90E8\u8857\u9547");
       setStatusFilter("\u5168\u90E8");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(AdminLayout, { ctx, pageTitle: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868", children: [
-      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CircleCheck, { className: "h-4 w-4" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(AdminLayout, { ctx, pageTitle: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868", children: [
+      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CircleCheck, { className: "h-4 w-4" }),
           toastMsg
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-4 w-4" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(X, { className: "h-4 w-4" }) })
       ] }),
-      ctx.pageState === "import-error" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CircleAlert, { className: "h-4 w-4 shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u5F02\u5E38\u6001\u9884\u8BBE\uFF1A\u5355\u6B21\u5BFC\u51FA\u8D85\u51FA 5000 \u6761\u4E0A\u9650\uFF0C\u8BF7\u7F29\u5C0F\u8857\u9547\u6216\u72B6\u6001\u7B5B\u9009\u8303\u56F4\u540E\u91CD\u8BD5\u3002" })
+      ctx.pageState === "import-error" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CircleAlert, { className: "h-4 w-4 shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "\u5F02\u5E38\u6001\u9884\u8BBE\uFF1A\u5355\u6B21\u5BFC\u51FA\u8D85\u51FA 5000 \u6761\u4E0A\u9650\uFF0C\u8BF7\u7F29\u5C0F\u8857\u9547\u6216\u72B6\u6001\u7B5B\u9009\u8303\u56F4\u540E\u91CD\u8BD5\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           "div",
           {
             "data-comment-anchor": "kpi-active-filings",
             className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5728\u9014\u5907\u6848\u6570" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: activeCount }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-xs text-[#909399]", children: "\u542B\u5F85\u5BA1\u6838\u4E0E\u9000\u56DE\u8865\u6B63\u5355\u636E" })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5728\u9014\u5907\u6848\u6570" }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: activeCount }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-xs text-[#909399]", children: "\u542B\u5F85\u5BA1\u6838\u4E0E\u9000\u56DE\u8865\u6B63\u5355\u636E" })
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-xs text-[#909399]", children: "\u672C\u6708\u7D2F\u8BA1\u7533\u62A5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: records.length }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "text-xs text-[#909399]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: "\u672C\u6708\u7D2F\u8BA1\u7533\u62A5" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: records.length }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5F53\u524D\u89C6\u89D2\uFF1A",
               ctx.role
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DF2\u5B8C\u6210\u5907\u6848" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-2xl font-semibold text-emerald-600", children: doneCount }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5DF2\u7B7E\u53D1\u7535\u5B50\u5907\u6848\u51ED\u8BC1" })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DF2\u5B8C\u6210\u5907\u6848" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-2xl font-semibold text-emerald-600", children: doneCount }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5DF2\u7B7E\u53D1\u7535\u5B50\u5907\u6848\u51ED\u8BC1" })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "relative", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "relative", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
               "input",
               {
                 "data-comment-anchor": "search-keyword",
@@ -21077,9 +21265,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             )
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             "select",
             {
               "aria-label": "\u9002\u7528\u8857\u9547",
@@ -21087,18 +21275,18 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setStreetFilter(e.target.value),
               className: "h-9 w-40 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u5168\u90E8\u8857\u9547", children: "\u5168\u90E8\u8857\u9547" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u590F\u9633\u8857\u9053", children: "\u590F\u9633\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u76C8\u6D66\u8857\u9053", children: "\u76C8\u6D66\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u9999\u82B1\u6865\u8857\u9053", children: "\u9999\u82B1\u6865\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u6731\u5BB6\u89D2\u9547", children: "\u6731\u5BB6\u89D2\u9547" })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u5168\u90E8\u8857\u9547", children: "\u5168\u90E8\u8857\u9547" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u590F\u9633\u8857\u9053", children: "\u590F\u9633\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u76C8\u6D66\u8857\u9053", children: "\u76C8\u6D66\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u9999\u82B1\u6865\u8857\u9053", children: "\u9999\u82B1\u6865\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u6731\u5BB6\u89D2\u9547", children: "\u6731\u5BB6\u89D2\u9547" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             "select",
             {
               "aria-label": "\u5907\u6848\u72B6\u6001\u7B5B\u9009",
@@ -21106,16 +21294,16 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setStatusFilter(e.target.value),
               className: "h-9 w-40 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u5F85\u5BA1\u6838", children: "\u5F85\u5BA1\u6838" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u9000\u56DE\u8865\u6B63", children: "\u9000\u56DE\u8865\u6B63" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: "\u5DF2\u5907\u6848", children: "\u5DF2\u5907\u6848" })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u5F85\u5BA1\u6838", children: "\u5F85\u5BA1\u6838" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u9000\u56DE\u8865\u6B63", children: "\u9000\u56DE\u8865\u6B63" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "\u5DF2\u5907\u6848", children: "\u5DF2\u5907\u6848" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             "button",
             {
               type: "button",
@@ -21124,32 +21312,32 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               children: "\u67E5\u8BE2"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             "button",
             {
               type: "button",
               onClick: handleReset,
               className: "inline-flex h-9 items-center gap-1 rounded border border-[#dcdfe6] bg-white px-3.5 text-sm text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
                 "\u91CD\u7F6E"
               ]
             }
           )
         ] })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "text-xs text-[#909399]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5171 ",
               visibleRecords.length,
               " \u6761"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               "button",
               {
                 type: "button",
@@ -21158,141 +21346,141 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 onClick: () => setToastMsg(`\u5DF2\u63D0\u4EA4\u5F02\u6B65\u5BFC\u51FA\u4EFB\u52A1\uFF08\u5F53\u524D\u547D\u4E2D ${visibleRecords.length} \u6761\uFF09`),
                 className: "inline-flex h-8 items-center gap-1.5 rounded border border-[#dcdfe6] bg-white px-3 text-xs text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Download, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Download, { className: "h-3.5 w-3.5" }),
                   "\u5BFC\u51FA\u53F0\u8D26"
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               "button",
               {
                 type: "button",
                 onClick: () => setToastMsg("\u6F14\u793A\u65B0\u589E\u5907\u6848\u7533\u62A5\u5F39\u7A97\u5165\u53E3"),
                 className: "inline-flex h-8 items-center gap-1 rounded bg-[#409EFF] px-3.5 text-xs font-medium text-white hover:bg-[#66b1ff]",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Plus, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Plus, { className: "h-3.5 w-3.5" }),
                   "\u65B0\u589E\u5907\u6848"
                 ]
               }
             )
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { className: "w-full text-left text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u7C7B\u578B" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u7533\u62A5\u91D1\u989D\uFF08\u4E07\u5143\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3", children: "\u63D0\u4EA4\u65F6\u95F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("table", { className: "w-full text-left text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u7C7B\u578B" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u7533\u62A5\u91D1\u989D\uFF08\u4E07\u5143\uFF09" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u63D0\u4EA4\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            visibleRecords.map((item) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.name }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.type }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.amountWan.toFixed(1) }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
+            visibleRecords.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.type }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.amountWan.toFixed(1) }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                 Badge,
                 {
                   variant: item.status === "\u5DF2\u5907\u6848" ? "success" : item.status === "\u5F85\u5BA1\u6838" ? "warning" : "secondary",
                   children: item.status
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.submittedAt }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.submittedAt }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => ctx.openSurface("filing-drawer", item.id),
                   className: "inline-flex items-center gap-1 text-xs text-[#409EFF] hover:underline",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FileText, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FileText, { className: "h-3.5 w-3.5" }),
                     "\u8BE6\u60C5\u5BA1\u6838"
                   ]
                 }
               ) })
             ] }, item.id)),
-            visibleRecords.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u5DE5\u7A0B\u5907\u6848\u8BB0\u5F55" }) })
+            visibleRecords.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u5DE5\u7A0B\u5907\u6848\u8BB0\u5F55" }) })
           ] })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-4 flex items-center justify-end gap-3 border-t border-[#ebeef5] pt-3 text-xs text-[#606266]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-4 flex items-center justify-end gap-3 border-t border-[#ebeef5] pt-3 text-xs text-[#606266]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
             "\u5171 ",
             visibleRecords.length,
             " \u6761"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("select", { className: "h-7 rounded border border-[#dcdfe6] bg-white px-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { children: "10\u6761/\u9875" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { children: "20\u6761/\u9875" })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("select", { className: "h-7 rounded border border-[#dcdfe6] bg-white px-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { children: "10\u6761/\u9875" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { children: "20\u6761/\u9875" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-1.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa]", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronLeft, { className: "h-3.5 w-3.5" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "font-semibold text-[#409EFF]", children: "1" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa]", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronRight, { className: "h-3.5 w-3.5" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-1.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChevronLeft, { className: "h-3.5 w-3.5" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "font-semibold text-[#409EFF]", children: "1" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChevronRight, { className: "h-3.5 w-3.5" }) })
           ] })
         ] })
       ] }),
-      ctx.activeSurface === "filing-drawer" && drawerRecord && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+      ctx.activeSurface === "filing-drawer" && drawerRecord && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
         "div",
         {
           "data-surface": "filing-drawer",
           className: "flex h-full w-full max-w-md flex-col bg-white shadow-2xl",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u6838\u9A8C\u8BE6\u60C5" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-xs text-[#909399]", children: drawerRecord.code })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u6838\u9A8C\u8BE6\u60C5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: drawerRecord.code })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                 "button",
                 {
                   type: "button",
                   onClick: ctx.closeSurface,
                   className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa] hover:text-[#303133]",
-                  children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { className: "h-4 w-4" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(X, { className: "h-4 w-4" })
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded bg-[#f5f7fa] p-3.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.name })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded bg-[#f5f7fa] p-3.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.name })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-[#909399]", children: "\u9002\u7528\u8857\u9547" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.street })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-[#909399]", children: "\u9002\u7528\u8857\u9547" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.street })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-[#909399]", children: "\u5DE5\u7A0B\u7C7B\u578B" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.type })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-[#909399]", children: "\u5DE5\u7A0B\u7C7B\u578B" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.type })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-[#909399]", children: "\u5408\u540C\u91D1\u989D" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "mt-1 font-medium text-[#303133]", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-[#909399]", children: "\u5408\u540C\u91D1\u989D" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-1 font-medium text-[#303133]", children: [
                     drawerRecord.amountWan,
                     " \u4E07\u5143"
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-[#909399]", children: "\u5F53\u524D\u72B6\u6001" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.status })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-[#909399]", children: "\u5F53\u524D\u72B6\u6001" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.status })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "text-[#909399]", children: "\u65BD\u5DE5\u5355\u4F4D" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.contractor })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-[#909399]", children: "\u65BD\u5DE5\u5355\u4F4D" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerRecord.contractor })
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
-              isDistrictAuditor && drawerRecord.status === "\u5F85\u5BA1\u6838" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { variant: "outline", size: "sm", onClick: () => handleReject(drawerRecord.id), children: "\u9000\u56DE\u8865\u6B63" }),
-                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
+              isDistrictAuditor && drawerRecord.status === "\u5F85\u5BA1\u6838" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", size: "sm", onClick: () => handleReject(drawerRecord.id), children: "\u9000\u56DE\u8865\u6B63" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                   "button",
                   {
                     type: "button",
@@ -21311,8 +21499,8 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/pages/filing-receipts.tsx
-  var import_react6 = __toESM(require_react());
-  var import_jsx_runtime6 = __toESM(require_jsx_runtime());
+  var import_react9 = __toESM(require_react());
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime());
   var MOCK_RECEIPTS = [
     {
       id: "rcp-1",
@@ -21332,31 +21520,31 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
     }
   ];
   function FilingReceiptsPage({ ctx }) {
-    const [keyword, setKeyword] = (0, import_react6.useState)("");
-    const [toastMsg, setToastMsg] = (0, import_react6.useState)("");
-    const rows = (0, import_react6.useMemo)(() => {
+    const [keyword, setKeyword] = (0, import_react9.useState)("");
+    const [toastMsg, setToastMsg] = (0, import_react9.useState)("");
+    const rows = (0, import_react9.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       const kw = keyword.trim().toLowerCase();
       return MOCK_RECEIPTS.filter(
         (r2) => !kw || r2.receiptNo.toLowerCase().includes(kw) || r2.projectName.toLowerCase().includes(kw)
       );
     }, [ctx.pageState, keyword]);
-    const activeReceipt = (0, import_react6.useMemo)(
+    const activeReceipt = (0, import_react9.useMemo)(
       () => MOCK_RECEIPTS.find((r2) => r2.id === ctx.selectedRecordId) || MOCK_RECEIPTS[0],
       [ctx.selectedRecordId]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(AdminLayout, { ctx, pageTitle: "\u7535\u5B50\u5907\u6848\u51ED\u8BC1", children: [
-      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CircleCheck, { className: "h-4 w-4" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(AdminLayout, { ctx, pageTitle: "\u7535\u5B50\u5907\u6848\u51ED\u8BC1", children: [
+      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CircleCheck, { className: "h-4 w-4" }),
           toastMsg
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(X, { className: "h-4 w-4" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(X, { className: "h-4 w-4" }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "relative", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "relative", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "input",
             {
               type: "text",
@@ -21367,44 +21555,44 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "text-xs text-[#909399]", children: "\u4EC5\u5DF2\u901A\u8FC7\u533A\u53BF\u7EC8\u5BA1\u7684\u5DE5\u7A0B\u81EA\u52A8\u7B7E\u53D1\u7535\u5B50\u5907\u6848\u51ED\u8BC1" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "text-xs text-[#909399]", children: "\u4EC5\u5DF2\u901A\u8FC7\u533A\u53BF\u7EC8\u5BA1\u7684\u5DE5\u7A0B\u81EA\u52A8\u7B7E\u53D1\u7535\u5B50\u5907\u6848\u51ED\u8BC1" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "mb-3.5 flex items-baseline justify-between", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "text-[15px] font-semibold text-[#303133]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "mb-3.5 flex items-baseline justify-between", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "text-[15px] font-semibold text-[#303133]", children: [
           "\u5DF2\u7B7E\u53D1\u7535\u5B50\u51ED\u8BC1\uFF08",
           rows.length,
           "\uFF09"
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "w-full text-left text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3", children: "\u7535\u5B50\u51ED\u8BC1\u53F7" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3", children: "\u7B7E\u7AE0\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3", children: "\u7B7E\u53D1\u65F6\u95F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "w-full text-left text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3", children: "\u7535\u5B50\u51ED\u8BC1\u53F7" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3", children: "\u7B7E\u7AE0\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3", children: "\u7B7E\u53D1\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            rows.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.receiptNo }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.projectName }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Badge, { variant: "success", children: item.sealStatus }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.issuedAt }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "inline-flex items-center gap-3", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
+            rows.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.receiptNo }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.projectName }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Badge, { variant: "success", children: item.sealStatus }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.issuedAt }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "inline-flex items-center gap-3", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
                   "button",
                   {
                     type: "button",
                     onClick: () => ctx.openSurface("receipt-preview", item.id),
                     className: "inline-flex items-center gap-1 text-xs text-[#409EFF] hover:underline",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(FileCheck2, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(FileCheck2, { className: "h-3.5 w-3.5" }),
                       "\u9884\u89C8\u51ED\u8BC1"
                     ]
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -21412,40 +21600,40 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                     onClick: () => setToastMsg(`\u6B63\u5728\u751F\u6210\u5E26\u4E8C\u7EF4\u7801\u7535\u5B50\u56DE\u6267 PDF\uFF1A${item.receiptNo}`),
                     className: "inline-flex items-center gap-1 text-xs text-[#606266] hover:text-[#409EFF]",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Download, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Download, { className: "h-3.5 w-3.5" }),
                       "\u4E0B\u8F7DPDF"
                     ]
                   }
                 )
               ] }) })
             ] }, item.id)),
-            rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { colSpan: 6, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u6761\u4EF6\u4E0B\u6682\u65E0\u7535\u5B50\u5907\u6848\u51ED\u8BC1" }) })
+            rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { colSpan: 6, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u6761\u4EF6\u4E0B\u6682\u65E0\u7535\u5B50\u5907\u6848\u51ED\u8BC1" }) })
           ] })
         ] })
       ] }),
-      ctx.activeSurface === "receipt-preview" && activeReceipt && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "fixed inset-0 z-30 flex items-center justify-center bg-slate-900/35 p-4", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "data-surface": "receipt-preview", className: "w-full max-w-lg rounded-lg bg-white p-6 shadow-2xl", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] pb-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "flex items-center gap-2 font-semibold text-[#303133]", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ShieldCheck, { className: "h-5 w-5 text-emerald-600" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "\u5C0F\u578B\u5DE5\u7A0B\u7535\u5B50\u5907\u6848\u51ED\u8BC1\u9884\u89C8" })
+      ctx.activeSurface === "receipt-preview" && activeReceipt && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "fixed inset-0 z-30 flex items-center justify-center bg-slate-900/35 p-4", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-surface": "receipt-preview", className: "w-full max-w-lg rounded-lg bg-white p-6 shadow-2xl", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] pb-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex items-center gap-2 font-semibold text-[#303133]", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ShieldCheck, { className: "h-5 w-5 text-emerald-600" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "\u5C0F\u578B\u5DE5\u7A0B\u7535\u5B50\u5907\u6848\u51ED\u8BC1\u9884\u89C8" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", onClick: ctx.closeSurface, className: "text-[#909399] hover:text-[#303133]", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(X, { className: "h-4 w-4" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", onClick: ctx.closeSurface, className: "text-[#909399] hover:text-[#303133]", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(X, { className: "h-4 w-4" }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[#909399]", children: "\u7535\u5B50\u51ED\u8BC1\u7F16\u53F7\uFF1A" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "font-mono font-semibold", children: activeReceipt.receiptNo })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "text-[#909399]", children: "\u7535\u5B50\u51ED\u8BC1\u7F16\u53F7\uFF1A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "font-mono font-semibold", children: activeReceipt.receiptNo })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0\uFF1A" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: activeReceipt.projectName })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0\uFF1A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: activeReceipt.projectName })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "text-[#909399]", children: "\u7B7E\u53D1\u65F6\u95F4\uFF1A" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: activeReceipt.issuedAt })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "text-[#909399]", children: "\u7B7E\u53D1\u65F6\u95F4\uFF1A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: activeReceipt.issuedAt })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "flex justify-end gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "flex justify-end gap-2", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
           "button",
           {
             type: "button",
@@ -21459,8 +21647,8 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/pages/contractors.tsx
-  var import_react7 = __toESM(require_react());
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime());
+  var import_react10 = __toESM(require_react());
+  var import_jsx_runtime11 = __toESM(require_jsx_runtime());
   var MOCK_CONTRACTORS = [
     {
       id: "con-1",
@@ -21526,13 +21714,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
     }
   ];
   function ContractorsPage({ ctx }) {
-    const [contractors, setContractors] = (0, import_react7.useState)(MOCK_CONTRACTORS);
-    const [keyword, setKeyword] = (0, import_react7.useState)("");
-    const [statusFilter, setStatusFilter] = (0, import_react7.useState)("\u5168\u90E8");
-    const [qualFilter, setQualFilter] = (0, import_react7.useState)("\u5168\u90E8");
-    const [toastMsg, setToastMsg] = (0, import_react7.useState)("");
+    const [contractors, setContractors] = (0, import_react10.useState)(MOCK_CONTRACTORS);
+    const [keyword, setKeyword] = (0, import_react10.useState)("");
+    const [statusFilter, setStatusFilter] = (0, import_react10.useState)("\u5168\u90E8");
+    const [qualFilter, setQualFilter] = (0, import_react10.useState)("\u5168\u90E8");
+    const [toastMsg, setToastMsg] = (0, import_react10.useState)("");
     const isDistrictAuditor = ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458";
-    const visibleRows = (0, import_react7.useMemo)(() => {
+    const visibleRows = (0, import_react10.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       const kw = keyword.trim().toLowerCase();
       return contractors.filter((item) => {
@@ -21544,15 +21732,15 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         return true;
       });
     }, [contractors, ctx.pageState, keyword, statusFilter, qualFilter]);
-    const normalCount = (0, import_react7.useMemo)(
+    const normalCount = (0, import_react10.useMemo)(
       () => contractors.filter((c) => c.creditStatus === "\u6B63\u5E38").length,
       [contractors]
     );
-    const riskCount = (0, import_react7.useMemo)(
+    const riskCount = (0, import_react10.useMemo)(
       () => contractors.filter((c) => c.creditStatus === "\u9ED1\u540D\u5355" || c.creditStatus === "\u9884\u8B66").length,
       [contractors]
     );
-    const drawerItem = (0, import_react7.useMemo)(
+    const drawerItem = (0, import_react10.useMemo)(
       () => contractors.find((c) => c.id === ctx.selectedRecordId) || contractors[0],
       [contractors, ctx.selectedRecordId]
     );
@@ -21576,63 +21764,63 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       setStatusFilter("\u5168\u90E8");
       setQualFilter("\u5168\u90E8");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(AdminLayout, { ctx, pageTitle: "\u65BD\u5DE5\u5355\u4F4D\u6863\u6848", children: [
-      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CircleCheck, { className: "h-4 w-4" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(AdminLayout, { ctx, pageTitle: "\u65BD\u5DE5\u5355\u4F4D\u6863\u6848", children: [
+      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CircleCheck, { className: "h-4 w-4" }),
           toastMsg
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(X, { className: "h-4 w-4" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(X, { className: "h-4 w-4" }) })
       ] }),
-      ctx.pageState === "blacklist-alert" && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "\u9884\u8B66\u63D0\u9192\uFF1A\u5F53\u524D\u6709 1 \u5BB6\u4F01\u4E1A\u5904\u4E8E\u9ED1\u540D\u5355\u7981\u62A5\u671F\u30011 \u5BB6\u4F01\u4E1A\u8D44\u8D28\u6709\u6548\u671F\u4E0D\u8DB3 30 \u65E5\uFF0C\u8BF7\u6838\u67E5\u5728\u9014\u5DE5\u7A0B\u3002" })
+      ctx.pageState === "blacklist-alert" && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: "\u9884\u8B66\u63D0\u9192\uFF1A\u5F53\u524D\u6709 1 \u5BB6\u4F01\u4E1A\u5904\u4E8E\u9ED1\u540D\u5355\u7981\u62A5\u671F\u30011 \u5BB6\u4F01\u4E1A\u8D44\u8D28\u6709\u6548\u671F\u4E0D\u8DB3 30 \u65E5\uFF0C\u8BF7\u6838\u67E5\u5728\u9014\u5DE5\u7A0B\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
           "div",
           {
             "data-comment-anchor": "kpi-contractor-total",
             "data-change-id": "0002-\u65BD\u5DE5\u5355\u4F4D\u6863\u6848",
             className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5728\u518C\u65BD\u5DE5\u5355\u4F4D" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: contractors.length }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-xs text-[#909399]", children: "\u533A\u53BF\u5907\u6848\u4E3B\u4F53\u5E93" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5728\u518C\u65BD\u5DE5\u5355\u4F4D" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: contractors.length }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-xs text-[#909399]", children: "\u533A\u53BF\u5907\u6848\u4E3B\u4F53\u5E93" })
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-xs text-[#909399]", children: "\u8D44\u8D28\u6B63\u5E38\u4F01\u4E1A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-2xl font-semibold text-emerald-600", children: normalCount }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-xs text-[#909399]", children: "\u53EF\u6B63\u5E38\u627F\u63A5\u5C0F\u6563\u5DE5\u7A0B" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-xs text-[#909399]", children: "\u8D44\u8D28\u6B63\u5E38\u4F01\u4E1A" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-2xl font-semibold text-emerald-600", children: normalCount }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-xs text-[#909399]", children: "\u53EF\u6B63\u5E38\u627F\u63A5\u5C0F\u6563\u5DE5\u7A0B" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
           "div",
           {
             "data-comment-anchor": "kpi-contractor-blacklisted",
             "data-change-id": "0002-\u65BD\u5DE5\u5355\u4F4D\u6863\u6848",
             className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-xs text-[#909399]", children: "\u9ED1\u540D\u5355 / \u9884\u8B66\u4F01\u4E1A" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-2xl font-semibold text-rose-600", children: riskCount }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-xs text-[#909399]", children: "\u542B\u8D44\u8D28\u4E34\u671F\u53CA\u53D7\u9650\u5355\u4F4D" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-xs text-[#909399]", children: "\u9ED1\u540D\u5355 / \u9884\u8B66\u4F01\u4E1A" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-2xl font-semibold text-rose-600", children: riskCount }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-xs text-[#909399]", children: "\u542B\u8D44\u8D28\u4E34\u671F\u53CA\u53D7\u9650\u5355\u4F4D" })
               ] })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u4F01\u4E1A\u540D\u79F0 / \u4FE1\u7528\u4EE3\u7801" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "relative", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u4F01\u4E1A\u540D\u79F0 / \u4FE1\u7528\u4EE3\u7801" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "relative", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
               "input",
               {
                 "data-comment-anchor": "contractor-search",
@@ -21645,9 +21833,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             )
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u4FE1\u7528\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u4FE1\u7528\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "select",
             {
               "aria-label": "\u4FE1\u7528\u72B6\u6001\u7B5B\u9009",
@@ -21655,17 +21843,17 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setStatusFilter(e.target.value),
               className: "h-9 w-36 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u6B63\u5E38", children: "\u6B63\u5E38" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u9884\u8B66", children: "\u9884\u8B66" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u9ED1\u540D\u5355", children: "\u9ED1\u540D\u5355" })
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u6B63\u5E38", children: "\u6B63\u5E38" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u9884\u8B66", children: "\u9884\u8B66" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u9ED1\u540D\u5355", children: "\u9ED1\u540D\u5355" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u8D44\u8D28\u7B49\u7EA7" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u8D44\u8D28\u7B49\u7EA7" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "select",
             {
               "aria-label": "\u8D44\u8D28\u7B49\u7EA7\u7B5B\u9009",
@@ -21673,16 +21861,16 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setQualFilter(e.target.value),
               className: "h-9 w-48 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u8D44\u8D28\u7B49\u7EA7" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u5EFA\u7B51\u88C5\u4FEE\u88C5\u9970\u4E8C\u7EA7", children: "\u5EFA\u7B51\u88C5\u4FEE\u88C5\u9970\u4E8C\u7EA7" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u5E02\u653F\u516C\u7528\u5DE5\u7A0B\u4E09\u7EA7", children: "\u5E02\u653F\u516C\u7528\u5DE5\u7A0B\u4E09\u7EA7" }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "\u5EFA\u7B51\u5DE5\u7A0B\u603B\u627F\u5305\u4E8C\u7EA7", children: "\u5EFA\u7B51\u5DE5\u7A0B\u603B\u627F\u5305\u4E8C\u7EA7" })
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u8D44\u8D28\u7B49\u7EA7" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u5EFA\u7B51\u88C5\u4FEE\u88C5\u9970\u4E8C\u7EA7", children: "\u5EFA\u7B51\u88C5\u4FEE\u88C5\u9970\u4E8C\u7EA7" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u5E02\u653F\u516C\u7528\u5DE5\u7A0B\u4E09\u7EA7", children: "\u5E02\u653F\u516C\u7528\u5DE5\u7A0B\u4E09\u7EA7" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "\u5EFA\u7B51\u5DE5\u7A0B\u603B\u627F\u5305\u4E8C\u7EA7", children: "\u5EFA\u7B51\u5DE5\u7A0B\u603B\u627F\u5305\u4E8C\u7EA7" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -21691,31 +21879,31 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               children: "\u67E5\u8BE2"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "button",
             {
               type: "button",
               onClick: handleReset,
               className: "inline-flex h-9 items-center gap-1 rounded border border-[#dcdfe6] bg-white px-3.5 text-sm text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
                 "\u91CD\u7F6E"
               ]
             }
           )
         ] })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u65BD\u5DE5\u5355\u4F4D\u6863\u6848\u5217\u8868" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "text-xs text-[#909399]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u65BD\u5DE5\u5355\u4F4D\u6863\u6848\u5217\u8868" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5171 ",
               visibleRows.length,
               " \u5BB6"
             ] })
           ] }),
-          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "button",
             {
               type: "button",
@@ -21724,97 +21912,97 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onClick: () => setToastMsg("\u6F14\u793A\u767B\u8BB0\u65B0\u65BD\u5DE5\u5355\u4F4D\u5EFA\u6863\u5F39\u7A97"),
               className: "inline-flex h-8 items-center gap-1 rounded bg-[#409EFF] px-3.5 text-xs font-medium text-white hover:bg-[#66b1ff]",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Plus, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Plus, { className: "h-3.5 w-3.5" }),
                 "\u767B\u8BB0\u65BD\u5DE5\u5355\u4F4D"
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "w-full text-left text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u7EDF\u4E00\u793E\u4F1A\u4FE1\u7528\u4EE3\u7801" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u65BD\u5DE5\u5355\u4F4D\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u8D44\u8D28\u7B49\u7EA7" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u8D44\u8D28\u6709\u6548\u671F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u8054\u7CFB\u4EBA / \u7535\u8BDD" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u5173\u8054\u5DE5\u7A0B\u6570" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3", children: "\u4FE1\u7528\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("table", { className: "w-full text-left text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u7EDF\u4E00\u793E\u4F1A\u4FE1\u7528\u4EE3\u7801" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u65BD\u5DE5\u5355\u4F4D\u540D\u79F0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u8D44\u8D28\u7B49\u7EA7" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u8D44\u8D28\u6709\u6548\u671F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u8054\u7CFB\u4EBA / \u7535\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u5173\u8054\u5DE5\u7A0B\u6570" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3", children: "\u4FE1\u7528\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            visibleRows.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.creditCode }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 font-medium text-[#303133]", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Building2, { className: "h-3.5 w-3.5 text-[#909399]" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
+            visibleRows.map((item) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.creditCode }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 font-medium text-[#303133]", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Building2, { className: "h-3.5 w-3.5 text-[#909399]" }),
                 item.name
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.qualLevel }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: item.certExpireAt }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.qualLevel }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: item.certExpireAt }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: [
                 item.contactName,
                 " \xB7 ",
                 item.contactPhone
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.activeProjects }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("td", { className: "px-4 py-3", children: [
-                item.creditStatus === "\u6B63\u5E38" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Badge, { variant: "success", children: "\u6B63\u5E38" }),
-                item.creditStatus === "\u9884\u8B66" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Badge, { variant: "warning", children: "\u9884\u8B66" }),
-                item.creditStatus === "\u9ED1\u540D\u5355" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Badge, { variant: "outline", className: "border-rose-200 bg-rose-50 text-rose-700", children: "\u9ED1\u540D\u5355" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.activeProjects }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("td", { className: "px-4 py-3", children: [
+                item.creditStatus === "\u6B63\u5E38" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Badge, { variant: "success", children: "\u6B63\u5E38" }),
+                item.creditStatus === "\u9884\u8B66" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Badge, { variant: "warning", children: "\u9884\u8B66" }),
+                item.creditStatus === "\u9ED1\u540D\u5355" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Badge, { variant: "outline", className: "border-rose-200 bg-rose-50 text-rose-700", children: "\u9ED1\u540D\u5355" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => ctx.openSurface("contractor-drawer", item.id),
                   className: "inline-flex items-center gap-1 text-xs text-[#409EFF] hover:underline",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FileText, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FileText, { className: "h-3.5 w-3.5" }),
                     "\u6863\u6848\u8BE6\u60C5"
                   ]
                 }
               ) })
             ] }, item.id)),
-            visibleRows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u65BD\u5DE5\u5355\u4F4D\u6863\u6848" }) })
+            visibleRows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u65BD\u5DE5\u5355\u4F4D\u6863\u6848" }) })
           ] })
         ] }) })
       ] }),
-      ctx.activeSurface === "contractor-drawer" && drawerItem && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { "data-surface": "contractor-drawer", className: "flex h-full w-full max-w-md flex-col bg-white shadow-2xl", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: drawerItem.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "font-mono text-xs text-[#909399]", children: drawerItem.creditCode })
+      ctx.activeSurface === "contractor-drawer" && drawerItem && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { "data-surface": "contractor-drawer", className: "flex h-full w-full max-w-md flex-col bg-white shadow-2xl", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: drawerItem.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "font-mono text-xs text-[#909399]", children: drawerItem.creditCode })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
               onClick: ctx.closeSurface,
               className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa] hover:text-[#303133]",
-              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(X, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(X, { className: "h-4 w-4" })
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-[#909399]", children: "\u4FE1\u7528\u72B6\u6001" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mt-1 font-semibold text-[#303133]", children: drawerItem.creditStatus })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-[#909399]", children: "\u4FE1\u7528\u72B6\u6001" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mt-1 font-semibold text-[#303133]", children: drawerItem.creditStatus })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-[#909399]", children: "\u8D44\u8D28\u8BC1\u4E66\u53F7" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mt-1 font-mono font-medium text-[#303133]", children: drawerItem.certNo })
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-[#909399]", children: "\u8D44\u8D28\u8BC1\u4E66\u53F7" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mt-1 font-mono font-medium text-[#303133]", children: drawerItem.certNo })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-[#909399]", children: "\u8D44\u8D28\u7B49\u7EA7" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.qualLevel })
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-[#909399]", children: "\u8D44\u8D28\u7B49\u7EA7" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.qualLevel })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-[#909399]", children: "\u6709\u6548\u671F\u81F3" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.certExpireAt })
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-[#909399]", children: "\u6709\u6548\u671F\u81F3" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.certExpireAt })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "text-[#909399]", children: "\u4F01\u4E1A\u8054\u7CFB\u4EBA" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "mt-1 font-medium text-[#303133]", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "text-[#909399]", children: "\u4F01\u4E1A\u8054\u7CFB\u4EBA" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mt-1 font-medium text-[#303133]", children: [
                 drawerItem.contactName,
                 "\uFF08",
                 drawerItem.contactPhone,
@@ -21822,14 +22010,14 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               ] })
             ] })
           ] }),
-          drawerItem.blacklistReason && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "font-semibold", children: "\u98CE\u9669 / \u7BA1\u63A7\u8BF4\u660E" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "mt-1", children: drawerItem.blacklistReason })
+          drawerItem.blacklistReason && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "font-semibold", children: "\u98CE\u9669 / \u7BA1\u63A7\u8BF4\u660E" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "mt-1", children: drawerItem.blacklistReason })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
-          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
+          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -21837,11 +22025,11 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               "data-comment-anchor": "btn-toggle-blacklist",
               onClick: () => handleToggleBlacklist(drawerItem),
               className: `inline-flex h-8 items-center gap-1 rounded px-3.5 text-xs font-medium text-white ${drawerItem.creditStatus === "\u9ED1\u540D\u5355" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}`,
-              children: drawerItem.creditStatus === "\u9ED1\u540D\u5355" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ShieldCheck, { className: "h-3.5 w-3.5" }),
+              children: drawerItem.creditStatus === "\u9ED1\u540D\u5355" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShieldCheck, { className: "h-3.5 w-3.5" }),
                 "\u89E3\u9664\u9ED1\u540D\u5355"
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ShieldAlert, { className: "h-3.5 w-3.5" }),
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShieldAlert, { className: "h-3.5 w-3.5" }),
                 "\u5217\u5165\u9ED1\u540D\u5355"
               ] })
             }
@@ -21852,8 +22040,8 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/pages/rectify.tsx
-  var import_react8 = __toESM(require_react());
-  var import_jsx_runtime8 = __toESM(require_jsx_runtime());
+  var import_react11 = __toESM(require_react());
+  var import_jsx_runtime12 = __toESM(require_jsx_runtime());
   var MOCK_RECTIFY = [
     {
       id: "rtf-1",
@@ -21897,13 +22085,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
     }
   ];
   function RectifyPage({ ctx }) {
-    const [records, setRecords] = (0, import_react8.useState)(MOCK_RECTIFY);
-    const [keyword, setKeyword] = (0, import_react8.useState)("");
-    const [statusFilter, setStatusFilter] = (0, import_react8.useState)("\u5168\u90E8");
-    const [streetFilter, setStreetFilter] = (0, import_react8.useState)("\u5168\u90E8\u8857\u9547");
-    const [toastMsg, setToastMsg] = (0, import_react8.useState)("");
+    const [records, setRecords] = (0, import_react11.useState)(MOCK_RECTIFY);
+    const [keyword, setKeyword] = (0, import_react11.useState)("");
+    const [statusFilter, setStatusFilter] = (0, import_react11.useState)("\u5168\u90E8");
+    const [streetFilter, setStreetFilter] = (0, import_react11.useState)("\u5168\u90E8\u8857\u9547");
+    const [toastMsg, setToastMsg] = (0, import_react11.useState)("");
     const isDistrictAuditor = ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458";
-    const visibleRows = (0, import_react8.useMemo)(() => {
+    const visibleRows = (0, import_react11.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       const kw = keyword.trim().toLowerCase();
       return records.filter((item) => {
@@ -21916,19 +22104,19 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         return true;
       });
     }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
-    const pendingCount = (0, import_react8.useMemo)(
+    const pendingCount = (0, import_react11.useMemo)(
       () => records.filter((r2) => r2.rectifyStatus === "\u5F85\u8865\u6B63").length,
       [records]
     );
-    const resubmitCount = (0, import_react8.useMemo)(
+    const resubmitCount = (0, import_react11.useMemo)(
       () => records.filter((r2) => r2.rectifyStatus === "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838").length,
       [records]
     );
-    const overdueCount = (0, import_react8.useMemo)(
+    const overdueCount = (0, import_react11.useMemo)(
       () => records.filter((r2) => r2.rectifyStatus === "\u5DF2\u903E\u671F").length,
       [records]
     );
-    const drawerItem = (0, import_react8.useMemo)(
+    const drawerItem = (0, import_react11.useMemo)(
       () => records.find((r2) => r2.id === ctx.selectedRecordId) || records[0],
       [records, ctx.selectedRecordId]
     );
@@ -21942,67 +22130,67 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
       setStatusFilter("\u5168\u90E8");
       setStreetFilter("\u5168\u90E8\u8857\u9547");
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(AdminLayout, { ctx, pageTitle: "\u9000\u56DE\u8865\u6B63\u53F0\u8D26", children: [
-      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CircleCheck, { className: "h-4 w-4" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(AdminLayout, { ctx, pageTitle: "\u9000\u56DE\u8865\u6B63\u53F0\u8D26", children: [
+      toastMsg && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "inline-flex items-center gap-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(CircleCheck, { className: "h-4 w-4" }),
           toastMsg
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(X, { className: "h-4 w-4" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", onClick: () => setToastMsg(""), children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(X, { className: "h-4 w-4" }) })
       ] }),
-      ctx.pageState === "overdue-alert" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+      ctx.pageState === "overdue-alert" && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TriangleAlert, { className: "h-4 w-4 shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { children: [
           "\u903E\u671F\u9884\u8B66\uFF1A\u5F53\u524D\u6709 ",
           overdueCount,
           " \u6761\u9000\u56DE\u8865\u6B63\u5355\u5DF2\u8D85\u8FC7\u622A\u6B62\u671F\u9650\uFF0C\u8BF7\u53CA\u65F6\u6279\u91CF\u50AC\u529E\u6216\u6838\u67E5\u4F5C\u5E9F\u6761\u4EF6\u3002"
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "grid grid-cols-1 gap-4 sm:grid-cols-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
           "div",
           {
             "data-comment-anchor": "kpi-rectify-pending",
             "data-change-id": "0003-\u9000\u56DE\u8865\u6B63\u53F0\u8D26",
             className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5F53\u524D\u5F85\u8865\u6B63" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: pendingCount }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5F85\u4F01\u4E1A\u91CD\u65B0\u63D0\u4EA4" })
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5F53\u524D\u5F85\u8865\u6B63" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: pendingCount }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5F85\u4F01\u4E1A\u91CD\u65B0\u63D0\u4EA4" })
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-2xl font-semibold text-[#409EFF]", children: resubmitCount }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5F85\u533A\u53BF\u4E8C\u6B21\u5BA1\u6838" })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-2xl font-semibold text-[#409EFF]", children: resubmitCount }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-xs text-[#909399]", children: "\u5F85\u533A\u53BF\u4E8C\u6B21\u5BA1\u6838" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
           "div",
           {
             "data-comment-anchor": "kpi-rectify-overdue",
             "data-change-id": "0003-\u9000\u56DE\u8865\u6B63\u53F0\u8D26",
             className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-xs text-[#909399]", children: "\u8D85\u671F\u672A\u8865\u6B63" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-2xl font-semibold text-rose-600", children: overdueCount }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-xs text-[#909399]", children: "\u89E6\u53D1\u5BBD\u9650\u671F\u8DDF\u8E2A" })
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-xs text-[#909399]", children: "\u8D85\u671F\u672A\u8865\u6B63" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-2xl font-semibold text-rose-600", children: overdueCount }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-xs text-[#909399]", children: "\u89E6\u53D1\u5BBD\u9650\u671F\u8DDF\u8E2A" })
               ] })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0 / \u65BD\u5DE5\u5355\u4F4D" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "relative", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0 / \u65BD\u5DE5\u5355\u4F4D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "relative", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "input",
               {
                 type: "text",
@@ -22014,9 +22202,9 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             )
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u8865\u6B63\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u8865\u6B63\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "select",
             {
               "aria-label": "\u8865\u6B63\u72B6\u6001\u7B5B\u9009",
@@ -22024,17 +22212,17 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setStatusFilter(e.target.value),
               className: "h-9 w-40 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u5F85\u8865\u6B63", children: "\u5F85\u8865\u6B63" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u5DF2\u903E\u671F", children: "\u5DF2\u903E\u671F" })
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u5168\u90E8", children: "\u5168\u90E8\u72B6\u6001" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u5F85\u8865\u6B63", children: "\u5F85\u8865\u6B63" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u5DF2\u903E\u671F", children: "\u5DF2\u903E\u671F" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "select",
             {
               "aria-label": "\u9002\u7528\u8857\u9547\u7B5B\u9009",
@@ -22042,17 +22230,17 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onChange: (e) => setStreetFilter(e.target.value),
               className: "h-9 w-40 rounded border border-[#dcdfe6] bg-white px-2.5 text-sm focus:border-[#409EFF] focus:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u5168\u90E8\u8857\u9547", children: "\u5168\u90E8\u8857\u9547" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u590F\u9633\u8857\u9053", children: "\u590F\u9633\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u76C8\u6D66\u8857\u9053", children: "\u76C8\u6D66\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u9999\u82B1\u6865\u8857\u9053", children: "\u9999\u82B1\u6865\u8857\u9053" }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "\u6731\u5BB6\u89D2\u9547", children: "\u6731\u5BB6\u89D2\u9547" })
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u5168\u90E8\u8857\u9547", children: "\u5168\u90E8\u8857\u9547" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u590F\u9633\u8857\u9053", children: "\u590F\u9633\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u76C8\u6D66\u8857\u9053", children: "\u76C8\u6D66\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u9999\u82B1\u6865\u8857\u9053", children: "\u9999\u82B1\u6865\u8857\u9053" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: "\u6731\u5BB6\u89D2\u9547", children: "\u6731\u5BB6\u89D2\u9547" })
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             "button",
             {
               type: "button",
@@ -22061,31 +22249,31 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               children: "\u67E5\u8BE2"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
               onClick: handleReset,
               className: "inline-flex h-9 items-center gap-1 rounded border border-[#dcdfe6] bg-white px-3.5 text-sm text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }),
                 "\u91CD\u7F6E"
               ]
             }
           )
         ] })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u9000\u56DE\u8865\u6B63\u8DDF\u8E2A\u5217\u8868" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "text-xs text-[#909399]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u9000\u56DE\u8865\u6B63\u8DDF\u8E2A\u5217\u8868" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5171 ",
               visibleRows.length,
               " \u6761"
             ] })
           ] }),
-          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
@@ -22094,100 +22282,100 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
               onClick: () => setToastMsg(`\u5DF2\u5411 ${overdueCount} \u6761\u903E\u671F\u8865\u6B63\u5355\u5BF9\u5E94\u65BD\u5DE5\u8054\u7CFB\u4EBA\u53D1\u9001\u7AD9\u5185\u4E0E\u77ED\u4FE1\u50AC\u529E`),
               className: "inline-flex h-8 items-center gap-1.5 rounded bg-[#409EFF] px-3.5 text-xs font-medium text-white hover:bg-[#66b1ff]",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(BellRing, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(BellRing, { className: "h-3.5 w-3.5" }),
                 "\u6279\u91CF\u50AC\u529E\u903E\u671F"
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("table", { className: "w-full text-left text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u65BD\u5DE5\u5355\u4F4D" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u9000\u56DE\u8865\u6B63\u539F\u56E0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u8865\u6B63\u622A\u6B62\u65E5\u671F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3", children: "\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "w-full text-left text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u65BD\u5DE5\u5355\u4F4D" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u9000\u56DE\u8865\u6B63\u539F\u56E0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u8865\u6B63\u622A\u6B62\u65E5\u671F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3", children: "\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            visibleRows.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 font-medium text-[#303133]", children: item.projectName }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.contractor }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "max-w-xs truncate px-4 py-3 text-xs text-[#606266]", title: item.rejectReason, children: item.rejectReason }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "inline-flex items-center gap-1", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Clock, { className: "h-3.5 w-3.5 text-[#909399]" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
+            visibleRows.map((item) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 font-medium text-[#303133]", children: item.projectName }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.contractor }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "max-w-xs truncate px-4 py-3 text-xs text-[#606266]", title: item.rejectReason, children: item.rejectReason }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 text-xs text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "inline-flex items-center gap-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Clock, { className: "h-3.5 w-3.5 text-[#909399]" }),
                 item.deadlineAt
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("td", { className: "px-4 py-3", children: [
-                item.rectifyStatus === "\u5F85\u8865\u6B63" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Badge, { variant: "warning", children: "\u5F85\u8865\u6B63" }),
-                item.rectifyStatus === "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Badge, { variant: "outline", className: "border-blue-200 bg-blue-50 text-blue-700", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
-                item.rectifyStatus === "\u5DF2\u903E\u671F" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Badge, { variant: "outline", className: "border-rose-200 bg-rose-50 text-rose-700", children: "\u5DF2\u903E\u671F" })
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { className: "px-4 py-3", children: [
+                item.rectifyStatus === "\u5F85\u8865\u6B63" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Badge, { variant: "warning", children: "\u5F85\u8865\u6B63" }),
+                item.rectifyStatus === "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Badge, { variant: "outline", className: "border-blue-200 bg-blue-50 text-blue-700", children: "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838" }),
+                item.rectifyStatus === "\u5DF2\u903E\u671F" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Badge, { variant: "outline", className: "border-rose-200 bg-rose-50 text-rose-700", children: "\u5DF2\u903E\u671F" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
                 "button",
                 {
                   type: "button",
                   onClick: () => ctx.openSurface("rectify-drawer", item.id),
                   className: "inline-flex items-center gap-1 text-xs text-[#409EFF] hover:underline",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FileText, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FileText, { className: "h-3.5 w-3.5" }),
                     "\u67E5\u770B\u8865\u6B63"
                   ]
                 }
               ) })
             ] }, item.id)),
-            visibleRows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u9000\u56DE\u8865\u6B63\u8BB0\u5F55" }) })
+            visibleRows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { colSpan: 8, className: "px-4 py-12 text-center text-sm text-[#909399]", children: "\u5F53\u524D\u7B5B\u9009\u6216\u72B6\u6001\u9884\u8BBE\u4E0B\u6682\u65E0\u9000\u56DE\u8865\u6B63\u8BB0\u5F55" }) })
           ] })
         ] }) })
       ] }),
-      ctx.activeSurface === "rectify-drawer" && drawerItem && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { "data-surface": "rectify-drawer", className: "flex h-full w-full max-w-md flex-col bg-white shadow-2xl", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: "\u9000\u56DE\u8865\u6B63\u8BE6\u60C5" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "font-mono text-xs text-[#909399]", children: drawerItem.code })
+      ctx.activeSurface === "rectify-drawer" && drawerItem && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "fixed inset-0 z-30 flex justify-end bg-slate-900/30", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { "data-surface": "rectify-drawer", className: "flex h-full w-full max-w-md flex-col bg-white shadow-2xl", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center justify-between border-b border-[#ebeef5] px-5 py-4", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-base font-semibold text-[#303133]", children: "\u9000\u56DE\u8865\u6B63\u8BE6\u60C5" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "font-mono text-xs text-[#909399]", children: drawerItem.code })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             "button",
             {
               type: "button",
               onClick: ctx.closeSurface,
               className: "rounded p-1 text-[#909399] hover:bg-[#f5f7fa] hover:text-[#303133]",
-              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(X, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(X, { className: "h-4 w-4" })
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "rounded bg-[#f5f7fa] p-3.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.projectName })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex-1 space-y-4 overflow-y-auto p-5 text-sm", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "rounded bg-[#f5f7fa] p-3.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-xs text-[#909399]", children: "\u5DE5\u7A0B\u540D\u79F0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.projectName })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-[#909399]", children: "\u5F53\u524D\u72B6\u6001" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mt-1 font-semibold text-[#303133]", children: drawerItem.rectifyStatus })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "grid grid-cols-2 gap-3 text-xs", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-[#909399]", children: "\u5F53\u524D\u72B6\u6001" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mt-1 font-semibold text-[#303133]", children: drawerItem.rectifyStatus })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-[#909399]", children: "\u8865\u6B63\u622A\u6B62\u65E5\u671F" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.deadlineAt })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-[#909399]", children: "\u8865\u6B63\u622A\u6B62\u65E5\u671F" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.deadlineAt })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "text-[#909399]", children: "\u65BD\u5DE5\u5355\u4F4D" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.contractor })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "col-span-2 rounded border border-[#ebeef5] p-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "text-[#909399]", children: "\u65BD\u5DE5\u5355\u4F4D" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mt-1 font-medium text-[#303133]", children: drawerItem.contractor })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "col-span-2 rounded border border-amber-200 bg-amber-50 p-3 text-amber-800", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "font-semibold", children: "\u5BA1\u6279\u9000\u56DE\u610F\u89C1" }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "mt-1", children: drawerItem.rejectReason })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "col-span-2 rounded border border-amber-200 bg-amber-50 p-3 text-amber-800", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "font-semibold", children: "\u5BA1\u6279\u9000\u56DE\u610F\u89C1" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "mt-1", children: drawerItem.rejectReason })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
-          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center justify-end gap-2 border-t border-[#ebeef5] px-5 py-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "outline", size: "sm", onClick: ctx.closeSurface, children: "\u5173\u95ED" }),
+          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               Button,
               {
                 variant: "outline",
@@ -22196,7 +22384,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 children: "\u53D1\u9001\u50AC\u529E\u77ED\u4FE1"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
               "button",
               {
                 type: "button",
@@ -22205,7 +22393,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 onClick: () => handleVoid(drawerItem),
                 className: "inline-flex h-8 items-center gap-1 rounded bg-rose-600 px-3.5 text-xs font-medium text-white hover:bg-rose-700",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Trash2, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Trash2, { className: "h-3.5 w-3.5" }),
                   "\u6807\u8BB0\u81EA\u52A8\u4F5C\u5E9F"
                 ]
               }
@@ -22217,25 +22405,25 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
   }
 
   // 示例系统/02_现行原型/管理后台/src/entry.tsx
-  var import_jsx_runtime9 = __toESM(require_jsx_runtime());
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime());
   var rootEl = document.getElementById("root");
   if (rootEl) {
     (0, import_client.createRoot)(rootEl).render(
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
         ReviewShell,
         {
           roles: ["\u533A\u53BF\u5BA1\u6838\u5458", "\u8857\u9547\u5DE1\u67E5\u5458"],
           renderPage: (ctx) => {
             if (ctx.activeRoute.route === "#/filing/receipts") {
-              return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FilingReceiptsPage, { ctx });
+              return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FilingReceiptsPage, { ctx });
             }
             if (ctx.activeRoute.route === "#/filing/contractors") {
-              return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ContractorsPage, { ctx });
+              return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ContractorsPage, { ctx });
             }
             if (ctx.activeRoute.route === "#/filing/rectify") {
-              return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(RectifyPage, { ctx });
+              return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RectifyPage, { ctx });
             }
-            return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FilingListPage, { ctx });
+            return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FilingListPage, { ctx });
           }
         }
       )
@@ -22306,6 +22494,7 @@ lucide-react/dist/esm/createLucideIcon.js:
 lucide-react/dist/esm/icons/bell-ring.js:
 lucide-react/dist/esm/icons/building-2.js:
 lucide-react/dist/esm/icons/chart-column.js:
+lucide-react/dist/esm/icons/check.js:
 lucide-react/dist/esm/icons/chevron-down.js:
 lucide-react/dist/esm/icons/chevron-left.js:
 lucide-react/dist/esm/icons/chevron-right.js:
@@ -22318,7 +22507,6 @@ lucide-react/dist/esm/icons/download.js:
 lucide-react/dist/esm/icons/eye-off.js:
 lucide-react/dist/esm/icons/eye.js:
 lucide-react/dist/esm/icons/file-check-2.js:
-lucide-react/dist/esm/icons/file-down.js:
 lucide-react/dist/esm/icons/file-text.js:
 lucide-react/dist/esm/icons/folder-kanban.js:
 lucide-react/dist/esm/icons/folder-open.js:
@@ -22328,6 +22516,7 @@ lucide-react/dist/esm/icons/list-checks.js:
 lucide-react/dist/esm/icons/menu.js:
 lucide-react/dist/esm/icons/message-square-plus.js:
 lucide-react/dist/esm/icons/pencil.js:
+lucide-react/dist/esm/icons/pin.js:
 lucide-react/dist/esm/icons/plus.js:
 lucide-react/dist/esm/icons/rotate-ccw.js:
 lucide-react/dist/esm/icons/search.js:

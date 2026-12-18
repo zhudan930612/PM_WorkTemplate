@@ -15,7 +15,7 @@
 
 ## 2. 纯数字圆圈气泡、唯一性挂载与多气泡避让
 
-- **数字圆圈样式**：页面气泡固定渲染为 `26×26px` 白边圆圈（`rounded-full border-2 border-white`），仅展示路由内阅读流顺序编号，圆圈背景色对应审阅状态（`pending` 金 / `confirmed` 绿 / `needs-review` 红 / `question` 紫）；非当前筛选但开启`对照显示已上线规则`时以半透明显示。
+- **数字圆圈样式**：页面气泡固定渲染为 `26×26px` 白边圆圈（`rounded-full border-2 border-white`），展示当前端和当前批次的稳定编号，圆圈背景色对应审阅状态（`pending` 金 / `confirmed` 绿 / `needs-review` 红 / `question` 紫）；非当前筛选但开启`对照显示已上线规则`时以半透明显示。
 - **实时唯一性校验**：页面渲染、滚动、窗口缩放或弹窗/页签/状态切换时重新定位；仅当 `route` 匹配 + `target.surface` 与 `activeSurface` 一致 + `target.when`（`state:<key>`）匹配 `pageState` + 页面恰好匹配唯一 `1` 个可见元素（`querySelectorAll(selector).filter(isElementVisible).length === 1`）时在右上角 `(rect.right - 4, rect.top - 4)` 渲染圆圈；匹配 `0` 个或多个可见元素时记为 `unmatched / ambiguous` 并隐藏圆圈（可在清单中点出提示重新关联），严禁错挂邻近控件。
 - **多气泡自动错位防重叠**：维护当前可见已放置坐标表 `placed`，若新建或已有气泡坐标与已放置气泡距离 `< 28px`，以 `28px` 步长向左水平平移（超左边界 `< 18px` 时回到基准右边距并向下换行 `28px`，最多尝试 12 次），保留各自独立气泡不合并隐藏。
 
@@ -40,16 +40,11 @@
 - 点击气泡清单内任意条目时：立即收起清单抽屉与浮栏菜单、退出打点态；若当前 Sprint/变更单筛选未命中该气泡，自动放宽至`全部批次 / 全部变更`；随后按需 `navigate(item.route)`、同步 `pageState` 与 `activeSurface`（并携带 `recordId`）；
 - 通过响应式状态 `locateReq` 等待目标路由与抽屉 DOM 渲染完毕后，执行 `scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })`，复用带 `28px` 避让偏移后的最新坐标同步更新圆圈与脉冲高亮框，并在旁弹出该气泡浮窗。
 
-## 5. 纯静态自动保存、并发合并与目录防呆
+## 5. 标注写入与冲突处理
 
-- **读取与临时草稿**：读取同目录 `offline-data.js` 的 `window.__PROTOTYPE_DATA__`；任何网页改动先同步写入 `commentsByModuleRef` 与按 `location.pathname` 隔离的 `localStorage` 草稿（`proto_draft_comments_v2::<pathname>`），并追踪每模块的脏气泡 `id` 集合；无 File System Access API 的浏览器自动降级为仅`导出`补丁包。
-- **目录持久化与防错校验**：
-  - 写入句柄按 `location.pathname` 存入 `IndexedDB`（`proto_governance_handles_v1`）；
-  - 页面恢复授权与手动选目录授权写盘前，必须校验所选目录中同时存在 `index.html` 与 `app.bundle.js`，且若存在 `offline-data.js` 则其 `systemName` 与 `endType` 必须匹配当前页面；不匹配时直接拦截报错并清除 IndexedDB 错绑句柄，严禁在 `03_需求变更/` 等错误目录新建 `comments/` 或 `offline-data.js`。
-- **单通道串行队列、防抖与按 `id` 增量合并**：
-  - 所有写盘任务经由 `writeQueueRef` 单通道严格串行排队，杜绝并发抢写；正文 `<textarea onChange>` 采用 `350ms` 防抖入队，点击类操作 `0ms` 即刻入队；恢复目录授权时若本地存在未落盘脏编辑，保留原比较基线以免跳过三方合并；
-  - 写盘时读取磁盘最新 `comments/{module}.json`（若磁盘 JSON 损坏则停写报错）：若 `updatedAt` 与本地基线不一致，先比对本地脏 `id` 集合，仅当**同一条气泡**在磁盘与本地均被不同改写时停写并提示先刷新；否则以磁盘最新列表为底按 `id` 增量合并（未脏项保留磁盘最新版，脏项保留本地最新版）后写回 JSON，并在保留磁盘最新 `offline-data.js` 元数据（排期/指纹）的前提下覆盖更新 `commentsByModule`。
-- **按钮四态反馈**：未关联目录显示`关联目录保存`；已记住目录但刷新后待授权显示`恢复保存`；写盘队列激活（含至少 `220ms` 最小可见过渡，且以最后入队序号收口）显示`保存中`；全部落盘完成后显示`已保存`。
+- 统一使用 `@review-save`。双击打开时由用户关联端目录，核对系统、端和页面。浏览器可恢复已授权目录。通过本机评审服务打开时自动保存，缺少授权的请求不能写入。
+- 临时草稿按系统、端和入口隔离。串行写入时逐条核对编辑前的内容。其他标注的修改要保留，同一条冲突时提示用户核对。禁止整份覆盖旧快照。
+- 保存时同步模块 JSON、编号记录和离线数据。保留人工正文、删除标志和复核提示。只有显示已保存才算落盘。支持目录授权的 Chromium 浏览器可写入，其他静态站点、只读包和 `?offline=1` 保持只读。
 
 ## 6. 业务页对接接口契约（`ShellPageContext`）
 
@@ -57,3 +52,7 @@
 
 - **只读状态**：`activeRoute`、`role`、`pageState`、`activeSurface`、`activeTab`、`selectedRecordId`、`pureMode`、`selectedSprint`、`selectedChangeId`、`changes`
 - **交互操作**：`navigate(route)`、`openSurface(surface, recordId?)`、`closeSurface()`、`setActiveTab(tab)`、`setPageState(state)`
+
+## 7. 开发任务与场景
+
+按需求先推导适用分支。清单按选中批次展示任务和全部标注，未配置任务时沿用标注清单。初始基线展示当前页通用状态。独立业务场景放对应任务下，同页能同时展示的内容直接定位标注。通过 `review-numbering.json` 按批次保留编号空位，历史引用使用气泡 ID。正文、角色、计数和失败处理以模块规格和本期差异为准。按[原型验收](../../prototype-verify/SKILL.md)实测。

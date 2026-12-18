@@ -211,6 +211,9 @@ function main() {
     );
     writeTextLF(overviewSpecPath, specContent);
     mustPass(runNode(BUILD_PATH, ['--system', 'DemoSys'], tmpRoot), 'build after 0002');
+    const reviewDir = path.join(tmpRoot, 'DemoSys', '02_现行原型', '管理后台');
+    assert.ok(readTextLF(path.join(reviewDir, 'app.bundle.js')).includes('list-heading-title'), '新系统缺少公共标注清单');
+    assert.ok(readTextLF(path.join(reviewDir, 'app.css')).includes('.review-drawer .list-filters'), '新系统缺少双行筛选样式');
     mustPass(runNode(CLI_PATH, ['stamp-sync', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'stamp 0002');
     mustPass(runNode(CLI_PATH, ['post-check', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'post-check 0002');
 
@@ -243,6 +246,25 @@ function main() {
     // S1 验证：对 0001 跑 sync-prep，必须判为 [CHANGED  ]
     const prep0001 = mustPass(runNode(CLI_PATH, ['sync-prep', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'S1 sync-prep 0001');
     assert.ok(prep0001.includes('[CHANGED  ]'), 'S1 失败：0001 未判为 CHANGED');
+
+    // 另一端的历史独立工程应出现在全仓体检，不应阻断单据的前后检查。
+    const unrelatedEnd = path.join(tmpRoot, 'DemoSys', '02_现行原型', '旧端');
+    writeTextLF(path.join(unrelatedEnd, 'package.json'), '{}\n');
+    // 变更摘要生成后，同名路由仍须按所属端区分。旧端未关联本单。
+    writeTextLF(path.join(unrelatedEnd, 'src', 'routes.ts'),
+      'export const ROUTES = [{"route":"#/overview","module":"核心概览","title":"旧概览","pageFile":"旧页面.html","changeId":"INIT"}];\n');
+    writeTextLF(path.join(unrelatedEnd, '旧页面.html'), '<p>历史原型</p>\n');
+    try {
+      mustPass(runNode(CLI_PATH, ['sync-prep', '--system', 'DemoSys', '--change', '0001'], tmpRoot), '异端目录与当前单无关');
+      mustPass(runNode(CLI_PATH, ['post-check', '--system', 'DemoSys', '--change', '0002'], tmpRoot), '异端派生产物与当前单无关');
+      mustFail(runNode(CLI_PATH, ['lint', '--system', 'DemoSys'], tmpRoot), '旧端/package.json', '全仓体检仍须报告异端问题');
+    } finally {
+      fs.unlinkSync(path.join(unrelatedEnd, 'package.json'));
+      fs.unlinkSync(path.join(unrelatedEnd, '旧页面.html'));
+      fs.unlinkSync(path.join(unrelatedEnd, 'src', 'routes.ts'));
+      fs.rmdirSync(path.join(unrelatedEnd, 'src'));
+      fs.rmdirSync(unrelatedEnd);
+    }
 
     // 再同步 0001 并验证同名术语更新
     const promo0001 = mustPass(runNode(CLI_PATH, ['promote-draft', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'promote 0001');
@@ -357,6 +379,11 @@ function main() {
       .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更'))
       .find((f) => f.includes('0001-导出优化') && f.endsWith('.md'));
     assert.ok(archived0001File, '未生成 0001 归档单文件');
+    const retained = path.join(tmpRoot, 'DemoSys', '05_历史归档', '01_版本归档', '变更原件', '已合并变更', path.basename(archived0001File, '.md'));
+    for (const name of ['需求草稿.md','变更摘要.md','待沟通.md','术语与决策.md']) {
+      assert.ok(fs.existsSync(path.join(retained,name)), '未保留原始文件 '+name);
+    }
+    assert.ok(!fs.existsSync(path.join(tmpRoot,'DemoSys','03_需求变更','0001-导出优化')), '已归档变更仍在在途目录');
     const archived0001Text = readTextLF(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更', archived0001File));
     assert.ok(
       archived0001Text.includes('变更状态: 已归档') &&
