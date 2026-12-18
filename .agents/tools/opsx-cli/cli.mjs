@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   REPO_ROOT,
   TOOLS_DIR,
+  buildDecisionIndexContent,
   collectModuleComments,
   collectRouteDependencyFiles,
   computeCommentFingerprint,
@@ -23,6 +24,7 @@ import {
   readTextLF,
   serializeFrontmatter,
   sha256Tag,
+  writeDecisionIndex,
   writeTextLF,
 } from '../lib/shared.mjs';
 import { buildOfflineDataContent, generateOfflineDataForEndDir } from '../prototype-compiler/generate-offline-data.mjs';
@@ -863,24 +865,69 @@ function runPreCheck(flags) {
     }
 
     // archive 模式下，检查目标变更包 待确认.md 是否仍有 待回复 项（扣除只读预演可自动销项的项）
+    // 以及 术语与决策.md 是否存在未同步至 04_决策术语/ 的术语或决策
     if (mode === 'archive' && targetChanges) {
       const autoResolvable = new Set(
         findAutoResolvableDeps(sysDir, targetChanges).map((m) => `${m.change.changeId}::${m.depId}`)
       );
+      const glossaryPath = path.join(sysDir, '04_决策术语', '术语与口径表.md');
+      const glossaryMap = parseGlossaryMap(glossaryPath);
+      const decDir = path.join(sysDir, '04_决策术语', '决策记录');
+      const decFilesList = fs.existsSync(decDir)
+        ? fs.readdirSync(decDir).filter((f) => f.endsWith('.md') && f !== '.gitkeep')
+        : [];
+
       for (const ch of targetChanges) {
         const chDeps = depsByChange.get(ch.changeId);
-        if (!chDeps) continue;
-        for (const dep of chDeps.values()) {
-          if (dep.status === '待回复' && !autoResolvable.has(`${ch.changeId}::${dep.depId}`)) {
-            if (!/^cmt-/.test(dep.bubbleId || '')) {
-              const briefQ = String(dep.question || '').replace(/\s+/g, ' ').slice(0, 40);
+        if (chDeps) {
+          for (const dep of chDeps.values()) {
+            if (dep.status === '待回复' && !autoResolvable.has(`${ch.changeId}::${dep.depId}`)) {
+              if (!/^cmt-/.test(dep.bubbleId || '')) {
+                const briefQ = String(dep.question || '').replace(/\s+/g, ' ').slice(0, 40);
+                errors.push(
+                  `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（无关联气泡全局项：${briefQ}）仍为 待回复，请补充结论销项后再归档`
+                );
+              } else {
+                errors.push(
+                  `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（关联气泡 ${dep.bubbleId} 尚未在原型确认）仍为 待回复，请确认销项后再归档`
+                );
+              }
+            }
+          }
+        }
+
+        if (fs.existsSync(path.join(ch.folderPath, '术语与决策.md'))) {
+          const { termRows, decisions } = parseTermAndDecisionSource(ch.folderPath);
+          for (const row of termRows) {
+            const cleanName = row.term.replace(/`/g, '').trim();
+            const entry = glossaryMap.get(cleanName);
+            if (
+              !entry ||
+              !entry.sources.includes(ch.changeId) ||
+              (entry.lastSource === ch.changeId && (entry.category !== row.category || entry.definition !== row.definition))
+            ) {
               errors.push(
-                `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（无关联气泡全局项：${briefQ}）仍为 待回复，请补充结论销项后再归档`
+                `[检查2-未同步术语] ${ch.changeId}/术语与决策.md 中术语「${cleanName}」尚未同步至 04_决策术语/术语与口径表.md，请先运行 /opsx-sync 再归档`
               );
-            } else {
+            }
+          }
+          for (const dec of decisions) {
+            const matchedFile = decFilesList.find((f) => f === `${dec.decId}.md` || f.startsWith(`${dec.decId}-`));
+            if (!matchedFile) {
               errors.push(
-                `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（关联气泡 ${dep.bubbleId} 尚未在原型确认）仍为 待回复，请确认销项后再归档`
+                `[检查2-未同步决策] ${ch.changeId}/术语与决策.md 中决策 ${dec.decId} 尚未同步至 04_决策术语/决策记录/，请先运行 /opsx-sync 再归档`
               );
+            }
+            for (const oldDecId of dec.supersedes) {
+              const oldFile = decFilesList.find((f) => f === `${oldDecId}.md` || f.startsWith(`${oldDecId}-`));
+              if (oldFile) {
+                const oldMeta = parseFrontmatter(readTextLF(path.join(decDir, oldFile))).data;
+                if (oldMeta['状态'] !== '已被替代') {
+                  errors.push(
+                    `[检查2-未同步决策] ${ch.changeId}/术语与决策.md 中 ${dec.decId} 声明替代 ${oldDecId}，但 ${oldDecId} 状态仍为 ${oldMeta['状态']}，请先运行 /opsx-sync 再归档`
+                  );
+                }
+              }
             }
           }
         }
@@ -933,6 +980,25 @@ function checkDerivedArtifacts(sysDir, sysName) {
     const actualOffline = readTextLF(offlinePath);
     if (expectedOffline !== actualOffline) {
       errors.push(`[检查4-数据包过期] ${sysName}/02_现行原型/${endName}/offline-data.js 与磁盘最新评论或变更单不一致，请刷新`);
+    }
+  }
+
+  // 校验 04_决策术语/决策索引.md 防缺失与防手改
+  const decDir = path.join(sysDir, '04_决策术语', '决策记录');
+  const decIndexPath = path.join(sysDir, '04_决策术语', '决策索引.md');
+  const hasDecFiles =
+    fs.existsSync(decDir) && fs.readdirSync(decDir).some((f) => f.endsWith('.md') && f !== '.gitkeep');
+  if (!fs.existsSync(decIndexPath)) {
+    if (hasDecFiles) {
+      errors.push(`[检查4-派生产物] ${sysName}/04_决策术语/决策索引.md 缺失（请运行 refresh-index 或 /opsx-sync 生成）`);
+    }
+  } else {
+    const expectedIndex = buildDecisionIndexContent(sysDir, sysName);
+    const actualIndex = readTextLF(decIndexPath);
+    if (expectedIndex !== actualIndex) {
+      errors.push(
+        `[检查4-派生产物] ${sysName}/04_决策术语/决策索引.md 疑似被手改或已过期（严禁手改，请通过 /opsx-sync、/opsx-unsync 或 refresh-index 刷新）`
+      );
     }
   }
   return errors;
@@ -1139,7 +1205,7 @@ function runLint(flags) {
           errors.push(`[检查5-历史冻结] 禁止直接修改或删除只读归档区 ${normPath}（如确需历史纠错请设 OPSX_ALLOW_ARCHIVE_EDIT=1）`);
         }
 
-        // 已有 变更摘要.md 的变更包禁止修改 需求草稿.md
+        // 已有 变更摘要.md 的变更包禁止修改 需求草稿.md（术语与决策.md 在归档前允许继续维护并通过 /opsx-sync 同步）
         const draftMatch = normPath.match(/^([^/]+\/03_需求变更\/[^/]+)\/需求草稿\.md$/);
         if (draftMatch && code === 'M') {
           const summaryPath = path.join(REPO_ROOT, draftMatch[1], '变更摘要.md');
@@ -1324,12 +1390,106 @@ function cmdSyncPrep(flags) {
   }
 }
 
-function upsertGlossaryTerms(glossaryPath, systemName, termRows, changeId) {
+function parseGlossaryMap(glossaryPath) {
+  const map = new Map();
+  if (!fs.existsSync(glossaryPath)) return map;
+  const text = readTextLF(glossaryPath);
+  for (const line of text.split('\n')) {
+    if (!line.trim().startsWith('|')) continue;
+    const cols = line
+      .split('|')
+      .map((c) => c.trim())
+      .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+    if (cols.length < 4) continue;
+    const cleanName = cols[0].replace(/`/g, '').trim();
+    if (!cleanName || cleanName === '术语/枚举' || /^-+$/.test(cleanName)) continue;
+    const sources = cols[3]
+      .split(/[,，、/]/)
+      .map((s) => s.replace(/`/g, '').trim())
+      .filter(Boolean);
+    map.set(cleanName, {
+      rawTerm: cols[0],
+      category: cols[1],
+      definition: cols[2],
+      sources,
+      lastSource: sources.length > 0 ? sources[sources.length - 1] : '',
+    });
+  }
+  return map;
+}
+
+function parseTermAndDecisionSource(folderPath) {
+  const termDecisionPath = path.join(folderPath, '术语与决策.md');
+  const draftPath = path.join(folderPath, '需求草稿.md');
+  const hasStandaloneFile = fs.existsSync(termDecisionPath);
+  let sourceBody = '';
+  if (hasStandaloneFile) {
+    sourceBody = parseFrontmatter(readTextLF(termDecisionPath)).body;
+  } else if (fs.existsSync(draftPath)) {
+    sourceBody = parseFrontmatter(readTextLF(draftPath)).body;
+  }
+
+  const termRows = [];
+  const termSectionMatch = sourceBody.match(/##+\s+(?:1\.|3\.1)\s+新增或调整术语([\s\S]*?)(?=##+\s+(?:2\.|3\.2)\s+关键决策|$)/);
+  if (termSectionMatch) {
+    for (const line of termSectionMatch[1].split('\n')) {
+      if (!line.trim().startsWith('|')) continue;
+      const cols = line
+        .split('|')
+        .map((c) => c.trim())
+        .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+      if (cols.length < 3) continue;
+      const term = cols[0];
+      if (!term || term === '术语/枚举' || /^-+$/.test(term) || term.includes('{示例术语}')) continue;
+      termRows.push({ term, category: cols[1], definition: cols[2] });
+    }
+  }
+
+  const decisions = [];
+  const decSectionMatch = sourceBody.match(/##+\s+(?:2\.|3\.2)\s+关键决策([\s\S]*)$/);
+  if (decSectionMatch) {
+    const decBlocks = decSectionMatch[1].split(/\n-\s+\*\*DEC-/).slice(1);
+    for (const rawBlock of decBlocks) {
+      const fullBlock = 'DEC-' + rawBlock;
+      const headMatch = fullBlock.match(/^(DEC-[^｜|\n]+)[｜|]([^\n*]+)\*\*/);
+      if (!headMatch) continue;
+      const decId = headMatch[1].trim();
+      const decTitle = headMatch[2].trim();
+      if (decTitle.includes('{决策主题}')) continue;
+      const pick = (label) => {
+        const m = fullBlock.match(new RegExp(`\\*\\*${label}\\*\\*[：:]\\s*([^\\n]+)`));
+        return m ? m[1].trim() : '';
+      };
+      const rawSupersedes = pick('替代旧决策') || pick('替代决策');
+      const supersedes = rawSupersedes
+        ? rawSupersedes
+            .split(/[,，、/\s]+/)
+            .map((s) => s.replace(/`/g, '').trim())
+            .filter((s) => /^DEC-/.test(s))
+        : [];
+      decisions.push({
+        decId,
+        decTitle,
+        decMaker: pick('决策人'),
+        decDate: pick('日期'),
+        decBasis: pick('依据'),
+        decScope: pick('影响范围'),
+        decConclusion: pick('结论与理由'),
+        supersedes,
+      });
+    }
+  }
+
+  return { hasStandaloneFile, termRows, decisions };
+}
+
+function upsertGlossaryTerms(glossaryPath, systemName, termRows, changeId, { isReSync = false } = {}) {
   const defaultHeader = `# ${systemName} - 术语与口径表\n\n| 术语/枚举 | 所属范畴 | 口径定义与计算规则 | 来源变更 |\n|---|---|---|---|\n`;
   const text = fs.existsSync(glossaryPath) ? readTextLF(glossaryPath) : defaultHeader;
   const lines = text.split('\n');
   let added = 0;
   let updated = 0;
+  const conflicts = [];
 
   for (const row of termRows) {
     const cleanName = row.term.replace(/`/g, '').trim();
@@ -1356,9 +1516,20 @@ function upsertGlossaryTerms(glossaryPath, systemName, termRows, changeId) {
         .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
       const oldCategory = cols[1];
       const oldDef = cols[2];
-      const oldSources = cols[3];
+      const oldSourcesList = cols[3]
+        .split(/[,，、/]/)
+        .map((s) => s.replace(/`/g, '').trim())
+        .filter(Boolean);
+      const lastSource = oldSourcesList.length > 0 ? oldSourcesList[oldSourcesList.length - 1] : '';
       if (oldCategory !== row.category || oldDef !== row.definition) {
-        const mergedSource = oldSources.includes(changeId) ? oldSources : `${oldSources}、\`${changeId}\``;
+        if (isReSync && lastSource && lastSource !== changeId) {
+          conflicts.push(
+            `[检查2-术语冲突] ${changeId}/术语与决策.md 中术语「${cleanName}」与 04_决策术语/术语与口径表.md 不一致，且最新已由 ${lastSource} 更新，请先核对口径后再 sync`
+          );
+          continue;
+        }
+        const reorderedSources = [...oldSourcesList.filter((s) => s !== changeId), changeId];
+        const mergedSource = reorderedSources.map((s) => `\`${s}\``).join('、');
         lines[matchedIdx] = `| ${cols[0]} | ${row.category} | ${row.definition} | ${mergedSource} |`;
         console.log(`更新已有术语口径 [${cleanName}]：${oldDef} -> ${row.definition}`);
         updated++;
@@ -1366,10 +1537,14 @@ function upsertGlossaryTerms(glossaryPath, systemName, termRows, changeId) {
     }
   }
 
+  if (conflicts.length > 0) {
+    return { added: 0, updated: 0, conflicts };
+  }
+
   if (added > 0 || updated > 0) {
     writeTextLF(glossaryPath, lines.join('\n').trimEnd() + '\n');
   }
-  return { added, updated };
+  return { added, updated, conflicts: [] };
 }
 
 function cmdPromoteDraft(flags) {
@@ -1404,9 +1579,13 @@ function cmdPromoteDraft(flags) {
 
     const draftPath = path.join(target.folderPath, '需求草稿.md');
     const summaryPath = path.join(target.folderPath, '变更摘要.md');
+    const isReSync = fs.existsSync(summaryPath);
     let existingSummaryMeta = {};
-    if (fs.existsSync(summaryPath)) {
-      existingSummaryMeta = parseFrontmatter(readTextLF(summaryPath)).data;
+    let existingSummaryBody = '';
+    if (isReSync) {
+      const parsedSummary = parseFrontmatter(readTextLF(summaryPath));
+      existingSummaryMeta = parsedSummary.data;
+      existingSummaryBody = parsedSummary.body || '';
     }
 
     let sprint = existingSummaryMeta['目标Sprint'] || target.sprint || '待排期';
@@ -1419,64 +1598,71 @@ function cmdPromoteDraft(flags) {
       }
     }
 
-    // 1. 提取 ### 3.1 新增或调整术语 写入或更新 04_决策术语/术语与口径表.md
-    const termSectionMatch = draftBody.match(/###\s+3\.1\s+新增或调整术语([\s\S]*?)(?=###\s+3\.2|$)/);
-    const glossaryPath = path.join(sysDir, '04_决策术语', '术语与口径表.md');
-    const termRows = [];
-    if (termSectionMatch) {
-      for (const line of termSectionMatch[1].split('\n')) {
-        if (!line.trim().startsWith('|')) continue;
-        const cols = line
-          .split('|')
-          .map((c) => c.trim())
-          .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
-        if (cols.length < 3) continue;
-        const term = cols[0];
-        if (!term || term === '术语/枚举' || /^-+$/.test(term) || term.includes('{示例术语}')) continue;
-        termRows.push({ term, category: cols[1], definition: cols[2] });
-      }
-    }
-    const termResult = upsertGlossaryTerms(glossaryPath, flags.system, termRows, target.changeId);
-
-    // 2. 提取 ### 3.2 关键决策 生成 DEC-*.md
-    const decSectionMatch = draftBody.match(/###\s+3\.2\s+关键决策([\s\S]*)$/);
     const existingDecIds = Array.isArray(existingSummaryMeta['关联决策']) ? existingSummaryMeta['关联决策'] : [];
     const decIdSet = new Set(existingDecIds);
-    const today = formatLocalDate();
-    if (decSectionMatch) {
-      const decBlocks = decSectionMatch[1].split(/\n-\s+\*\*DEC-/).slice(1);
-      for (const rawBlock of decBlocks) {
-        const fullBlock = 'DEC-' + rawBlock;
-        const headMatch = fullBlock.match(/^(DEC-[^｜|\n]+)[｜|]([^\n*]+)\*\*/);
-        if (!headMatch) continue;
-        const decId = headMatch[1].trim();
-        const decTitle = headMatch[2].trim();
-        if (decTitle.includes('{决策主题}')) continue;
-        const pick = (label) => {
-          const m = fullBlock.match(new RegExp(`\\*\\*${label}\\*\\*[：:]\\s*([^\\n]+)`));
-          return m ? m[1].trim() : '';
-        };
-        const safeTitle = decTitle.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 28);
-        const decFile = path.join(sysDir, '04_决策术语', '决策记录', `${decId}-${safeTitle}.md`);
-        if (!fs.existsSync(decFile)) {
+    let termResult = { added: 0, updated: 0, conflicts: [] };
+    const parsedSource = parseTermAndDecisionSource(target.folderPath);
+
+    if (!isReSync || parsedSource.hasStandaloneFile) {
+      const glossaryPath = path.join(sysDir, '04_决策术语', '术语与口径表.md');
+      termResult = upsertGlossaryTerms(glossaryPath, flags.system, parsedSource.termRows, target.changeId, { isReSync });
+      if (termResult.conflicts.length > 0) {
+        termResult.conflicts.forEach((c) => console.error(`  x ${c}`));
+        process.exit(1);
+      }
+
+      const today = formatLocalDate();
+      const decDir = path.join(sysDir, '04_决策术语', '决策记录');
+      for (const dec of parsedSource.decisions) {
+        const safeTitle = dec.decTitle.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 28);
+        const existingDecFiles = fs.existsSync(decDir)
+          ? fs.readdirSync(decDir).filter((f) => (f === `${dec.decId}.md` || f.startsWith(`${dec.decId}-`)) && f.endsWith('.md'))
+          : [];
+        if (existingDecFiles.length === 0) {
+          const decFile = path.join(decDir, `${dec.decId}-${safeTitle}.md`);
           const content =
             serializeFrontmatter(
               {
                 状态: '有效',
                 关联变更: target.changeId,
-                决策人: pick('决策人') || '产品经理',
-                日期: pick('日期') || today,
-                依据: pick('依据') || target.changeId,
-                影响范围: pick('影响范围') ? `[${pick('影响范围')}]` : '[]',
+                决策人: dec.decMaker || '产品经理',
+                日期: dec.decDate || today,
+                依据: dec.decBasis || target.changeId,
+                影响范围: dec.decScope ? `[${dec.decScope}]` : '[]',
                 替代决策: '',
               },
               ['状态', '关联变更', '决策人', '日期', '依据', '影响范围', '替代决策']
             ) +
-            `# ${decId}：${decTitle}\n\n## 1. 背景与分歧\n- 来自变更单 \`${target.changeId}\` 澄清沉淀。\n\n## 2. 拍板结论\n${pick('结论与理由') || '详见依据。'}\n`;
+            `# ${dec.decId}：${dec.decTitle}\n\n## 1. 背景与分歧\n- 来自变更单 \`${target.changeId}\` 澄清沉淀。\n\n## 2. 拍板结论\n${dec.decConclusion || '详见依据。'}\n`;
           writeTextLF(decFile, content);
         }
-        decIdSet.add(decId);
+
+        if (dec.supersedes.length > 0 && fs.existsSync(decDir)) {
+          for (const oldDecId of dec.supersedes) {
+            if (oldDecId === dec.decId) continue;
+            const oldFiles = fs
+              .readdirSync(decDir)
+              .filter((f) => (f === `${oldDecId}.md` || f.startsWith(`${oldDecId}-`)) && f.endsWith('.md'));
+            for (const f of oldFiles) {
+              const p = path.join(decDir, f);
+              const parsedOld = parseFrontmatter(readTextLF(p));
+              if (parsedOld.data['状态'] !== '已被替代' || parsedOld.data['替代决策'] !== dec.decId) {
+                parsedOld.data['状态'] = '已被替代';
+                parsedOld.data['替代决策'] = dec.decId;
+                writeTextLF(
+                  p,
+                  serializeFrontmatter(parsedOld.data, ['状态', '关联变更', '决策人', '日期', '依据', '影响范围', '替代决策']) +
+                    parsedOld.body
+                );
+                console.log(`已将旧决策 ${oldDecId} 标记为 已被替代（替代决策=${dec.decId}）`);
+              }
+            }
+          }
+        }
+        decIdSet.add(dec.decId);
       }
+    } else {
+      console.log(`${target.changeId} 无独立 术语与决策.md，跳过重读已冻结的旧草稿。`);
     }
     const decIds = [...decIdSet];
 
@@ -1515,6 +1701,9 @@ function cmdPromoteDraft(flags) {
     const reasonLine = reasonMatch
       ? reasonMatch[1].replace(/\n+/g, ' ').replace(/^-\s*/, '').trim().slice(0, 120)
       : `同步 ${target.changeId} 变更进设计主干。`;
+    const summaryBody = existingSummaryBody.trim()
+      ? existingSummaryBody.trimEnd() + '\n'
+      : `- **变更原因**：${reasonLine}\n`;
 
     const summaryContent =
       serializeFrontmatter(
@@ -1527,8 +1716,7 @@ function cmdPromoteDraft(flags) {
           关联决策: decIds,
         },
         ['changeId', '变更状态', '目标Sprint', '影响模块', '影响路由', '关联决策']
-      ) +
-      `- **变更原因**：${reasonLine}\n`;
+      ) + summaryBody;
 
     writeTextLF(summaryPath, summaryContent);
     console.log(
@@ -1539,6 +1727,8 @@ function cmdPromoteDraft(flags) {
     generateOfflineDataForEndDir(endDir);
   }
   console.log('已刷新 offline-data.js。');
+  writeDecisionIndex(sysDir, flags.system);
+  console.log('已刷新 04_决策术语/决策索引.md。');
 }
 
 function cmdStampSync(flags) {
@@ -1669,7 +1859,6 @@ function cmdArchive(flags) {
 
   for (const ch of preTargets) {
     const summaryPath = path.join(ch.folderPath, '变更摘要.md');
-    const draftPath = path.join(ch.folderPath, '需求草稿.md');
     const summaryParsed = parseFrontmatter(readTextLF(summaryPath));
     const sprint = summaryParsed.data['目标Sprint'] || 'unknown';
     sprintLabels.add(sprint);
@@ -1691,38 +1880,41 @@ function cmdArchive(flags) {
 
     const headRev = hasGitHead() ? runGit(['rev-parse', '--short', 'HEAD']).stdout.trim() : 'uncommitted';
     const tagName = `prod-${sprint}`;
-    const chDeps = [...parseChangeExternalDeps(ch.folderPath, ch.changeId).values()].map(
-      (d) => `${d.depId}(${d.status})`
-    );
-    const snapshotContent =
+    const summaryBody = summaryParsed.body.trim() || `- **变更原因**：${ch.title}`;
+    const depFilePath = path.join(ch.folderPath, '待确认.md');
+    let depSectionBody = '- 无外部待确认项。';
+    if (fs.existsSync(depFilePath)) {
+      const depBody = readTextLF(depFilePath).replace(/^#\s+[^\n]*\n+/, '').trim();
+      if (depBody) depSectionBody = depBody;
+    }
+
+    const archivedContent =
       serializeFrontmatter(
         {
           changeId: ch.changeId,
+          变更状态: '已归档',
           目标Sprint: sprint,
           生产基线标签: tagName,
           归档前基线提交: headRev,
+          影响模块: summaryParsed.data['影响模块'] || [],
+          影响路由: summaryParsed.data['影响路由'] || [],
+          关联决策: summaryParsed.data['关联决策'] || [],
         },
-        ['changeId', '目标Sprint', '生产基线标签', '归档前基线提交']
+        ['changeId', '变更状态', '目标Sprint', '生产基线标签', '归档前基线提交', '影响模块', '影响路由', '关联决策']
       ) +
-      `- **涉及页面与路由**：${(summaryParsed.data['影响路由'] || []).join('、') || '无'}\n` +
-      `- **最终确认气泡规则清单（归档时点快照）**：\n${confirmedList.length ? confirmedList.join('\n') : '  - 本次无独立确认气泡'}\n` +
-      `- **关联决策与外部确认销项**：决策 ${((summaryParsed.data['关联决策'] || []).join('、') || '无')}；外部确认 ${chDeps.length ? chDeps.join('、') : '无'}\n`;
+      `# ${ch.changeId}（已归档）\n\n` +
+      `## 1. 变更摘要\n\n` +
+      `${summaryBody}\n\n` +
+      `## 2. 最终确认气泡规则快照\n\n` +
+      `${confirmedList.length ? confirmedList.join('\n') : '- 本次无独立确认气泡'}\n\n` +
+      `## 3. 外部确认销项记录\n\n` +
+      `${depSectionBody}\n`;
 
-    writeTextLF(path.join(ch.folderPath, '变更归档快照.md'), snapshotContent);
-
-    summaryParsed.data['变更状态'] = '已归档';
-    writeTextLF(
-      summaryPath,
-      serializeFrontmatter(summaryParsed.data, ['changeId', '变更状态', '目标Sprint', '影响模块', '影响路由', '关联决策']) +
-        summaryParsed.body
-    );
-
-    if (fs.existsSync(draftPath)) fs.unlinkSync(draftPath);
-
-    const archiveDest = path.join(sysDir, '05_历史归档', '已合并变更', `${today}-${ch.folderName}`);
-    fs.mkdirSync(path.dirname(archiveDest), { recursive: true });
-    fs.renameSync(ch.folderPath, archiveDest);
-    console.log(`已归档: ${ch.folderName} -> ${path.relative(REPO_ROOT, archiveDest)}`);
+    const archiveDestFile = path.join(sysDir, '05_历史归档', '已合并变更', `${today}-${ch.folderName}.md`);
+    fs.mkdirSync(path.dirname(archiveDestFile), { recursive: true });
+    writeTextLF(archiveDestFile, archivedContent);
+    fs.rmSync(ch.folderPath, { recursive: true, force: true });
+    console.log(`已归档为单文件: ${ch.folderName} -> ${path.relative(REPO_ROOT, archiveDestFile)}`);
   }
 
   for (const endDir of listEndDirs(sysDir)) {
@@ -1859,21 +2051,44 @@ async function cmdUnsync(flags) {
     cmdStampSync({ system: flags.system, routes: affectedRoutes.join(',') });
   }
 
-  // 3. 标记变更摘要为 已取消 并移入 05_历史归档/已废弃变更/
-  summaryParsed.data['变更状态'] = '已取消';
-  writeTextLF(
-    summaryPath,
-    serializeFrontmatter(summaryParsed.data, ['changeId', '变更状态', '目标Sprint', '影响模块', '影响路由', '关联决策']) +
-      summaryParsed.body
-  );
-  const dest = path.join(sysDir, '05_历史归档', '已废弃变更', `${formatLocalDate()}-${target.folderName}`);
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.renameSync(target.folderPath, dest);
-  console.log(`已废弃归档: ${target.folderName} -> ${path.relative(REPO_ROOT, dest)}`);
+  // 3. 标记变更摘要为 已取消 并合并单文件移入 05_历史归档/已废弃变更/
+  const unsyncSummaryBody = summaryParsed.body.trim() || `- **废弃说明**：已通过 /opsx-unsync 彻底回退。`;
+  const unsyncDepPath = path.join(target.folderPath, '待确认.md');
+  let unsyncDepBody = '';
+  if (fs.existsSync(unsyncDepPath)) {
+    const body = readTextLF(unsyncDepPath).replace(/^#\s+[^\n]*\n+/, '').trim();
+    if (body) unsyncDepBody = `\n\n## 3. 原外部待确认记录\n\n${body}`;
+  }
+  const discardedContent =
+    serializeFrontmatter(
+      {
+        changeId: target.changeId,
+        变更状态: '已取消',
+        目标Sprint: summaryParsed.data['目标Sprint'] || '待排期',
+        影响模块: summaryParsed.data['影响模块'] || [],
+        影响路由: summaryParsed.data['影响路由'] || [],
+        关联决策: decIds,
+      },
+      ['changeId', '变更状态', '目标Sprint', '影响模块', '影响路由', '关联决策']
+    ) +
+    `# ${target.changeId}（已废弃）\n\n` +
+    `## 1. 原变更摘要\n\n` +
+    `${unsyncSummaryBody}\n\n` +
+    `## 2. 已废止决策\n\n` +
+    `${decIds.length ? decIds.map((d) => `- \`${d}\`（状态已置为 \`已废止\`）`).join('\n') : '- 无关联决策'}` +
+    `${unsyncDepBody}\n`;
+
+  const destFile = path.join(sysDir, '05_历史归档', '已废弃变更', `${formatLocalDate()}-${target.folderName}.md`);
+  fs.mkdirSync(path.dirname(destFile), { recursive: true });
+  writeTextLF(destFile, discardedContent);
+  fs.rmSync(target.folderPath, { recursive: true, force: true });
+  console.log(`已废弃归档为单文件: ${target.folderName} -> ${path.relative(REPO_ROOT, destFile)}`);
 
   for (const endDir of listEndDirs(sysDir)) {
     generateOfflineDataForEndDir(endDir);
   }
+  writeDecisionIndex(sysDir, flags.system);
+  console.log('已刷新 04_决策术语/决策索引.md。');
 
   const lintRes = runLint({ system: flags.system });
   if (lintRes.errors.length > 0) {
@@ -1959,9 +2174,19 @@ async function main() {
     case 'init-system':
       await cmdInitSystem(positional, flags);
       break;
+    case 'refresh-index': {
+      const systems = flags.system ? [flags.system] : listSystems(REPO_ROOT);
+      for (const sysName of systems) {
+        const sysDir = path.join(REPO_ROOT, sysName);
+        if (!fs.existsSync(sysDir)) throw new Error(`未找到系统目录: ${sysName}`);
+        writeDecisionIndex(sysDir, sysName);
+        console.log(`已刷新 ${sysName}/04_决策术语/决策索引.md`);
+      }
+      break;
+    }
     default:
       console.log(
-        `用法: node .agents/tools/opsx-cli/cli.mjs <status|lint|pre-check|post-check|sync-prep|promote-draft|stamp-sync|archive|tag-prod|unsync|init-system> [参数]`
+        `用法: node .agents/tools/opsx-cli/cli.mjs <status|lint|pre-check|post-check|sync-prep|promote-draft|stamp-sync|archive|tag-prod|unsync|refresh-index|init-system> [参数]`
       );
       process.exit(sub ? 1 : 0);
   }

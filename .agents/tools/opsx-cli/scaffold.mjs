@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { formatLocalDate, isPathInside, writeTextLF } from '../lib/shared.mjs';
+import { formatLocalDate, isPathInside, writeDecisionIndex, writeTextLF } from '../lib/shared.mjs';
 
 function assertSafeSegmentName(value, label) {
   const name = String(value || '').trim();
@@ -31,7 +31,7 @@ export function buildSystemAgentsMd(systemName, prefix = '0001', ends = ['管理
 - 模块字典与流转入口：[产品模块.md](./01_现行规格/产品模块.md)
 - 产品定位与战略边界：[产品定位.md](./产品定位.md)（仅大方向评估时读取，写对外操作手册禁读）
 - 在途变更区：查看 \`03_需求变更/\` 或执行根总览命令 \`status\`
-- 术语与有效决策：[术语与口径表.md](./04_决策术语/术语与口径表.md)、\`04_决策术语/决策记录/\`
+- 术语与有效决策：[术语与口径表.md](./04_决策术语/术语与口径表.md)、[决策索引.md](./04_决策术语/决策索引.md)（按需展开 \`04_决策术语/决策记录/\`）
 
 ## 本系统特有避坑
 
@@ -392,6 +392,7 @@ if (rootEl) {
 `
   );
   writeTextLF(path.join(sysDir, '04_决策术语', '决策记录', '.gitkeep'), '');
+  writeDecisionIndex(sysDir, systemName);
   writeTextLF(path.join(sysDir, '05_历史归档', '已合并变更', '.gitkeep'), '');
   writeTextLF(path.join(sysDir, '05_历史归档', '已废弃变更', '.gitkeep'), '');
   writeTextLF(path.join(sysDir, '06_日常事务', '.gitkeep'), '');

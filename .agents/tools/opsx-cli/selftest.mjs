@@ -78,6 +78,10 @@ function main() {
 
     // 3. init-system 创建测试系统并校验基线 lint/post-check
     mustPass(runNode(CLI_PATH, ['init-system', 'DemoSys'], tmpRoot), 'init-system DemoSys');
+    assert.ok(
+      fs.existsSync(path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策索引.md')),
+      'init-system 未自动生成 04_决策术语/决策索引.md'
+    );
     mustPass(runNode(CLI_PATH, ['lint', '--system', 'DemoSys'], tmpRoot), 'baseline lint');
     mustPass(runNode(CLI_PATH, ['post-check', '--system', 'DemoSys'], tmpRoot), 'baseline post-check');
 
@@ -145,11 +149,19 @@ function main() {
     // 5. S1：同页 0001(设计中,已确认) 与 0002(待同步,已确认)
     writeTextLF(
       path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化', '需求草稿.md'),
-      `---\nchangeId: 0001-导出优化\n变更状态: 设计中\n目标Sprint: 2026-S01\n---\n# 导出优化\n\n## 1. 背景与目标\n- 优化导出。\n\n## 待沉淀术语与决策\n### 3.1 新增或调整术语\n| 术语/枚举 | 所属范畴 | 口径定义与计算规则 |\n|---|---|---|\n| \`测试术语\` | 口径 | 新口径定义V2 |\n\n### 3.2 关键决策\n- **DEC-0001-01｜导出范围**\n  - **决策人**：产品经理\n  - **日期**：2026-12-07\n  - **依据**：调研\n  - **影响范围**：核心概览\n  - **结论与理由**：按条件导出。\n`
+      `---\nchangeId: 0001-导出优化\n变更状态: 设计中\n目标Sprint: 2026-S01\n---\n# 导出优化\n\n## 1. 背景与目标\n- 优化导出。\n`
+    );
+    writeTextLF(
+      path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化', '术语与决策.md'),
+      `# 0001-导出优化 待沉淀术语与决策\n\n## 1. 新增或调整术语\n| 术语/枚举 | 所属范畴 | 口径定义与计算规则 |\n|---|---|---|\n| \`测试术语\` | 口径 | 新口径定义V2 |\n\n## 2. 关键决策\n- **DEC-0001-01｜导出范围**\n  - **决策人**：产品经理\n  - **日期**：2026-12-07\n  - **依据**：调研\n  - **影响范围**：核心概览\n  - **结论与理由**：按条件导出。\n`
     );
     writeTextLF(
       path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强', '需求草稿.md'),
-      `---\nchangeId: 0002-概览增强\n变更状态: 设计中\n目标Sprint: 2026-S01\n---\n# 概览增强\n\n## 1. 背景与目标\n- 增强概览。\n\n## 待沉淀术语与决策\n### 3.1 新增或调整术语\n| 术语/枚举 | 所属范畴 | 口径定义与计算规则 |\n|---|---|---|\n| \`测试术语\` | 口径 | 初版定义V1 |\n\n### 3.2 关键决策\n- **DEC-0002-01｜概览决策**\n  - **决策人**：产品经理\n  - **日期**：2026-12-07\n  - **依据**：调研\n  - **影响范围**：核心概览\n  - **结论与理由**：保留卡片。\n`
+      `---\nchangeId: 0002-概览增强\n变更状态: 设计中\n目标Sprint: 2026-S01\n---\n# 概览增强\n\n## 1. 背景与目标\n- 增强概览。\n`
+    );
+    writeTextLF(
+      path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强', '术语与决策.md'),
+      `# 0002-概览增强 待沉淀术语与决策\n\n## 1. 新增或调整术语\n| 术语/枚举 | 所属范畴 | 口径定义与计算规则 |\n|---|---|---|\n| \`测试术语\` | 口径 | 初版定义V1 |\n\n## 2. 关键决策\n- **DEC-0002-01｜概览决策**\n  - **决策人**：产品经理\n  - **日期**：2026-12-07\n  - **依据**：调研\n  - **影响范围**：核心概览\n  - **结论与理由**：保留卡片。\n`
     );
 
     cmtJson.items = [
@@ -202,6 +214,32 @@ function main() {
     mustPass(runNode(CLI_PATH, ['stamp-sync', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'stamp 0002');
     mustPass(runNode(CLI_PATH, ['post-check', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'post-check 0002');
 
+    // 验证二次调整维护同包 术语与决策.md 后重跑 promote-draft：更新口径 + 自动替代旧决策
+    const termDec0002Path = path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强', '术语与决策.md');
+    writeTextLF(
+      termDec0002Path,
+      readTextLF(termDec0002Path).replace('初版定义V1', '二次修订口径V1.5') +
+        `\n- **DEC-0002-02｜概览替代决策**\n  - **决策人**：产品经理\n  - **日期**：2026-12-08\n  - **依据**：评审调整\n  - **影响范围**：核心概览\n  - **替代旧决策**：DEC-0002-01\n  - **结论与理由**：改用精简统计条。\n`
+    );
+    mustPass(runNode(CLI_PATH, ['promote-draft', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 're-promote 0002');
+    const glossaryPath = path.join(tmpRoot, 'DemoSys', '04_决策术语', '术语与口径表.md');
+    assert.ok(readTextLF(glossaryPath).includes('二次修订口径V1.5'), '二次 promote-draft 未更新术语口径');
+    const summary0002Path = path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强', '变更摘要.md');
+    const summary0002Text = readTextLF(summary0002Path);
+    assert.ok(summary0002Text.includes('DEC-0002-01') && summary0002Text.includes('DEC-0002-02'), '变更摘要.md 未合并新旧关联决策');
+    const decDir04 = path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策记录');
+    const dec201File = fs.readdirSync(decDir04).find((f) => f.startsWith('DEC-0002-01'));
+    const dec202File = fs.readdirSync(decDir04).find((f) => f.startsWith('DEC-0002-02'));
+    assert.ok(dec202File, '二次 promote-draft 未生成新决策 DEC-0002-02');
+    const dec201Text = readTextLF(path.join(decDir04, dec201File));
+    assert.ok(dec201Text.includes('状态: 已被替代') && dec201Text.includes('替代决策: DEC-0002-02'), '旧决策未自动标为已被替代');
+    assert.ok(dec201Text.includes('保留卡片。'), '旧决策正文被意外修改');
+    const decIndexPath = path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策索引.md');
+    const decIndexAfterRe = readTextLF(decIndexPath);
+    const [activeSection, historySection] = decIndexAfterRe.split('## 历史决策');
+    assert.ok(activeSection.includes('DEC-0002-02') && !activeSection.includes('DEC-0002-01'), '决策索引有效区未正确更新');
+    assert.ok(historySection && historySection.includes('DEC-0002-01') && historySection.includes('已被替代'), '决策索引历史区未收录旧决策');
+
     // S1 验证：对 0001 跑 sync-prep，必须判为 [CHANGED  ]
     const prep0001 = mustPass(runNode(CLI_PATH, ['sync-prep', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'S1 sync-prep 0001');
     assert.ok(prep0001.includes('[CHANGED  ]'), 'S1 失败：0001 未判为 CHANGED');
@@ -211,6 +249,14 @@ function main() {
     assert.ok(promo0001.includes('更新已有术语口径 [测试术语]'), '同名术语调整未触发更新');
     const glossaryText = readTextLF(path.join(tmpRoot, 'DemoSys', '04_决策术语', '术语与口径表.md'));
     assert.ok(glossaryText.includes('新口径定义V2'), '术语表未更新为新口径');
+
+    // 验证跨单术语冲突保护：0001 已更新 测试术语 为 V2，0002 持旧值 V1.5 重跑 promote-draft 必须阻断
+    mustFail(
+      runNode(CLI_PATH, ['promote-draft', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot),
+      '检查2-术语冲突',
+      '跨单术语冲突保护'
+    );
+    assert.ok(readTextLF(glossaryPath).includes('新口径定义V2'), '术语冲突后 04 被错误覆写');
 
     specContent = readTextLF(overviewSpecPath).replace('`cmt-0002-01`。', '`cmt-0002-01`、`cmt-0001-01`。');
     writeTextLF(overviewSpecPath, specContent);
@@ -262,13 +308,29 @@ function main() {
       runNode(CLI_PATH, ['unsync', '--system', 'DemoSys', '--change', '0002-概览增强', '--step', 'finish'], tmpRoot),
       'S7 unsync finish'
     );
+    const discardedFile = fs
+      .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已废弃变更'))
+      .find((f) => f.includes('0002-概览增强') && f.endsWith('.md'));
+    assert.ok(discardedFile, 'S7 未生成废弃归档单文件');
+    assert.ok(!fs.existsSync(path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强')), 'S7 未清理 03 原变更目录');
     const dec2File = fs
       .readdirSync(path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策记录'))
       .find((f) => f.startsWith('DEC-0002-01'));
+    const dec22File = fs
+      .readdirSync(path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策记录'))
+      .find((f) => f.startsWith('DEC-0002-02'));
     assert.ok(
       readTextLF(path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策记录', dec2File)).includes('状态: 已废止'),
-      'S7 DEC 未置为已废止'
+      'S7 DEC-0002-01 未置为已废止'
     );
+    assert.ok(
+      readTextLF(path.join(tmpRoot, 'DemoSys', '04_决策术语', '决策记录', dec22File)).includes('状态: 已废止'),
+      'S7 DEC-0002-02 未置为已废止'
+    );
+    const decIndexAfterUnsync = readTextLF(decIndexPath);
+    const [activeAfterUnsync, historyAfterUnsync] = decIndexAfterUnsync.split('## 历史决策');
+    assert.ok(!activeAfterUnsync.includes('DEC-0002-02'), 'unsync 后 DEC-0002-02 仍留在有效决策区');
+    assert.ok(historyAfterUnsync.includes('DEC-0002-02') && historyAfterUnsync.includes('已废止'), 'unsync 后决策索引未标已废止');
 
     // 9. S8：归档只读保护与 tag-prod 分离校验
     // 先清理测试用 0003 保持只有 0001，验证 archive 拒绝 待排期 & 脏工作区拒绝 tag-prod
@@ -276,7 +338,30 @@ function main() {
     writeTextLF(widgetPath, `export function DemoWidget() { return <span>v3</span>; }\n`);
     mustPass(runNode(BUILD_PATH, ['--system', 'DemoSys'], tmpRoot), 'rebuild before archive');
     mustPass(runNode(CLI_PATH, ['stamp-sync', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'stamp before archive');
+    // 验证归档前防漏同步校验：术语与决策.md 存在未 sync 项时拦截 archive
+    const termDec0001Path = path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化', '术语与决策.md');
+    const origTermDec0001 = readTextLF(termDec0001Path);
+    writeTextLF(termDec0001Path, origTermDec0001.replace('| `测试术语` | 口径 | 新口径定义V2 |', '| `测试术语` | 口径 | 新口径定义V2 |\n| `未同步术语` | 口径 | 漏跑sync |'));
+    mustFail(
+      runNode(CLI_PATH, ['archive', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot),
+      '检查2-未同步术语',
+      '归档前未同步术语拦截'
+    );
+    writeTextLF(termDec0001Path, origTermDec0001);
     mustPass(runNode(CLI_PATH, ['archive', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'archive 0001');
+    const archived0001File = fs
+      .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更'))
+      .find((f) => f.includes('0001-导出优化') && f.endsWith('.md'));
+    assert.ok(archived0001File, '未生成 0001 归档单文件');
+    const archived0001Text = readTextLF(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更', archived0001File));
+    assert.ok(
+      archived0001Text.includes('变更状态: 已归档') &&
+        archived0001Text.includes('## 1. 变更摘要') &&
+        archived0001Text.includes('## 2. 最终确认气泡规则快照') &&
+        archived0001Text.includes('## 3. 外部确认销项记录'),
+      '归档单文件缺少预期章节或状态'
+    );
+    assert.ok(!fs.existsSync(path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化')), '归档后未清理 03 原变更目录');
     // 工作区未提交时 tag-prod 必失败
     mustFail(runNode(CLI_PATH, ['tag-prod', '--sprint', '2026-S01'], tmpRoot), '工作区存在未提交改动', 'S8 脏工作区打标阻断');
     // 提交后干净 main 上 tag-prod 成功，再重复执行拒绝覆盖
@@ -297,6 +382,11 @@ function main() {
     writeTextLF(cssPath, origCss + '\n/* tampered */\n');
     mustFail(runNode(CLI_PATH, ['lint', '--system', 'DemoSys'], tmpRoot), 'app.css', 'S10 app.css 防手改');
     writeTextLF(cssPath, origCss);
+
+    const origDecIndex = readTextLF(decIndexPath);
+    writeTextLF(decIndexPath, origDecIndex + '\n<!-- tampered -->\n');
+    mustFail(runNode(CLI_PATH, ['lint', '--system', 'DemoSys'], tmpRoot), '决策索引.md', 'S10 决策索引防手改');
+    writeTextLF(decIndexPath, origDecIndex);
 
     // 跨系统前缀越界（DemoSys2）+ DEC 前缀碰撞（DEC-0001-1 vs DEC-0001-10）+ 散装 HTML + 外网 CDN
     writeTextLF(path.join(tmpRoot, 'DemoSys2', 'x.md'), '# DemoSys2\n');
@@ -343,10 +433,10 @@ function main() {
 
     // 测试 --staged 修改 05_历史归档 被拦截
     runGit(['reset', '--hard', 'HEAD'], tmpRoot);
-    const archivedSnap = fs
+    const archivedSnapFile = fs
       .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更'))
-      .find((d) => d.includes('0001-导出优化'));
-    const snapFile = path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更', archivedSnap, '变更归档快照.md');
+      .find((f) => f.includes('0001-导出优化') && f.endsWith('.md'));
+    const snapFile = path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更', archivedSnapFile);
     writeTextLF(snapFile, readTextLF(snapFile) + '\n- tamper\n');
     mustPass(runGit(['add', snapFile], tmpRoot), 'git add tampered archive');
     mustFail(

@@ -282,7 +282,7 @@
   /* Compact Cards (max 3 short items: badge + title + 1-line key point) */
   .node {
     position: relative;
-    width: 280px;
+    width: 292px;
     background: var(--bg-surface);
     border: 1.5px solid var(--border-strong);
     border-radius: 10px;
@@ -387,6 +387,51 @@
     font-size: 11.5px;
     color: var(--ink-secondary);
     line-height: 1.45;
+  }
+  .doc-ops {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .aux-card .doc-ops {
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+  .doc-op {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 1.38;
+    color: var(--ink-secondary);
+  }
+  .op-tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0.5px 4px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    line-height: 1.3;
+  }
+  .op-add { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  .op-mod { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+  .op-move { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+  .op-del { background: #FFF1F2; color: #BE123C; border: 1px solid #FECDD3; }
+  .op-ro { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
+  .doc-path {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .doc-note {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    color: var(--ink-muted);
   }
   .node-say {
     margin-top: 6px;
@@ -659,6 +704,7 @@
         <div class="legend-divider"></div>
         <div class="legend-grid">
           <div><strong>阶段流转：</strong>● 草稿中 → ● 已入规格 → ● 已上线</div>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><strong>文档标注：</strong><span class="op-tag op-add">+</span>新增 <span class="op-tag op-mod">~</span>更新 <span class="op-tag op-move">→</span>移入 <span class="op-tag op-del">−</span>删除 <span class="op-tag op-ro">读</span>只读</div>
         </div>
       </div>
     </div>
@@ -675,6 +721,9 @@
           <div class="aux-tag teal">/opsx-status · 随时只读</div>
           <div class="aux-title">查进度 / 气泡 / prod-*</div>
           <div class="aux-sub">随时摸底，绝不改文件</div>
+          <div class="doc-ops">
+            <div class="doc-op"><span class="op-tag op-ro">读</span><span class="doc-note">不改任何文件</span></div>
+          </div>
           <div class="node-say">说：“查下当前进度与卡点”</div>
         </div>
 
@@ -682,6 +731,10 @@
           <div class="aux-tag teal">/opsx-audit · 定期体检</div>
           <div class="aux-title">查单一真值与防漂移</div>
           <div class="aux-sub">机器校验 + 7 维软规则只读审计</div>
+          <div class="doc-ops">
+            <div class="doc-op"><span class="op-tag op-ro">读</span><span class="doc-note">全库默认只读</span></div>
+            <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">06/*治理体检报告.md <span class="doc-note">(按需导出)</span></span></div>
+          </div>
           <div class="node-say">说：“对仓库做一次治理体检”</div>
         </div>
 
@@ -689,18 +742,27 @@
           <div class="aux-tag">init-system · 新开系统</div>
           <div class="aux-title">一键生成 01～06 骨架</div>
           <div class="aux-sub">首次需先 npm install</div>
+          <div class="doc-ops">
+            <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">{系统}/01～06 <span class="doc-note">骨架与</span> AGENTS.md</span></div>
+          </div>
         </div>
 
         <div class="aux-card" id="n-special" data-flows="all">
           <div class="aux-tag">INIT / MINOR-YYYYMMDD</div>
           <div class="aux-title">老库还原 / 错字直改</div>
           <div class="aux-sub">不建 03，直进 ②③ 步</div>
+          <div class="doc-ops">
+            <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02_现行原型/ <span class="doc-note">(不建 03 目录)</span></span></div>
+          </div>
         </div>
 
         <div class="aux-card" id="n-worktree" data-flows="all">
           <div class="aux-tag">git worktree · 远期</div>
           <div class="aux-title">数月后大改分支隔离</div>
           <div class="aux-sub">拍板后再合回主干</div>
+          <div class="doc-ops">
+            <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-note">独立分支工作区 (不改主干)</span></div>
+          </div>
         </div>
       </section>
 
@@ -736,7 +798,12 @@
               <span class="state-chip state-draft"><span class="dot"></span>草稿中</span>
             </div>
             <div class="node-title">需求澄清与起草</div>
-            <div class="node-point">追问边界 → 写 03/需求草稿.md</div>
+            <div class="node-point">设计树逐轮追问拍板业务规则</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/需求草稿.md</span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/术语与决策.md <span class="doc-note">(按需)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(按需)</span></span></div>
+            </div>
             <div class="node-say">说：“我要做备案导出，帮我梳理需求”</div>
           </div>
         </div>
@@ -746,7 +813,11 @@
               <span class="badge">/product-positioning</span>
             </div>
             <div class="node-title">产品定位与战略取舍</div>
-            <div class="node-point">五步法精简画布 → 产品定位.md</div>
+            <div class="node-point">五步法精简作战画布与转向记录</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">产品定位.md</span></div>
+              <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">06/*定位深度推演.md <span class="doc-note">(按需)</span></span></div>
+            </div>
             <div class="node-say">说：“按五步法起草或体检产品定位”</div>
           </div>
         </div>
@@ -766,7 +837,12 @@
               <span class="badge">/to-questionnaire</span>
             </div>
             <div class="node-title">记卡点 · 导对外问卷</div>
-            <div class="node-point">起草口头记 / 原型标待确认 → 待确认.md</div>
+            <div class="node-point">登记外部卡点，跨包导出非技术问卷</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待确认.md</span></div>
+              <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">06/外部业务口径确认问卷.md</span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/*.json <span class="doc-note">(回填销项时)</span></span></div>
+            </div>
             <div class="node-say">说：“把待确认问题导出给客户的问卷”</div>
           </div>
         </div>
@@ -780,6 +856,11 @@
             </div>
             <div class="node-title">绘制静态可交互原型</div>
             <div class="node-point">生成可双击打开的 index.html</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">02/src/*.tsx、routes.ts</span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/app.bundle.js、app.css、offline-data.js</span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/术语与决策.md <span class="doc-note">(新口径/决策)</span></span></div>
+            </div>
             <div class="node-say">说：“按这份草稿帮我画初版原型”</div>
           </div>
         </div>
@@ -794,6 +875,9 @@
             </div>
             <div class="node-title">试用原型并点选确认气泡</div>
             <div class="node-point">打点/改字/标待确认 → 确认此条</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/{模块}.json <span class="doc-note">(网页自动写回)</span></span></div>
+            </div>
           </div>
         </div>
         <div class="cell">
@@ -802,7 +886,12 @@
               <span class="badge">/prototype-comments</span>
             </div>
             <div class="node-title">生成 / 补全 / 改期气泡</div>
-            <div class="node-point">更新 comments/*.json 与排期</div>
+            <div class="node-point">增量维护气泡规则与单源排期</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">02/comments/{模块}.json</span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/offline-data.js <span class="doc-note">(改期同步改 目标Sprint)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/术语与决策.md <span class="doc-note">(按需)</span></span></div>
+            </div>
             <div class="node-say">说：“生成刚才添加的气泡”</div>
           </div>
         </div>
@@ -826,11 +915,12 @@
               <span class="state-chip state-spec"><span class="dot"></span>已入规格</span>
             </div>
             <div class="node-title">定型同步入主干规格</div>
-            <div class="node-auto-list">
-              <div>· 停用草稿，生成单源 变更摘要.md</div>
-              <div>· 自动关闭 待确认.md 里已解决的卡点</div>
-              <div>· 新术语与决策转正入 04_决策术语/</div>
-              <div>· 增量重写变动页 模块规格.md 并刷新气泡态</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/变更摘要.md <span class="doc-note">(冻结 需求草稿.md)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(自动销项已确认 DEP)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">04/术语与口径表.md、DEC-*.md、决策索引.md</span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">01/{模块}/模块规格.md <span class="doc-note">(按需 产品模块.md)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/app.bundle.js、app.css、offline-data.js</span></div>
             </div>
             <div class="node-say">说：“把 0001 同步进现行规格”</div>
           </div>
@@ -855,6 +945,10 @@
               </div>
               <div class="node-title">网页原地改字并点确认</div>
               <div class="node-point">改字即回退草稿，须重同步</div>
+              <div class="doc-ops">
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/{模块}.json <span class="doc-note">(原地改字)</span></span></div>
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/术语与决策.md <span class="doc-note">(口径/决策变动时)</span></span></div>
+              </div>
             </div>
 
             <div class="node kind-danger" id="n4-unsync" data-flows="all change">
@@ -862,7 +956,13 @@
                 <span class="badge danger">分支 B · /opsx-unsync</span>
               </div>
               <div class="node-title">彻底砍单废弃（极慎用）</div>
-              <div class="node-point">回退主干 → 移入 已废弃变更/</div>
+              <div class="node-point">回退主干与原型改动并移出在途区</div>
+              <div class="doc-ops">
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-note">回退 <span class="doc-path">01/模块规格.md</span> 与 <span class="doc-path">02_现行原型/</span></span></div>
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">04/DEC-*.md <span class="doc-note">(置已废止)、刷新</span> 决策索引.md</span></div>
+                <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">05/已废弃变更/{日期}-{单号}.md</span></div>
+                <div class="doc-op"><span class="op-tag op-del">−</span><span class="doc-note">清理 <span class="doc-path">03/{单号}/</span> 原目录</span></div>
+              </div>
               <div class="node-say">说：“0002 彻底砍单了，帮我回退废弃”</div>
             </div>
 
@@ -872,6 +972,10 @@
               </div>
               <div class="node-title">仅改单源 目标Sprint</div>
               <div class="node-point">不拆主干，等下期投产再归档</div>
+              <div class="doc-ops">
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/变更摘要.md <span class="doc-note">(仅改 目标Sprint)</span></span></div>
+                <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/offline-data.js</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -892,6 +996,10 @@
             </div>
             <div class="node-title">补齐外部回复并确认</div>
             <div class="node-point">解除气泡与待确认.md 中的未决项</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(补结论销项)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/{模块}.json <span class="doc-note">(点确认)</span></span></div>
+            </div>
           </div>
         </div>
 
@@ -903,11 +1011,10 @@
               <span class="state-chip state-live"><span class="dot"></span>已上线</span>
             </div>
             <div class="node-title">投产验收归档上线</div>
-            <div class="node-auto-list">
-              <div>· 自动关闭 待确认.md 里已解决的卡点</div>
-              <div>· 删除 需求草稿.md，生成归档快照</div>
-              <div>· 整包移入 05_历史归档/已合并变更/</div>
-              <div>· 打 prod-* 生产基线标，气泡变 ● 已上线</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">05/已合并变更/{日期}-{单号}.md <span class="doc-note">(单文件合并归档)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-del">−</span><span class="doc-note">清理 <span class="doc-path">03/{单号}/</span> 原目录</span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/offline-data.js <span class="doc-note">+ 打 prod-* 标签</span></span></div>
             </div>
             <div class="node-say">说：“2026-S02 已上线，帮我归档”</div>
           </div>
@@ -919,6 +1026,10 @@
             </div>
             <div class="node-title">复用主流程沉淀，产出日常材料</div>
             <div class="node-point">汇报/规划/手册 · 对外只读已上线版</div>
+            <div class="doc-ops">
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">06_日常事务/ <span class="doc-note">(汇报/规划/对外手册)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-ro">读</span><span class="doc-note"><span class="doc-path">01</span> 或 <span class="doc-path">prod-*</span> 基线 (禁读 <span class="doc-path">产品定位.md</span>)</span></div>
+            </div>
             <div class="node-say">说：“按主干规格帮我写汇报或手册”</div>
           </div>
         </div>
@@ -1001,7 +1112,7 @@
       title: "需求澄清与起草",
       when: "启动近期新需求或边界还模糊时使用，AI 会对照现行规格先排冲突再逐轮追问。",
       say: "/grill-with-docs 我想在备案导出里增加按状态筛选和明细校验\n（若遇定不了的规则可直接说：这点先记下待确认，先按 3 天暂定继续）",
-      outputs: ["03_需求变更/{单号}-{简称}/需求草稿.md（新术语决策暂存文末）", "若口头要求记待确认：同包按需生成 待确认.md（记录外部待回复问题，暂不绑气泡）"],
+      outputs: ["03_需求变更/{单号}-{简称}/需求草稿.md", "按需创建同包 术语与决策.md（暂存新术语/决策）与 待确认.md（外部卡点）"],
       tip: "每轮 3～5 题可用“全按推荐 / 第2选B”快速拍板；/opsx-sync 前禁止提前写入 04_决策术语/。"
     },
     "n1-dep-gate": {
@@ -1026,7 +1137,7 @@
       when: "草稿聊定准备画初版界面，或后续调整页面布局、弹窗与空态/异常等多状态时。",
       say: "/prototype-design 按需求草稿画出这些页面和弹窗并补齐多状态",
       outputs: ["02_现行原型/{端型}/index.html（单文件可双击打开）"],
-      tip: "调界面阶段 AI 默认静默不乱改气泡。"
+      tip: "调界面阶段 AI 默认静默不乱改气泡；若调界面期间拍板了新术语/口径或关键决策，归档前统一追加进同包 术语与决策.md。"
     },
     "n3-review": {
       role: "步骤 ③ · 产品经理网页交互",
@@ -1042,7 +1153,7 @@
       when: "1) 初版原型自动出初始气泡；2) 网页打点留备注后说“生成刚才添加的气泡”；3) 变更单调整 Sprint 排期。",
       say: "生成刚才添加的气泡\n（或）把 0002 的排期调整到 2026-S03",
       outputs: ["02_现行原型/{端型}/comments/*.json", "02_现行原型/{端型}/offline-data.js"],
-      tip: "若起草期已在 待确认.md 预先记过外部待确认项（暂未绑气泡），生成对应控件气泡时会自动关联同一条记录并回填气泡 ID，不会重复登记；且不覆盖网页已有文案。"
+      tip: "若起草期已在 待确认.md 预先记过外部待确认项（暂未绑气泡），生成对应控件气泡时会自动关联同一条记录并回填气泡 ID，不会重复登记；且不覆盖网页已有文案。气泡新增或修改涉及跨页新术语/口径或决策拍板时，归档前统一记入同包 术语与决策.md。"
     },
     "n3-gate": {
       role: "步骤 ③ · 同步准入闸门",
@@ -1057,8 +1168,8 @@
       title: "定型同步入主干规格",
       when: "研发评审通过且气泡全部确认后，或研发期原地改字确认后触发。",
       say: "/opsx-sync --change 0001\n（或） /opsx-sync --sprint 2026-S02",
-      outputs: ["增量重写变动页 模块规格.md", "生成 变更摘要.md 并转正 04_决策术语/", "状态跃迁：● 草稿中 → ● 已入规格"],
-      tip: "必须指定具体单号或 Sprint，严禁对 03_需求变更/ 无差别一锅端同步。"
+      outputs: ["增量重写变动页 模块规格.md", "生成/更新 变更摘要.md，并将同包 术语与决策.md 单向同步至 04_决策术语/", "状态跃迁：● 草稿中 → ● 已入规格"],
+      tip: "必须指定具体单号或 Sprint，严禁对 03_需求变更/ 无差别一锅端同步；执行前会扫描气泡漏记，同步时内置跨单术语冲突保护与 替代旧决策 自动替代。"
     },
     "n4-dev-gate": {
       role: "步骤 ④ · 研发期分支选择",
@@ -1073,7 +1184,7 @@
       title: "网页原地改字确认后重跑 /opsx-sync",
       when: "研发测试期间需要微调校验口径或弹窗文案。",
       say: "我在网页改完 0002 的气泡并点确认了，请重跑 /opsx-sync --change 0002",
-      outputs: ["改字即自动退回 ● 草稿中；确认并重同步后恢复 ● 已入规格。"],
+      outputs: ["改字即自动退回 ● 草稿中；确认并重同步后恢复 ● 已入规格。", "若涉及口径或决策调整，直接更新同包 术语与决策.md 随重跑 /opsx-sync 一并刷入 04。"],
       tip: "直接原地改字，不要克隆重复气泡。"
     },
     "n4-unsync": {
@@ -1081,7 +1192,7 @@
       title: "彻底砍单废弃回退（极慎用）",
       when: "仅用于已入规格但业务方确认永久取消的需求。",
       say: "/opsx-unsync --change 0002 彻底废弃该需求",
-      outputs: ["回退 01_现行规格/ 与 02_现行原型/ 改动，决策置「已被替代」，移入 05_历史归档/已废弃变更/。"],
+      outputs: ["回退 01_现行规格/ 与 02_现行原型/ 改动，决策置「已废止」并刷新 决策索引.md。", "合并生成单文件 05_历史归档/已废弃变更/YYYY-MM-DD-{单号}.md 并清理原 03 目录。"],
       tip: "临时顺延禁用此技能。"
     },
     "n4-defer": {
@@ -1097,7 +1208,7 @@
       title: "上线验收通过，且无未决外部卡点？",
       when: "功能已正式发布验收、准备归档打生产基线之前。",
       say: "",
-      outputs: ["在网页点过确认的气泡，其关联的 待确认.md 卡点会自动关闭；若仍有「待外部确认」气泡，或页面上没挂控件的待回复问题，会拦截提醒。"],
+      outputs: ["在网页点过确认的气泡，其关联的 待确认.md 卡点会自动关闭；若仍有「待外部确认」气泡，或页面上没挂控件的待回复问题，会拦截提醒。", "同时校验 术语与决策.md 中全部术语与决策均已同步进 04_决策术语/。"],
       tip: "先处理阻塞项再归档，保证现网基线 100% 确定。"
     },
     "n5-fix-dep": {
@@ -1113,7 +1224,7 @@
       title: "投产归档上线与打 prod-* 基线",
       when: "指定变更单或整个 Sprint 已正式投产验收后。",
       say: "/opsx-archive --sprint 2026-S02",
-      outputs: ["生 变更归档快照.md、删草稿", "整包移入 05_历史归档/已合并变更/", "打 prod-{Sprint} 标签，气泡变为 ● 已上线"],
+      outputs: ["合并摘要、气泡规则快照与外部销项生成单文件 05_历史归档/已合并变更/YYYY-MM-DD-{单号}.md", "清理 03/{单号}/ 原目录", "打 prod-{Sprint} 标签，气泡变为 ● 已上线"],
       tip: "同 Sprint 若有顺延单据，需先改期或用 --change 仅归档已上线单据。"
     },
     "n5-manual": {

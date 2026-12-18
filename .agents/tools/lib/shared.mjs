@@ -497,11 +497,27 @@ export function readArchivedChanges(systemDir) {
       });
       return;
     }
-    const subDirs = fs
-      .readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => path.join(dir, d.name));
-    for (const sub of subDirs) scanDir(sub, depth + 1);
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isFile() && entry.name.endsWith('.md')) {
+        const raw = readTextLF(fullPath);
+        const { data, body } = parseFrontmatter(raw);
+        const baseName = path.basename(entry.name, '.md');
+        const headingMatch = body.match(/^#\s+(.+)$/m);
+        const title = headingMatch ? headingMatch[1].trim() : baseName;
+        results.push({
+          folderName: entry.name,
+          folderPath: fullPath,
+          changeId: data.changeId || baseName,
+          title,
+          status: '已归档',
+          sprint: data['目标Sprint'] || '已上线',
+          mergeStage: 'archived',
+        });
+      } else if (entry.isDirectory()) {
+        scanDir(fullPath, depth + 1);
+      }
+    }
   }
 
   scanDir(archiveRoot, 0);
@@ -695,4 +711,91 @@ export function parseCliFlags(argv) {
     }
   }
   return { flags, positional };
+}
+
+export function buildDecisionIndexContent(sysDir, systemName) {
+  const decDir = path.join(sysDir, '04_决策术语', '决策记录');
+  const files = fs.existsSync(decDir)
+    ? fs
+        .readdirSync(decDir)
+        .filter((f) => f.endsWith('.md') && f !== '.gitkeep')
+        .sort((a, b) => a.localeCompare(b, 'en'))
+    : [];
+
+  const activeRows = [];
+  const historyRows = [];
+
+  for (const file of files) {
+    const raw = readTextLF(path.join(decDir, file));
+    const { data, body } = parseFrontmatter(raw);
+    const status = String(data['状态'] || '有效').trim();
+    const linkedChange = String(data['关联变更'] || '-').replace(/\|/g, '｜').trim() || '-';
+    const rawScope = Array.isArray(data['影响范围'])
+      ? data['影响范围'].join('、')
+      : String(data['影响范围'] || '');
+    const scopeText = rawScope.replace(/\|/g, '｜').trim() || '全局';
+    const supersededBy = String(data['替代决策'] || '-').replace(/\|/g, '｜').trim() || '-';
+
+    const h1Match = body.match(/^#\s+(DEC-[^：:\s]+)[：:]\s*(.+)$/m);
+    let decId = h1Match ? h1Match[1].trim() : '';
+    let decTitle = h1Match ? h1Match[2].trim() : '';
+    if (!decId) {
+      const fnameMatch = file.match(/^(DEC-\d+-\d+|DEC-[A-Za-z0-9]+-\d+)(?:-(.+))?\.md$/);
+      decId = fnameMatch ? fnameMatch[1] : path.basename(file, '.md');
+      decTitle = fnameMatch && fnameMatch[2] ? fnameMatch[2] : path.basename(file, '.md');
+    }
+    decTitle = decTitle.replace(/\|/g, '｜').trim();
+
+    const conclusionMatch = body.match(/##\s+2\.\s+拍板结论\n([\s\S]*?)(?=\n##\s+|$)/);
+    let summary = conclusionMatch ? conclusionMatch[1] : '';
+    if (!summary.trim()) {
+      summary = body
+        .split('\n')
+        .filter((l) => l.trim() && !l.trim().startsWith('#'))
+        .join(' ');
+    }
+    summary = summary
+      .replace(/\n+/g, ' ')
+      .replace(/^-\s*/, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\|/g, '｜')
+      .trim();
+    if (summary.length > 90) summary = summary.slice(0, 89) + '…';
+    if (!summary) summary = '详见详情';
+
+    const link = `[查看](./决策记录/${file})`;
+
+    if (status === '有效') {
+      activeRows.push(`| \`${decId}\` | ${scopeText} | ${decTitle} | ${summary} | \`${linkedChange}\` | ${link} |`);
+    } else {
+      const subCell = supersededBy && supersededBy !== '-' ? `\`${supersededBy}\`` : '-';
+      historyRows.push(`| \`${decId}\` | ${status} | ${subCell} | ${decTitle} | \`${linkedChange}\` | ${link} |`);
+    }
+  }
+
+  const activeBlock =
+    activeRows.length > 0
+      ? `| 编号 | 影响范围 | 决策主题 | 核心结论摘要 | 来源变更 | 详情 |\n|---|---|---|---|---|---|\n${activeRows.join('\n')}`
+      : '（暂无有效决策）';
+
+  const historyBlock =
+    historyRows.length > 0
+      ? `| 编号 | 状态 | 替代决策 | 决策主题 | 来源变更 | 详情 |\n|---|---|---|---|---|---|\n${historyRows.join('\n')}`
+      : '（暂无历史决策）';
+
+  return (
+    `<!-- AUTO-GENERATED: DO NOT EDIT. 由 opsx-cli 在 promote-draft / unsync / refresh-index 时自动从 决策记录/*.md 单向生成 -->\n` +
+    `# ${systemName} - 决策索引\n\n` +
+    `> AI 日常读取本表即可掌握全部有效决策，仅在存在冲突或需追溯详细背景时按需展开具体 DEC 文件。\n\n` +
+    `## 有效决策（AI 日常必读）\n\n` +
+    `${activeBlock}\n\n` +
+    `## 历史决策（已被替代 / 已废止，默认无需展开）\n\n` +
+    `${historyBlock}\n`
+  );
+}
+
+export function writeDecisionIndex(sysDir, systemName) {
+  const indexPath = path.join(sysDir, '04_决策术语', '决策索引.md');
+  writeTextLF(indexPath, buildDecisionIndexContent(sysDir, systemName));
+  return indexPath;
 }
