@@ -23,6 +23,14 @@ const MOCK_RECEIPTS: ReceiptItem[] = [
     sealStatus: '已签电子印章',
   },
   {
+    id: 'rcp-3',
+    receiptNo: 'BA-2026-037',
+    projectName: '盈浦街道历史维修工程',
+    street: '盈浦街道',
+    issuedAt: '2026-11-27 10:00',
+    sealStatus: '已注销',
+  },
+  {
     id: 'rcp-2',
     receiptNo: 'BA-2026-038',
     projectName: '夏阳街道某连锁咖啡门店装修改造工程',
@@ -36,17 +44,18 @@ export function FilingReceiptsPage({ ctx }: { ctx: ShellPageContext }) {
   const [keyword, setKeyword] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
+  const authorized = useMemo(() => MOCK_RECEIPTS.filter(r => ctx.role === '区县审核员' || r.street === '夏阳街道'), [ctx.role]);
   const rows = useMemo(() => {
     if (ctx.pageState === 'empty') return [];
     const kw = keyword.trim().toLowerCase();
-    return MOCK_RECEIPTS.filter(
+    return authorized.filter(
       (r) => !kw || r.receiptNo.toLowerCase().includes(kw) || r.projectName.toLowerCase().includes(kw)
     );
-  }, [ctx.pageState, keyword]);
+  }, [ctx.pageState, keyword, authorized]);
 
   const activeReceipt = useMemo(
-    () => MOCK_RECEIPTS.find((r) => r.id === ctx.selectedRecordId) || MOCK_RECEIPTS[0],
-    [ctx.selectedRecordId]
+    () => authorized.find((r) => r.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : undefined),
+    [ctx.selectedRecordId, authorized]
   );
 
   return (
@@ -96,13 +105,13 @@ export function FilingReceiptsPage({ ctx }: { ctx: ShellPageContext }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ebeef5]">
-            {rows.map((item, idx) => (
+            {rows.map((item) => (
               <tr key={item.id} className="hover:bg-[#f5f7fa]">
                 <td className="px-4 py-3 font-mono text-xs text-[#606266]">{item.receiptNo}</td>
                 <td className="px-4 py-3 font-medium text-[#409EFF]">{item.projectName}</td>
                 <td className="px-4 py-3 text-[#606266]">{item.street}</td>
                 <td className="px-4 py-3">
-                  <Badge variant="success">{item.sealStatus}</Badge>
+                  <Badge variant={item.sealStatus === '已注销' ? 'warning' : 'success'}>{item.sealStatus}</Badge>
                 </td>
                 <td className="px-4 py-3 text-xs text-[#909399]">{item.issuedAt}</td>
                 <td className="px-4 py-3 text-right">
@@ -117,7 +126,8 @@ export function FilingReceiptsPage({ ctx }: { ctx: ShellPageContext }) {
                     </button>
                     <button
                       type="button"
-                      data-comment-anchor={idx === 0 ? 'btn-download-receipt' : undefined}
+                      data-comment-anchor={item.id === 'rcp-1' ? 'btn-download-receipt' : 'download-'+item.id}
+                      disabled={item.sealStatus !== '已签电子印章'}
                       onClick={() => setToastMsg(`正在生成带二维码电子回执 PDF：${item.receiptNo}`)}
                       className="inline-flex items-center gap-1 text-xs text-[#606266] hover:text-[#409EFF]"
                     >
@@ -151,7 +161,7 @@ export function FilingReceiptsPage({ ctx }: { ctx: ShellPageContext }) {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm">
+            <div data-comment-anchor="receipt-info" className="my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm">
               <div>
                 <span className="text-[#909399]">电子凭证编号：</span>
                 <span className="font-mono font-semibold">{activeReceipt.receiptNo}</span>

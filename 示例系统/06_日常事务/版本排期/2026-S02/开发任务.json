@@ -1,0 +1,43 @@
+{
+  "sprint": "2026-S02",
+  "tasks": [
+    {
+      "id": "T-0002",
+      "name": "查询施工单位档案并识别黑名单",
+      "end": "管理后台",
+      "page": "施工单位档案",
+      "entry": "index.html?sprint=2026-S02#/filing/contractors",
+      "comments": [
+        "cmt-0002-01",
+        "cmt-0002-02",
+        "cmt-0002-03"
+      ],
+      "scenes": [
+        {
+          "page": "#/filing/contractors",
+          "state": "blacklist-alert",
+          "label": "黑名单预警"
+        }
+      ]
+    },
+    {
+      "id": "T-0003",
+      "name": "核对退回补正和逾期记录",
+      "end": "管理后台",
+      "page": "退回补正台账",
+      "entry": "index.html?sprint=2026-S02#/filing/rectify",
+      "comments": [
+        "cmt-0003-01",
+        "cmt-0003-02",
+        "cmt-0003-03"
+      ],
+      "scenes": [
+        {
+          "page": "#/filing/rectify",
+          "state": "overdue-alert",
+          "label": "逾期预警"
+        }
+      ]
+    }
+  ]
+}

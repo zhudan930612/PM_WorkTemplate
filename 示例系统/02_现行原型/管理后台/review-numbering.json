@@ -1,0 +1,66 @@
+{
+  "初始基线": {
+    "ids": [
+      "cmt-init-01",
+      "cmt-init-03",
+      "cmt-init-04"
+    ],
+    "locked": false
+  },
+  "待排期 · 0001-备案导出优化": {
+    "ids": [
+      "cmt-init-02",
+      "cmt-mxbxdcwl-rbg",
+      "cmt-mxbxdhrh-7fg",
+      "cmt-mxbxdmcj-o04",
+      "cmt-mxbxdn1w-ypz",
+      "cmt-mxbxe0xo-lxg",
+      "cmt-mxbxe1o3-72n",
+      "cmt-mxbxe26r-3qw",
+      "cmt-mxbxe2hf-udv",
+      "cmt-mxbxe2qj-m43",
+      "cmt-mxbxe2zn-jbg",
+      "cmt-mxbxepr0-rkv",
+      "cmt-mxbxf2ya-vnn",
+      "cmt-mxbxf363-bqp",
+      "cmt-mxbxf3d5-det",
+      "cmt-mxbxf3jt-26b",
+      "cmt-mxbxf3q9-pxv",
+      "cmt-mxbxhz92-e35",
+      "cmt-mxbxhzj9-e6m",
+      "cmt-mxbxiydg-11n",
+      "cmt-mxbxj2kl-xwm",
+      "cmt-mxbxl95s-e3l",
+      "cmt-mxbxlalc-29k",
+      "cmt-mxbxlbk8-cvu",
+      "cmt-mxbxlcmg-xeb",
+      "cmt-mxbxll3z-l15",
+      "cmt-mxbxnhwv-w7c",
+      "cmt-mxbxnmf1-wfx",
+      "cmt-mxbxqttc-wor",
+      "cmt-mxbxwd1b-ums",
+      "cmt-mxbxwejb-lke",
+      "cmt-mxsfvv30-hzn",
+      "cmt-mxsfw0os-e33",
+      "cmt-mxbymy6g-i1z"
+    ],
+    "locked": false
+  },
+  "2026-S02": {
+    "ids": [
+      "cmt-mxbxr08g-cmd",
+      "cmt-mxck5u1r-73h",
+      "cmt-mxck621y-1il",
+      "cmt-mxck6fzq-4px",
+      "cmt-mxck7hva-s34",
+      "cmt-mxck89fy-ueu",
+      "cmt-0002-01",
+      "cmt-0002-02",
+      "cmt-0002-03",
+      "cmt-0003-01",
+      "cmt-0003-02",
+      "cmt-0003-03"
+    ],
+    "locked": true
+  }
+}

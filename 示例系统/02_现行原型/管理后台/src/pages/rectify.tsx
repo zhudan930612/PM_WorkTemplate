@@ -77,12 +77,12 @@ export function RectifyPage({ ctx }: { ctx: ShellPageContext }) {
   const [toastMsg, setToastMsg] = useState('');
 
   const isDistrictAuditor = ctx.role === '区县审核员';
+  const authorized = useMemo(() => records.filter(r => isDistrictAuditor || r.street === '夏阳街道'), [records, isDistrictAuditor]);
 
   const visibleRows = useMemo(() => {
     if (ctx.pageState === 'empty') return [];
     const kw = keyword.trim().toLowerCase();
-    return records.filter((item) => {
-      if (!isDistrictAuditor && item.street !== '夏阳街道') return false;
+    return authorized.filter((item) => {
       if (streetFilter !== '全部街镇' && item.street !== streetFilter) return false;
       if (statusFilter !== '全部' && item.rectifyStatus !== statusFilter) return false;
       if (kw) {
@@ -94,24 +94,24 @@ export function RectifyPage({ ctx }: { ctx: ShellPageContext }) {
       }
       return true;
     });
-  }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
+  }, [authorized, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
 
   const pendingCount = useMemo(
-    () => records.filter((r) => r.rectifyStatus === '待补正').length,
-    [records]
+    () => authorized.filter((r) => r.rectifyStatus === '待补正').length,
+    [authorized]
   );
   const resubmitCount = useMemo(
-    () => records.filter((r) => r.rectifyStatus === '已重提待复核').length,
-    [records]
+    () => authorized.filter((r) => r.rectifyStatus === '已重提待复核').length,
+    [authorized]
   );
   const overdueCount = useMemo(
-    () => records.filter((r) => r.rectifyStatus === '已逾期').length,
-    [records]
+    () => authorized.filter((r) => r.rectifyStatus === '已逾期').length,
+    [authorized]
   );
 
   const drawerItem = useMemo(
-    () => records.find((r) => r.id === ctx.selectedRecordId) || records[0],
-    [records, ctx.selectedRecordId]
+    () => authorized.find((r) => r.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : undefined),
+    [authorized, ctx.selectedRecordId]
   );
 
   const handleVoid = (target: RectifyRecord) => {

@@ -274,6 +274,8 @@ export function createNewSystemSkeleton({ repoRoot, toolsDir, systemName, ends =
 
 - 配色与圆角沿用 Tailwind 默认中性灰与 \`rounded-md\` / \`rounded-lg\` 层次。
 - 空态与错误态统一通过评审工具栏预设与通用组件收口，不在单页重复堆砌。
+- 标注清单沿用公共 ReviewDrawer 和 useReviewDrawer。清单默认展示当前批次、变更单和其他筛选命中的全部页面。“只看当前页”默认不勾选，勾选后仅显示当前页，取消后恢复跨页查看。桌面靠右，窄屏靠下，打开时默认固定。审阅状态和规格阶段分两行对齐。点击条目保留清单并定位，取消固定后点选收起。
+- 批次面板外的标注可单击打开。浮窗展示编号和标题、状态和阶段、变更单、正文及操作。使用公共保存组件自动连接本机服务，不选择目录。可写时原位编辑、自动保存，失败保留内容并可重试。人工确认与保存分开，发布版只读。
 `
     );
     writeTextLF(path.join(endDir, 'index.html'), tpl.indexHtml);

@@ -3,6 +3,76 @@ window.__PROTOTYPE_DATA__ = {
   "schemaVersion": 1,
   "systemName": "示例系统",
   "endType": "管理后台",
+  "taskCatalogs": [
+    {
+      "sprint": "2026-S02",
+      "tasks": [
+        {
+          "id": "T-0002",
+          "name": "查询施工单位档案并识别黑名单",
+          "end": "管理后台",
+          "page": "施工单位档案",
+          "entry": "index.html?sprint=2026-S02#/filing/contractors",
+          "comments": [
+            "cmt-0002-01",
+            "cmt-0002-02",
+            "cmt-0002-03"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/contractors",
+              "state": "blacklist-alert",
+              "label": "黑名单预警"
+            }
+          ]
+        },
+        {
+          "id": "T-0003",
+          "name": "核对退回补正和逾期记录",
+          "end": "管理后台",
+          "page": "退回补正台账",
+          "entry": "index.html?sprint=2026-S02#/filing/rectify",
+          "comments": [
+            "cmt-0003-01",
+            "cmt-0003-02",
+            "cmt-0003-03"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/rectify",
+              "state": "overdue-alert",
+              "label": "逾期预警"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sprint": "待排期",
+      "tasks": [
+        {
+          "id": "T-0001",
+          "name": "按筛选结果导出工程备案",
+          "end": "管理后台",
+          "page": "工程备案列表",
+          "entry": "index.html?sprint=待排期#/filing/list",
+          "comments": [
+            "cmt-mxbxdcwl-rbg",
+            "cmt-mxbxe0xo-lxg",
+            "cmt-mxbxj2kl-xwm",
+            "cmt-mxbxnhwv-w7c"
+          ],
+          "scenes": [
+            {
+              "page": "#/filing/list",
+              "state": "empty",
+              "label": "空列表"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "routes": [
     {
       "route": "#/filing/list",
@@ -109,28 +179,24 @@ window.__PROTOTYPE_DATA__ = {
     }
   ],
   "syncedCommentIds": [
-    "cmt-0002-01",
     "cmt-0002-02",
     "cmt-0002-03",
     "cmt-0003-01",
     "cmt-0003-02",
     "cmt-0003-03",
     "cmt-init-01",
-    "cmt-init-02",
     "cmt-init-03",
     "cmt-init-04"
   ],
   "syncedCommentFingerprints": {
-    "cmt-init-01": "f5c234a1d9d3ef6d",
-    "cmt-init-02": "db197aa1a5d8c025",
-    "cmt-init-03": "832680993b40a1c5",
+    "cmt-init-01": "991d1cfe7cedb4e2",
+    "cmt-init-03": "15f7cd43178a7b9f",
     "cmt-init-04": "45b159b4fc926bb0",
-    "cmt-0002-01": "dc6f0da0cf74b3ec",
-    "cmt-0002-02": "f115fc57fc72427b",
-    "cmt-0002-03": "92d0d6bc8f4b20a0",
+    "cmt-0002-02": "94b4a3a8ec77f54c",
+    "cmt-0002-03": "2c45747caac74778",
     "cmt-0003-01": "90a3d1a1336fca25",
     "cmt-0003-02": "16ff93deb2eb66fa",
-    "cmt-0003-03": "80347f416583ecbd"
+    "cmt-0003-03": "e76a7638242b6bbc"
   },
   "commentsByModule": {
     "工程备案": {
@@ -289,7 +355,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxdhrh-7fg",
           "route": "#/filing/list",
           "target": {
-            "selector": "main > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"kpi-month-value\"]",
             "label": "5当前视角：区县审核员",
             "text": "5当前视角：区县审核员"
           },
@@ -312,7 +378,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxdmcj-o04",
           "route": "#/filing/list",
           "target": {
-            "selector": "th:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"code-title\"]",
             "label": "备案编号",
             "text": "备案编号"
           },
@@ -332,9 +398,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxdn1w-ypz",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(1) > td:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"filing-rec-1-code\"]",
             "label": "SB-2026-0042",
-            "text": "SB-2026-0042"
+            "text": "SB-2026-0042",
+            "recordId": "rec-1"
           },
           "title": "待审核单据临时申报编号规则",
           "body": "1. 施工单位首次提交备案申请后生成 SB-YYYY-NNNN 临时申报编号，状态置为“待审核”。\n2. 若该单据被退回补正后重新提交，沿用原临时申报编号不重号生成。",
@@ -352,9 +419,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe0xo-lxg",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(4) > td:nth-of-type(7)",
+            "selector": "[data-comment-anchor=\"filing-rec-4-submittedAt\"]",
             "label": "2026-12-01 11:05",
-            "text": "2026-12-01 11:05"
+            "text": "2026-12-01 11:05",
+            "recordId": "rec-4"
           },
           "title": "备案状态筛选枚举与联动规则",
           "body": "1. 枚举项固定为“全部状态 / 待审核 / 退回补正 / 已备案”，默认选中“全部状态”。\n2. 切换状态后实时过滤表格并同步作为“导出台账”过滤条件；若命中超导出限流阈值 5000 条，提示缩小筛选范围。",
@@ -383,9 +451,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe1o3-72n",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(1) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-1-name\"]",
             "label": "青浦区夏阳街道老旧小区雨污分流改造工程",
-            "text": "青浦区夏阳街道老旧小区雨污分流改造工程"
+            "text": "青浦区夏阳街道老旧小区雨污分流改造工程",
+            "recordId": "rec-1"
           },
           "title": "工程名称展示与关键词检索口径",
           "body": "1. 完整展示申报提交的工程备案项目全称，纳入顶部关键词输入框不区分大小写的子串模糊匹配。\n2. 工程名称及施工负责人身份证号等字段导出时，按跨页全量筛选结果完整写入台账，施工负责人身份证号执行脱敏处理。",
@@ -403,9 +472,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe26r-3qw",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(2) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-2-name\"]",
             "label": "盈浦街道社区卫生服务中心室内装修工程",
-            "text": "盈浦街道社区卫生服务中心室内装修工程"
+            "text": "盈浦街道社区卫生服务中心室内装修工程",
+            "recordId": "rec-2"
           },
           "title": "退回补正后工程名称同步规则",
           "body": "1. 状态为“退回补正”时允许申报方修改工程名称并重新提交；重提后列表、在途指标及抽屉标题实时同步新名称。\n2. 若导出台账任务提交发生在修改之前，则生成快照保留提交时刻的工程名称。",
@@ -423,9 +493,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe2hf-udv",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(3) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-3-name\"]",
             "label": "香花桥街道工业园区厂房加固维修工程",
-            "text": "香花桥街道工业园区厂房加固维修工程"
+            "text": "香花桥街道工业园区厂房加固维修工程",
+            "recordId": "rec-3"
           },
           "title": "已备案工程名称锁定规则",
           "body": "1. 状态变为“已备案”终态后工程名称锁定不可编辑，确保与已签发电子备案凭证一致。\n2. 后续列表检索、凭证预览及台账导出均以此锁定名称作为唯一法定名称。",
@@ -443,9 +514,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe2qj-m43",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(4) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-4-name\"]",
             "label": "朱家角镇古镇临街商铺立面修缮工程",
-            "text": "朱家角镇古镇临街商铺立面修缮工程"
+            "text": "朱家角镇古镇临街商铺立面修缮工程",
+            "recordId": "rec-4"
           },
           "title": "工程名称超长显示与导出规则",
           "body": "1. 列表单元格超长时保留完整可读展示或悬浮完整内容，不截断关键项目识别信息。\n2. 导出 Excel 台账时写入未截断的完整工程名称字符串，确保区县月报核对完整。",
@@ -463,9 +535,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxe2zn-jbg",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-name\"]",
             "label": "夏阳街道某连锁咖啡门店装修改造工程",
-            "text": "夏阳街道某连锁咖啡门店装修改造工程"
+            "text": "夏阳街道某连锁咖啡门店装修改造工程",
+            "recordId": "rec-5"
           },
           "title": "工程名称与详情抽屉一致性规则",
           "body": "1. 列表行工程名称与点击“详情审核”滑出抽屉内的工程名称同源渲染，保证查看与审批对象严格一致。\n2. 多条件组合筛选或切换街镇视角后，列表与导出结果中的工程名称始终与单据主表同步。",
@@ -483,7 +556,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxepr0-rkv",
           "route": "#/filing/list",
           "target": {
-            "selector": "div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"list-title\"]",
             "label": "工程备案列表",
             "text": "工程备案列表"
           },
@@ -506,9 +579,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxf2ya-vnn",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(3)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-street\"]",
             "label": "夏阳街道",
-            "text": "夏阳街道"
+            "text": "夏阳街道",
+            "recordId": "rec-5"
           },
           "title": "适用街镇导出汇总口径",
           "body": "1. 选中具体街镇并点击“导出台账”时，导出的 Excel 仅包含该街镇且满足关键词、状态交集的跨分页全部记录。\n2. 未选具体街镇时，按当前账号全部可管辖街镇顺序（受默认列表排序控制）全量导出。",
@@ -526,9 +600,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxf363-bqp",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(4) > td:nth-of-type(3)",
+            "selector": "[data-comment-anchor=\"filing-rec-4-street\"]",
             "label": "朱家角镇",
-            "text": "朱家角镇"
+            "text": "朱家角镇",
+            "recordId": "rec-4"
           },
           "title": "适用街镇枚举字典对齐规则",
           "body": "1. 列表展示与顶部“适用街镇”下拉框共用同一套区县行政街镇标准字典。\n2. 导出台账时按标准街镇名称输出，避免历史别名或简称导致透视表无法分组汇总。",
@@ -546,9 +621,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxf3d5-det",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(3) > td:nth-of-type(3)",
+            "selector": "[data-comment-anchor=\"filing-rec-3-street\"]",
             "label": "香花桥街道",
-            "text": "香花桥街道"
+            "text": "香花桥街道",
+            "recordId": "rec-3"
           },
           "title": "已备案单据街镇归属锁定规则",
           "body": "1. 单据审批通过进入“已备案”状态后，适用街镇归属同步锁定不可调整。\n2. 按街镇条件筛选或导出月度台账时，长期归入该锁定街镇统计口径。",
@@ -566,9 +642,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxf3jt-26b",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(2) > td:nth-of-type(3)",
+            "selector": "[data-comment-anchor=\"filing-rec-2-street\"]",
             "label": "盈浦街道",
-            "text": "盈浦街道"
+            "text": "盈浦街道",
+            "recordId": "rec-2"
           },
           "title": "退回补正单据所属街镇约束",
           "body": "1. 退回补正重提时若变更适用街镇归属，列表实时迁移至新街镇筛选视图，原街镇巡查员（引 PERM-02）随即失去查看权限。\n2. 仅当提交至有效辖区街镇后，方可重新进入“待审核”流转队列。",
@@ -588,9 +665,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxf3q9-pxv",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(1) > td:nth-of-type(3)",
+            "selector": "[data-comment-anchor=\"filing-rec-1-street\"]",
             "label": "夏阳街道",
-            "text": "夏阳街道"
+            "text": "夏阳街道",
+            "recordId": "rec-1"
           },
           "title": "适用街镇数据权限判定依据",
           "body": "1. 系统依据工程实际所属“适用街镇”字段划分辖区归属，作为街镇巡查员数据隔离核心判定依据（引 PERM-02）。\n2. 区县审核员（引 PERM-01）可浏览并审批全部适用街镇提交的备案工程。",
@@ -611,9 +689,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxhz92-e35",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(2) > td:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"filing-rec-2-code\"]",
             "label": "SB-2026-0041",
-            "text": "SB-2026-0041"
+            "text": "SB-2026-0041",
+            "recordId": "rec-2"
           },
           "title": "退回补正单据编号保留规则",
           "body": "1. 区县审核员在抽屉点击“退回补正”后状态变更为“退回补正”，原 SB-YYYY-NNNN 编号保持不变以便企业定位补正。\n2. 退回状态下导出台账仍展示该临时申报编号及“退回补正”当前状态。",
@@ -631,9 +710,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxhzj9-e6m",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(3) > td:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"filing-rec-3-code\"]",
             "label": "BA-2026-039",
-            "text": "BA-2026-039"
+            "text": "BA-2026-039",
+            "recordId": "rec-3"
           },
           "title": "已备案正式编号不可变更规则",
           "body": "1. 审批通过后签发正式电子备案号 BA-YYYY-NNN，一经生成终身固化不可手动修改。\n2. 列表页、电子备案凭证及异步导出台账均展示正式备案号并作为对账主键。",
@@ -651,7 +731,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxiydg-11n",
           "route": "#/filing/list",
           "target": {
-            "selector": "main > div:nth-of-type(1) > div:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"kpi-month\"]",
             "label": "本月累计申报5当前视角：区县审核员",
             "text": "本月累计申报5当前视角：区县审核员"
           },
@@ -674,9 +754,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxj2kl-xwm",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(1) > td:nth-of-type(5)",
+            "selector": "[data-comment-anchor=\"filing-rec-1-amountWan\"]",
             "label": "86.5",
-            "text": "86.5"
+            "text": "86.5",
+            "recordId": "rec-1"
           },
           "title": "申报金额数值精度与导出格式",
           "body": "1. 列表以“万元”为单位固定保留 1 位小数展示（详情抽屉同步一致），不四舍五入抹平分毫。\n2. 导出 Excel 台账时按标准数值类型输出（单位：万元），支持区县监管月报直接求和统计。",
@@ -773,9 +854,9 @@ window.__PROTOTYPE_DATA__ = {
             "text": "在途备案数3含待审核与退回补正单据"
           },
           "title": "在途备案数3含待审核与退回补正单据",
-          "body": "123",
+          "body": "",
           "changeId": "0001-备案导出优化",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -791,7 +872,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-07T01:46:09.700Z"
         },
@@ -822,7 +903,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxnhwv-w7c",
           "route": "#/filing/list",
           "target": {
-            "selector": "div:nth-of-type(2) > div > div:nth-of-type(1) > div:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"keyword-label\"]",
             "label": "备案编号 / 工程名称",
             "text": "备案编号 / 工程名称"
           },
@@ -842,7 +923,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxnmf1-wfx",
           "route": "#/filing/list",
           "target": {
-            "selector": "div:nth-of-type(2) > div > div:nth-of-type(2) > div",
+            "selector": "[data-comment-anchor=\"street-label\"]",
             "label": "适用街镇",
             "text": "适用街镇"
           },
@@ -865,9 +946,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxqttc-wor",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-name\"]",
             "label": "夏阳街道某连锁咖啡门店装修改造工程",
-            "text": "夏阳街道某连锁咖啡门店装修改造工程"
+            "text": "夏阳街道某连锁咖啡门店装修改造工程",
+            "recordId": "rec-5"
           },
           "title": "工程名称特殊字符导出转义规则",
           "body": "1. 工程名称中含“/”、括号或引号等特殊字符时，列表按纯文本安全转义展示以防样式错位或脚本注入。\n2. 异步导出台账时对公式前缀字符做安全转义，同时保留原始标点可读性。",
@@ -885,14 +967,14 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxr08g-cmd",
           "route": "#/filing/list",
           "target": {
-            "selector": "div:nth-of-type(4) > button:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"btn-reset\"]",
             "label": "重置",
             "text": "重置"
           },
           "title": "筛选条件一键重置规则",
           "body": "1. 点击“重置”后同时清空关键词输入框，并将“适用街镇”恢复为“全部街镇”、“备案状态”恢复为“全部状态”。\n2. 重置后自动按默认提交时间倒序重查权限内全量列表，同步恢复第 1 页及全部导出筛选范围。",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "AI",
           "ruleRefs": [],
           "depId": "",
@@ -908,7 +990,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "原定位依赖行列顺序，已改为稳定标识，请复核",
           "deleted": false,
           "updatedAt": "2026-12-18T06:28:54.651Z"
         },
@@ -916,9 +998,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxwd1b-ums",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-code\"]",
             "label": "BA-2026-038",
-            "text": "BA-2026-038"
+            "text": "BA-2026-038",
+            "recordId": "rec-5"
           },
           "title": "正式备案编号导出与追溯口径",
           "body": "1. 已备案终态单据在台账导出中列首输出正式备案号 BA-YYYY-NNN，并保持文本格式防止 Excel 科学计数或前导零丢失。\n2. 点击该行右侧“详情审核”进入抽屉时仅展示只读信息与关闭按钮，隐藏审批操作。",
@@ -936,14 +1019,15 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbxwejb-lke",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(1)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-code\"]",
             "label": "BA-2026-038",
-            "text": "BA-2026-038"
+            "text": "BA-2026-038",
+            "recordId": "rec-5"
           },
           "title": "BA-2026-038",
-          "body": "798",
+          "body": "",
           "changeId": "0001-备案导出优化",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -959,7 +1043,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-06T14:31:36.032Z"
         },
@@ -967,7 +1051,7 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxbymy6g-i1z",
           "route": "#/filing/receipts",
           "target": {
-            "selector": "[data-surface=\"receipt-preview\"] > div:nth-of-type(2)",
+            "selector": "[data-comment-anchor=\"receipt-info\"]",
             "label": "电子凭证编号：BA-2026-039工程名称：香",
             "text": "电子凭证编号：BA-2026-039工程名称：香花桥街道工业园区",
             "surface": "receipt-preview"
@@ -975,7 +1059,7 @@ window.__PROTOTYPE_DATA__ = {
           "title": "电子凭证编号：BA-2026-039工程名称：香",
           "body": "",
           "changeId": "0001-备案导出优化",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -992,7 +1076,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-06T14:52:14.382Z"
         },
@@ -1008,9 +1092,9 @@ window.__PROTOTYPE_DATA__ = {
             "recordId": ""
           },
           "title": "黑名单与预警企业统计口径",
-          "body": "1. 统计当前区县在册施工单位中信用状态处于“黑名单”或“预警”的企业总数。\n2. 企业安全许可证距到期不足 30 日或存在逾期未闭环整改单时自动标为“预警”；解除或整改闭环后实时减1 。123",
+          "body": "1. 统计当前区县在册施工单位中信用状态处于“黑名单”或“预警”的企业总数。\n2. 企业安全许可证距到期不足 30 日或存在逾期未闭环整改单时自动标为“预警”；解除或整改闭环后实时减1 。",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "AI",
           "ruleRefs": [],
           "depId": "",
@@ -1029,7 +1113,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-07T02:08:28.483Z"
         },
@@ -1217,7 +1301,7 @@ window.__PROTOTYPE_DATA__ = {
             "recordId": "rtf-3"
           },
           "title": "超期自动作废宽限期口径",
-          "body": "1. 退回补正超期未重提触发系统自动作废前的补正逾期宽限期，需由区建管委法制科拍板按 7 个自然日或 15 个工作日执行（见 DEP-001）。\n2. 标记作废后单据退出待补正台账，且不再计入在途备案数指标。",
+          "body": "1. 按区建管委法制科确认口径，退回补正超期未重提触发系统自动作废前的补正逾期宽限期为 7 个自然日（见 DEP-001）。\n2. 标记作废后单据退出待补正台账，且不再计入在途备案数指标。",
           "changeId": "0003-退回补正台账",
           "status": "confirmed",
           "author": "AI",
@@ -1242,7 +1326,7 @@ window.__PROTOTYPE_DATA__ = {
               "PERM-01"
             ]
           },
-          "reviewReason": "",
+          "reviewReason": "按 0003 归档及 DEP-001 的既有答复恢复，保留原始确认记录",
           "deleted": false,
           "updatedAt": "2026-12-06T15:22:06.763Z"
         },
@@ -1250,14 +1334,15 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxck5u1r-73h",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-amountWan\"]",
             "label": "36.8",
-            "text": "36.8"
+            "text": "36.8",
+            "recordId": "rec-5"
           },
           "title": "36.8",
-          "body": "324",
+          "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1273,7 +1358,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-18T06:29:02.458Z"
         },
@@ -1281,14 +1366,15 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxck621y-1il",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-amountWan\"]",
             "label": "36.8",
-            "text": "36.8"
+            "text": "36.8",
+            "recordId": "rec-5"
           },
           "title": "36.8",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1304,7 +1390,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-18T06:29:01.090Z"
         },
@@ -1312,14 +1398,15 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxck6fzq-4px",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(4) > td:nth-of-type(4)",
+            "selector": "[data-comment-anchor=\"filing-rec-4-type\"]",
             "label": "修缮改造",
-            "text": "修缮改造"
+            "text": "修缮改造",
+            "recordId": "rec-4"
           },
           "title": "修缮改造",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1335,7 +1422,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-18T06:28:56.275Z"
         },
@@ -1349,7 +1436,7 @@ window.__PROTOTYPE_DATA__ = {
           "title": "search-keyword",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1364,7 +1451,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-18T06:28:53.211Z"
         },
@@ -1372,14 +1459,15 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxck89fy-ueu",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(2) > td:nth-of-type(7)",
+            "selector": "[data-comment-anchor=\"filing-rec-2-submittedAt\"]",
             "label": "2026-12-04 09:45",
-            "text": "2026-12-04 09:45"
+            "text": "2026-12-04 09:45",
+            "recordId": "rec-2"
           },
           "title": "2026-12-04 09:45",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "confirmed",
+          "status": "needs-review",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1395,7 +1483,7 @@ window.__PROTOTYPE_DATA__ = {
             "source": "human-confirm",
             "ruleRefs": []
           },
-          "reviewReason": "",
+          "reviewReason": "空白或疑似测试残留，原确认文字保留在 basis，请核实后填写",
           "deleted": false,
           "updatedAt": "2026-12-18T06:28:59.074Z"
         },
@@ -1403,9 +1491,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxsfvv30-hzn",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-amountWan\"]",
             "label": "36.8",
-            "text": "36.8"
+            "text": "36.8",
+            "recordId": "rec-5"
           },
           "title": "36.8",
           "body": "",
@@ -1423,9 +1512,10 @@ window.__PROTOTYPE_DATA__ = {
           "id": "cmt-mxsfw0os-e33",
           "route": "#/filing/list",
           "target": {
-            "selector": "tr:nth-of-type(5) > td:nth-of-type(7)",
+            "selector": "[data-comment-anchor=\"filing-rec-5-submittedAt\"]",
             "label": "2026-11-28 17:30",
-            "text": "2026-11-28 17:30"
+            "text": "2026-11-28 17:30",
+            "recordId": "rec-5"
           },
           "title": "2026-11-28 17:30",
           "body": "",
@@ -1440,6 +1530,72 @@ window.__PROTOTYPE_DATA__ = {
           "updatedAt": "2026-12-18T03:39:28.252Z"
         }
       ]
+    }
+  },
+  "numbering": {
+    "初始基线": {
+      "ids": [
+        "cmt-init-01",
+        "cmt-init-03",
+        "cmt-init-04"
+      ],
+      "locked": false
+    },
+    "待排期 · 0001-备案导出优化": {
+      "ids": [
+        "cmt-init-02",
+        "cmt-mxbxdcwl-rbg",
+        "cmt-mxbxdhrh-7fg",
+        "cmt-mxbxdmcj-o04",
+        "cmt-mxbxdn1w-ypz",
+        "cmt-mxbxe0xo-lxg",
+        "cmt-mxbxe1o3-72n",
+        "cmt-mxbxe26r-3qw",
+        "cmt-mxbxe2hf-udv",
+        "cmt-mxbxe2qj-m43",
+        "cmt-mxbxe2zn-jbg",
+        "cmt-mxbxepr0-rkv",
+        "cmt-mxbxf2ya-vnn",
+        "cmt-mxbxf363-bqp",
+        "cmt-mxbxf3d5-det",
+        "cmt-mxbxf3jt-26b",
+        "cmt-mxbxf3q9-pxv",
+        "cmt-mxbxhz92-e35",
+        "cmt-mxbxhzj9-e6m",
+        "cmt-mxbxiydg-11n",
+        "cmt-mxbxj2kl-xwm",
+        "cmt-mxbxl95s-e3l",
+        "cmt-mxbxlalc-29k",
+        "cmt-mxbxlbk8-cvu",
+        "cmt-mxbxlcmg-xeb",
+        "cmt-mxbxll3z-l15",
+        "cmt-mxbxnhwv-w7c",
+        "cmt-mxbxnmf1-wfx",
+        "cmt-mxbxqttc-wor",
+        "cmt-mxbxwd1b-ums",
+        "cmt-mxbxwejb-lke",
+        "cmt-mxsfvv30-hzn",
+        "cmt-mxsfw0os-e33",
+        "cmt-mxbymy6g-i1z"
+      ],
+      "locked": false
+    },
+    "2026-S02": {
+      "ids": [
+        "cmt-mxbxr08g-cmd",
+        "cmt-mxck5u1r-73h",
+        "cmt-mxck621y-1il",
+        "cmt-mxck6fzq-4px",
+        "cmt-mxck7hva-s34",
+        "cmt-mxck89fy-ueu",
+        "cmt-0002-01",
+        "cmt-0002-02",
+        "cmt-0002-03",
+        "cmt-0003-01",
+        "cmt-0003-02",
+        "cmt-0003-03"
+      ],
+      "locked": true
     }
   }
 };

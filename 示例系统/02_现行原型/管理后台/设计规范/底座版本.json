@@ -17,6 +17,12 @@
       "source": "builtin-shadcn-compatible",
       "path": "src/components/ui/badge.tsx",
       "note": "状态徽章组件"
+    },
+    {
+      "name": "admin-layout",
+      "source": "local",
+      "path": "src/components/admin-layout.tsx",
+      "note": "后台导航和页面框架"
     }
   ]
 }

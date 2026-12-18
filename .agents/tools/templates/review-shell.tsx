@@ -1,3 +1,8 @@
+import {TaskGroups,taskNames} from '@review-tasks';
+import {SceneTools} from '@scene-tools';
+import {useReviewSave} from '@review-save';
+import {numberReview, sprintLabel, sprintOptionsFor} from '@review-numbers';
+import {ReviewDrawer, reviewBounds, useReviewDrawer, avoidReviewDock} from '@review-drawer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -5,8 +10,6 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
-  FileDown,
-  FolderOpen,
   GripVertical,
   HelpCircle,
   Layers,
@@ -32,6 +35,7 @@ export interface CommentTarget {
 export type CommentStatus = 'pending' | 'confirmed' | 'needs-review' | 'question';
 
 export interface CommentItem {
+  number?: number;
   id: string;
   route: string;
   target: CommentTarget;
@@ -106,40 +110,7 @@ export interface ShellPageContext {
 declare global {
   interface Window {
     __PROTOTYPE_DATA__?: PrototypeOfflineData;
-    showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<any>;
   }
-}
-
-const DB_NAME = 'proto_governance_handles_v1';
-const STORE_NAME = 'dir_handles';
-const STORAGE_KEY_PREFIX = 'proto_draft_comments_v2::';
-
-function buildItemMap(items: CommentItem[] | undefined): Record<string, CommentItem> {
-  const map: Record<string, CommentItem> = {};
-  for (const item of items || []) {
-    map[item.id] = item;
-  }
-  return map;
-}
-
-function areItemsEquivalent(a: CommentItem, b: CommentItem): boolean {
-  const refsA = JSON.stringify([...(a.ruleRefs || [])].sort());
-  const refsB = JSON.stringify([...(b.ruleRefs || [])].sort());
-  return (
-    a.updatedAt === b.updatedAt &&
-    a.route === b.route &&
-    a.changeId === b.changeId &&
-    a.body === b.body &&
-    a.status === b.status &&
-    Boolean(a.deleted) === Boolean(b.deleted) &&
-    a.title === b.title &&
-    (a.depId || '') === (b.depId || '') &&
-    (a.reviewReason || '') === (b.reviewReason || '') &&
-    a.target.selector === b.target.selector &&
-    (a.target.surface || '') === (b.target.surface || '') &&
-    (a.target.when || '') === (b.target.when || '') &&
-    refsA === refsB
-  );
 }
 
 function formatUpdatedAt(iso?: string): string {
@@ -148,111 +119,6 @@ function formatUpdatedAt(iso?: string): string {
   if (Number.isNaN(d.getTime())) return '-';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function makePickerId(seed: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `proto_${(hash >>> 0).toString(36)}`;
-}
-
-function openHandleDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function getSavedHandle(key: string): Promise<any | null> {
-  try {
-    const db = await openHandleDb();
-    return await new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(key);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    });
-  } catch {
-    return null;
-  }
-}
-
-async function saveHandle(key: string, handle: any): Promise<void> {
-  try {
-    const db = await openHandleDb();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(handle, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch {
-    // 受限上下文降级为 localStorage 暂存
-  }
-}
-
-async function deleteSavedHandle(key: string): Promise<void> {
-  try {
-    const db = await openHandleDb();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch {
-    // 忽略删除异常
-  }
-}
-
-async function validatePrototypeDirectory(
-  handle: any,
-  expectedSystem: string,
-  expectedEndType: string
-): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const expectedPathHint = `${expectedSystem}/02_现行原型/${expectedEndType}`;
-  try {
-    await handle.getFileHandle('index.html', { create: false });
-    await handle.getFileHandle('app.bundle.js', { create: false });
-  } catch {
-    return {
-      ok: false,
-      reason: `选错目录了！请选中「${expectedPathHint}」（该目录下应包含 index.html 与 app.bundle.js）`,
-    };
-  }
-  try {
-    const offlineHandle = await handle.getFileHandle('offline-data.js', { create: false });
-    const file = await offlineHandle.getFile();
-    const text = await file.text();
-    const prefix = 'window.__PROTOTYPE_DATA__ = ';
-    const idx = text.indexOf(prefix);
-    if (idx !== -1) {
-      const jsonPart = text.slice(idx + prefix.length).trim().replace(/;\s*$/, '');
-      const parsed = JSON.parse(jsonPart);
-      if (
-        (parsed?.systemName && parsed.systemName !== expectedSystem) ||
-        (parsed?.endType && parsed.endType !== expectedEndType)
-      ) {
-        return {
-          ok: false,
-          reason: `所选目录属于「${parsed.systemName}/${parsed.endType}」，与当前页面「${expectedSystem}/${expectedEndType}」不匹配，请重新选择「${expectedPathHint}」`,
-        };
-      }
-    }
-  } catch {
-    // offline-data.js 首次尚未生成或无法解析时，仅凭 index.html + app.bundle.js 放行
-  }
-  return { ok: true };
 }
 
 function buildBasisSnapshot(item: CommentItem) {
@@ -398,6 +264,7 @@ function anchorFor(rawTarget: Element, activeTab: string): CommentTarget | null 
       semanticEl.tagName.toLowerCase();
   }
 
+  if (!chosenSelector || /:nth-(of-type|child)/.test(chosenSelector)) return null;
   const surfaceHost = semanticEl.closest('[data-surface]');
   const surface = surfaceHost?.getAttribute('data-surface') || undefined;
   const tabHost = semanticEl.closest('[data-when-tab]');
@@ -405,6 +272,7 @@ function anchorFor(rawTarget: Element, activeTab: string): CommentTarget | null 
 
   return {
     selector: chosenSelector,
+    recordId: semanticEl.closest('[data-record-id]')?.getAttribute('data-record-id') || undefined,
     label: labelText || '交互控件',
     text: (semanticEl.textContent || '').trim().slice(0, 32) || undefined,
     surface,
@@ -415,18 +283,24 @@ function anchorFor(rawTarget: Element, activeTab: string): CommentTarget | null 
 /**
  * 计算就近锚定在气泡图标旁的详情浮窗位置（优先右侧，靠边自动左翻，钳制在可视区）
  */
-function computePopoverStyle(pos?: { state: string; x: number; y: number }): React.CSSProperties {
-  if (!pos || pos.state !== 'ok') {
-    return { top: 112, right: 20 };
-  }
-  const cardWidth = Math.min(390, window.innerWidth - 24);
-  const estHeight = 330;
-  const preferRight = pos.x + 24 + cardWidth <= window.innerWidth - 12;
-  let left = preferRight ? pos.x + 24 : pos.x - 24 - cardWidth;
-  left = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, left));
-  let top = pos.y - 20;
-  top = Math.max(12, Math.min(window.innerHeight - estHeight - 12, top));
-  return { top, left, width: cardWidth };
+function computePopoverStyle(pos: {state:string; x:number; y:number} | undefined, pinned:boolean): React.CSSProperties {
+  const gap = 12;
+  const viewport = reviewBounds(pinned);
+  const width = Math.min(390, viewport.width - gap * 2);
+  const x = pos?.x || 0;
+  const y = pos?.y || gap;
+  const right = x + 26;
+  const left = right + width <= viewport.width - gap ? right : x - 26 - width;
+  const beside = left >= gap && left + width <= viewport.width - gap;
+  const top = Math.max(gap, Math.min(y - 20, viewport.height - 360));
+  const base = {width, overflowY:'auto' as const};
+  if (beside) return {...base, left, top, maxHeight:viewport.height - top - gap};
+  const anchor = Math.min(viewport.height, y);
+  const below = anchor + 24;
+  const above = viewport.height - anchor + 24;
+  const vertical = below <= above ? {top:below,maxHeight:viewport.height - below - gap}
+    : {top:undefined,bottom:window.innerHeight - viewport.height + above,maxHeight:viewport.height - above - gap};
+  return {...base,left:Math.max(gap, Math.min(x - width / 2,viewport.width - width - gap)),...vertical};
 }
 
 function computeCommentFingerprint(item: CommentItem): string {
@@ -487,9 +361,27 @@ const STATUS_META: Record<
 
 export function ReviewShell({
   roles,
+  adapter,
   renderPage,
 }: {
   roles: string[];
+  adapter?: {
+    currentRoute(): string;
+    navigate(route: string, target?: CommentTarget): boolean;
+    snapshot?(): string;
+    getState?(): string;
+    setState?(state: string): void;
+    setRole?(role: string): void;
+    initialRole?: string;
+    currentRole?(): string;
+    currentSurface?(): string | null;
+    initialSprint?: string;
+    independentNavigation?: boolean;
+    initialChange?: string;
+    initialStage?: MergeFilterKey;
+    onScopeChange?(stage: MergeFilterKey, sprint: string, change: string): void;
+    renderPin?(item: CommentItem, number: number): React.ReactNode;
+  };
   renderPage: (ctx: ShellPageContext) => React.ReactNode;
 }) {
   const initialData: PrototypeOfflineData = useMemo(
@@ -504,9 +396,6 @@ export function ReviewShell({
       },
     []
   );
-
-  const pathKey = useMemo(() => `${window.location.pathname || 'local-root'}`, []);
-  const draftStorageKey = `${STORAGE_KEY_PREFIX}${pathKey}`;
 
   const [routes] = useState<PrototypeRouteDef[]>(initialData.routes);
   const [changes] = useState<PrototypeChangeSummary[]>(initialData.changes);
@@ -586,27 +475,11 @@ export function ReviewShell({
     },
     [getChangeMergeMeta, syncedCommentIdSet, syncedCommentFingerprintMap]
   );
-  const [commentsByModule, setCommentsByModule] = useState<Record<string, ModuleCommentFile>>(() => {
-    try {
-      const cached = localStorage.getItem(draftStorageKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
-    } catch {
-      // 忽略损坏缓存
-    }
-    return initialData.commentsByModule || {};
-  });
-  const commentsByModuleRef = useRef<Record<string, ModuleCommentFile>>(commentsByModule);
-  commentsByModuleRef.current = commentsByModule;
-  const loadedItemsByModuleRef = useRef<Record<string, Record<string, CommentItem>>>({});
-  const dirtyItemIdsByModuleRef = useRef<Record<string, Set<string>>>({});
-  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const debounceTimersRef = useRef<Record<string, number>>({});
-
+  const {canEdit,commentsByModule,commentsByModuleRef,ledger,dirtyItemIdsByModuleRef,
+    commitModuleUpdate,writeState,saveError,saveStatus,handleResetLocalDraft,
+    hasPendingLocalDraft,statusNotice,setStatusNotice} = useReviewSave(initialData);
   const [currentHash, setCurrentHash] = useState<string>(() => {
-    const h = window.location.hash;
+    const h = adapter?.currentRoute() || window.location.hash;
     return h && h.startsWith('#/') ? h : initialData.routes[0]?.route || '#/';
   });
   const activeRoute = useMemo(
@@ -615,37 +488,36 @@ export function ReviewShell({
   );
 
   const navigate = useCallback((route: string) => {
+    if (adapter) { adapter.navigate(route); return; }
     if (window.location.hash !== route) {
       window.location.hash = route;
     }
     setCurrentHash(route);
   }, []);
 
-  const [role, setRole] = useState<string>(roles[0] || '管理员');
+  const [role, setRole] = useState<string>(adapter?.initialRole || roles[0] || '管理员');
   const [pageState, setPageState] = useState<string>('default');
   const [activeSurface, setActiveSurface] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('default');
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
 
   // 合并态 -> Sprint -> changeId -> 页面路由 联动筛选
-  const [mergeFilter, setMergeFilter] = useState<MergeFilterKey>('all');
+  const [mergeFilter, setMergeFilter] = useState<MergeFilterKey>(adapter?.initialStage || 'all');
   const stageChanges = useMemo(() => {
     if (mergeFilter === 'all') return changes;
     return changes.filter((c) => getChangeMergeMeta(c.changeId).stage === mergeFilter);
   }, [changes, mergeFilter, getChangeMergeMeta]);
   const sprintOptions = useMemo(() => {
-    const set = new Set<string>(['全部批次']);
-    if (mergeFilter === 'all' || mergeFilter === 'live') set.add('初始基线 (INIT)');
-    for (const c of stageChanges) set.add(c.sprint || '待排期');
-    return Array.from(set);
+    return sprintOptionsFor(stageChanges, mergeFilter === 'all' || mergeFilter === 'live');
   }, [stageChanges, mergeFilter]);
-  const [selectedSprint, setSelectedSprint] = useState<string>('全部批次');
+  const [selectedSprint, setSelectedSprint] = useState<string>(adapter?.initialSprint || new URLSearchParams(location.search).get('sprint') || '全部批次');
   const changeOptions = useMemo(() => {
     if (selectedSprint === '初始基线 (INIT)') return [];
     if (selectedSprint === '全部批次') return stageChanges;
     return stageChanges.filter((c) => (c.sprint || '待排期') === selectedSprint);
   }, [stageChanges, selectedSprint]);
-  const [selectedChangeId, setSelectedChangeId] = useState<string>('ALL');
+  const [selectedChangeId, setSelectedChangeId] = useState<string>(adapter?.initialChange || 'ALL');
+  useEffect(() => { adapter?.onScopeChange?.(mergeFilter, selectedSprint, selectedChangeId); }, [mergeFilter,selectedSprint,selectedChangeId]);
   const [showBaselineGhost, setShowBaselineGhost] = useState<boolean>(false);
 
   useEffect(() => {
@@ -671,17 +543,16 @@ export function ReviewShell({
   const dragStateRef = useRef<{ startX: number; startY: number; origTop: number; origRight: number } | null>(null);
   const [openMenu, setOpenMenu] = useState<'scope' | 'view' | 'pick-owner' | null>(null);
 
+  const [taskView,setTaskView]=useState(true);
+  const renderScenes=(task?:any)=><SceneTools task={task} data={initialData} routes={routes}
+    scope={selectedSprint} current={currentHash} adapter={adapter}
+    move={(route,key)=>{navigate(route);setPageState(key)}}
+    clear={()=>{setExpandedId(null);setOpenMenu(null);if(!drawerPinned)setDrawerOpen(false)}} notify={setStatusNotice}/>;
+  const scopeName=selectedSprint==='待排期'&&selectedChangeId!=='ALL'?'待排期 · '+selectedChangeId:selectedSprint;
+  const catalog=initialData.taskCatalogs?.find(c=>c.sprint===scopeName) ||
+    initialData.taskCatalogs?.find(c=>c.sprint===selectedSprint);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [scopeAllRoutes, setScopeAllRoutes] = useState<boolean>(true);
-  const [drawerStatusFilter, setDrawerStatusFilter] = useState<CommentStatus | null>(null);
-  const [drawerStageFilter, setDrawerStageFilter] = useState<'draft' | 'synced' | 'live' | null>(null);
-
-  useEffect(() => {
-    if (!drawerOpen) {
-      setDrawerStatusFilter(null);
-      setDrawerStageFilter(null);
-    }
-  }, [drawerOpen]);
+  const {scopeAllRoutes, setScopeAllRoutes, drawerPinned, setDrawerPinned, locatedItem, setLocatedItem} = useReviewDrawer(drawerOpen);
   const [pickMode, setPickMode] = useState<boolean>(false);
   const [pickTargetChangeId, setPickTargetChangeId] = useState<string>('');
   const [rebindId, setRebindId] = useState<string | null>(null);
@@ -694,68 +565,6 @@ export function ReviewShell({
   useEffect(() => {
     setEditingChangeOwnerId(null);
   }, [expandedId]);
-
-  const [dirHandle, setDirHandle] = useState<any | null>(null);
-  const [writeState, setWriteState] = useState<'idle' | 'writing' | 'saved' | 'needs-auth' | 'readonly'>(() =>
-    typeof window.showDirectoryPicker === 'function' ? 'needs-auth' : 'readonly'
-  );
-  const flushSeqRef = useRef<number>(0);
-  const [statusNotice, setStatusNotice] = useState<string>('');
-
-  useEffect(() => {
-    if (!statusNotice) return;
-    const isWarn = /选错目录|已被外部修改|未能写入|未完成|不匹配/.test(statusNotice);
-    const timer = window.setTimeout(() => setStatusNotice(''), isWarn ? 6000 : 3000);
-    return () => window.clearTimeout(timer);
-  }, [statusNotice]);
-  const [hasPendingLocalDraft, setHasPendingLocalDraft] = useState<boolean>(() => {
-    try {
-      return Boolean(localStorage.getItem(draftStorageKey));
-    } catch {
-      return false;
-    }
-  });
-  const lastLoadedUpdatedAtRef = useRef<Record<string, string>>({});
-
-  useEffect(() => {
-    const updatedMap: Record<string, string> = {};
-    const itemsBaseline: Record<string, Record<string, CommentItem>> = {};
-    const initialDirty: Record<string, Set<string>> = {};
-
-    for (const [mod, file] of Object.entries(initialData.commentsByModule || {})) {
-      updatedMap[mod] = file.updatedAt || '';
-      itemsBaseline[mod] = buildItemMap(file.items);
-    }
-    for (const [mod, memFile] of Object.entries(commentsByModuleRef.current || {})) {
-      const baseMap = itemsBaseline[mod] || {};
-      const memMap = buildItemMap(memFile.items);
-      const dirtySet = new Set<string>();
-      for (const item of memFile.items || []) {
-        const baseItem = baseMap[item.id];
-        if (!baseItem || !areItemsEquivalent(baseItem, item)) {
-          dirtySet.add(item.id);
-        }
-      }
-      for (const baseItem of Object.values(baseMap)) {
-        if (!memMap[baseItem.id]) {
-          dirtySet.add(baseItem.id);
-        }
-      }
-      if (dirtySet.size > 0) initialDirty[mod] = dirtySet;
-    }
-
-    lastLoadedUpdatedAtRef.current = updatedMap;
-    loadedItemsByModuleRef.current = itemsBaseline;
-    dirtyItemIdsByModuleRef.current = initialDirty;
-  }, [initialData]);
-
-  useEffect(() => {
-    return () => {
-      for (const timer of Object.values(debounceTimersRef.current)) {
-        window.clearTimeout(timer);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -778,89 +587,6 @@ export function ReviewShell({
       window.removeEventListener('mouseup', onUp);
     };
   }, []);
-
-  const syncBaselineFromDisk = useCallback(async (handle: any) => {
-    try {
-      const commentsDir = await handle.getDirectoryHandle('comments', { create: true });
-      const modules = new Set<string>([
-        ...Object.keys(initialData.commentsByModule || {}),
-        ...Object.keys(commentsByModuleRef.current || {}),
-      ]);
-      const nextSnapshot: Record<string, ModuleCommentFile> = { ...commentsByModuleRef.current };
-      let changed = false;
-
-      for (const mod of modules) {
-        try {
-          const fh = await commentsDir.getFileHandle(`${mod}.json`, { create: false });
-          const file = await fh.getFile();
-          const text = await file.text();
-          if (!text.trim()) continue;
-          const diskData = JSON.parse(text) as ModuleCommentFile;
-          const hasModDirty = (dirtyItemIdsByModuleRef.current[mod]?.size || 0) > 0;
-          if (hasModDirty) {
-            // 本地存在未写盘脏编辑时保留原比较基线，避免恢复授权后跳过三方合并直接覆盖磁盘
-            continue;
-          }
-          lastLoadedUpdatedAtRef.current[mod] = diskData.updatedAt || '';
-          loadedItemsByModuleRef.current[mod] = buildItemMap(diskData.items);
-          if (diskData.updatedAt !== nextSnapshot[mod]?.updatedAt) {
-            nextSnapshot[mod] = diskData;
-            changed = true;
-          }
-        } catch {
-          // 磁盘尚无该模块文件时跳过
-        }
-      }
-      if (changed) {
-        commentsByModuleRef.current = nextSnapshot;
-        setCommentsByModule(nextSnapshot);
-      }
-    } catch {
-      // 忽略首次读取失败
-    }
-  }, [initialData]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (typeof window.showDirectoryPicker !== 'function') {
-        if (!cancelled) setWriteState('readonly');
-        return;
-      }
-      const saved = await getSavedHandle(pathKey);
-      if (!saved || cancelled) return;
-      try {
-        const perm = await saved.queryPermission({ mode: 'readwrite' });
-        if (perm === 'granted') {
-          const check = await validatePrototypeDirectory(saved, initialData.systemName, initialData.endType);
-          if (!check.ok) {
-            await deleteSavedHandle(pathKey);
-            if (!cancelled) {
-              setDirHandle(null);
-              setWriteState('needs-auth');
-              setStatusNotice(check.reason);
-            }
-            return;
-          }
-          if (!cancelled) {
-            setDirHandle(saved);
-            setWriteState('saved');
-            await syncBaselineFromDisk(saved);
-          }
-          return;
-        }
-        if (!cancelled) {
-          setDirHandle(saved);
-          setWriteState('needs-auth');
-        }
-      } catch {
-        if (!cancelled) setWriteState('needs-auth');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [pathKey, syncBaselineFromDisk]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -918,350 +644,13 @@ export function ReviewShell({
 
   useEffect(() => {
     const onHash = () => {
+      if (adapter) { if (adapter.currentRole) setRole(adapter.currentRole()); if (adapter.currentSurface) setActiveSurface(adapter.currentSurface()); setCurrentHash(adapter.currentRoute()); setPageState(adapter.getState?.() || 'default'); return; }
       if (window.location.hash.startsWith('#/')) setCurrentHash(window.location.hash);
     };
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('prototype:render', onHash);
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('prototype:render', onHash); };
   }, []);
-
-  const persistModuleToDisk = useCallback(
-    async (handle: any, moduleName: string, customNotice?: string, seq?: number) => {
-      const startedAt = Date.now();
-      setWriteState('writing');
-      try {
-        const commentsDir = await handle.getDirectoryHandle('comments', { create: true });
-        const fileHandle = await commentsDir.getFileHandle(`${moduleName}.json`, { create: true });
-        let diskData: ModuleCommentFile | null = null;
-        try {
-          const file = await fileHandle.getFile();
-          const text = await file.text();
-          if (text.trim()) {
-            try {
-              diskData = JSON.parse(text);
-            } catch {
-              setStatusNotice(`本地文件 comments/${moduleName}.json 格式损坏，已停止写入以防覆盖丢失`);
-              setWriteState('needs-auth');
-              return false;
-            }
-          }
-        } catch {
-          diskData = null;
-        }
-
-        const latestModuleData = commentsByModuleRef.current[moduleName] || {
-          schemaVersion: 1,
-          module: moduleName,
-          updatedAt: new Date().toISOString(),
-          items: [],
-        };
-        const diskUpdatedAt = diskData?.updatedAt || '';
-        const expectedPrev = lastLoadedUpdatedAtRef.current[moduleName] || '';
-        let finalModuleData = latestModuleData;
-
-        if (diskData && diskUpdatedAt && expectedPrev && diskUpdatedAt !== expectedPrev) {
-          const dirtyIds = dirtyItemIdsByModuleRef.current[moduleName] || new Set<string>();
-          const baselineMap = loadedItemsByModuleRef.current[moduleName] || {};
-          const localMap = buildItemMap(latestModuleData.items);
-          const diskMap = buildItemMap(diskData.items);
-
-          let conflictTitle = '';
-          for (const id of dirtyIds) {
-            const baseItem = baselineMap[id];
-            const diskItem = diskMap[id];
-            const localItem = localMap[id];
-            if (!baseItem || !diskItem) continue;
-            if (diskItem.updatedAt === baseItem.updatedAt) continue;
-            const diskChanged = !areItemsEquivalent(diskItem, baseItem);
-            if (diskChanged && (!localItem || !areItemsEquivalent(localItem, diskItem))) {
-              conflictTitle = diskItem.title || diskItem.target?.label || id;
-              break;
-            }
-          }
-
-          if (conflictTitle) {
-            setStatusNotice(`气泡「${conflictTitle}」在本地文件已被外部修改（可能刚由 AI 更新），请先刷新页面后再编辑`);
-            setWriteState('needs-auth');
-            return false;
-          }
-
-          const mergedItems: CommentItem[] = [];
-          const seenIds = new Set<string>();
-          for (const diskItem of diskData.items || []) {
-            seenIds.add(diskItem.id);
-            if (dirtyIds.has(diskItem.id)) {
-              const localItem = localMap[diskItem.id];
-              if (localItem) mergedItems.push(localItem);
-            } else {
-              mergedItems.push(diskItem);
-            }
-          }
-          for (const localItem of latestModuleData.items || []) {
-            if (!seenIds.has(localItem.id) && dirtyIds.has(localItem.id)) {
-              mergedItems.push(localItem);
-            }
-          }
-
-          finalModuleData = {
-            schemaVersion: diskData.schemaVersion || 1,
-            module: moduleName,
-            updatedAt: new Date().toISOString(),
-            items: mergedItems,
-          };
-          const syncedAll = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
-          commentsByModuleRef.current = syncedAll;
-          setCommentsByModule(syncedAll);
-        }
-
-        const writable = await fileHandle.createWritable();
-        await writable.write(JSON.stringify(finalModuleData, null, 2) + '\n');
-        await writable.close();
-
-        lastLoadedUpdatedAtRef.current[moduleName] = finalModuleData.updatedAt;
-        loadedItemsByModuleRef.current[moduleName] = buildItemMap(finalModuleData.items);
-        const flushedUpdatedAt = new Map(finalModuleData.items.map((it) => [it.id, it.updatedAt]));
-        const latestNowMap = buildItemMap(commentsByModuleRef.current[moduleName]?.items);
-        const nextDirtySet = new Set<string>();
-        for (const id of dirtyItemIdsByModuleRef.current[moduleName] || []) {
-          const curItem = latestNowMap[id];
-          if (curItem && curItem.updatedAt !== flushedUpdatedAt.get(id)) {
-            nextDirtySet.add(id);
-          }
-        }
-        dirtyItemIdsByModuleRef.current[moduleName] = nextDirtySet;
-
-        const fullSnapshot = { ...commentsByModuleRef.current, [moduleName]: finalModuleData };
-        commentsByModuleRef.current = fullSnapshot;
-
-        let baseOfflineMeta: PrototypeOfflineData = initialData;
-        try {
-          const prevOfflineHandle = await handle.getFileHandle('offline-data.js', { create: false });
-          const prevOfflineText = await (await prevOfflineHandle.getFile()).text();
-          const prefix = 'window.__PROTOTYPE_DATA__ = ';
-          const pIdx = prevOfflineText.indexOf(prefix);
-          if (pIdx !== -1) {
-            const parsedDisk = JSON.parse(prevOfflineText.slice(pIdx + prefix.length).trim().replace(/;\s*$/, ''));
-            if (
-              parsedDisk &&
-              parsedDisk.systemName === initialData.systemName &&
-              parsedDisk.endType === initialData.endType
-            ) {
-              baseOfflineMeta = parsedDisk;
-            }
-          }
-        } catch {
-          // 忽略旧 offline-data 读取失败，回落 initialData
-        }
-
-        const offlinePayload: PrototypeOfflineData = { ...baseOfflineMeta, commentsByModule: fullSnapshot };
-        const offlineHandle = await handle.getFileHandle('offline-data.js', { create: true });
-        const offlineWritable = await offlineHandle.createWritable();
-        await offlineWritable.write(
-          `// AUTO-GENERATED FILE — DO NOT EDIT MANUALLY\nwindow.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};\n`
-        );
-        await offlineWritable.close();
-
-        const hasAnyDirty = Object.values(dirtyItemIdsByModuleRef.current).some((set) => set && set.size > 0);
-        if (!hasAnyDirty) {
-          localStorage.removeItem(draftStorageKey);
-          setHasPendingLocalDraft(false);
-        } else {
-          try {
-            localStorage.setItem(draftStorageKey, JSON.stringify(fullSnapshot));
-            setHasPendingLocalDraft(true);
-          } catch {
-            // 忽略超限
-          }
-        }
-        const elapsed = Date.now() - startedAt;
-        if (elapsed < 220) {
-          await new Promise((resolve) => window.setTimeout(resolve, 220 - elapsed));
-        }
-        if (seq === undefined || seq === flushSeqRef.current) {
-          setWriteState('saved');
-        }
-        setStatusNotice(customNotice || `已保存到本地文件 comments/${moduleName}.json`);
-        return true;
-      } catch (err: any) {
-        setWriteState('needs-auth');
-        setStatusNotice(`未能写入本地文件夹（已临时存在浏览器里）: ${err?.message || '请点“关联目录保存”授权'}`);
-        return false;
-      }
-    },
-    [draftStorageKey, initialData]
-  );
-
-  const enqueueModuleFlush = useCallback(
-    (handle: any, moduleName: string, options?: { debounceMs?: number; customNotice?: string }) => {
-      const debounceMs = options?.debounceMs ?? 0;
-      const customNotice = options?.customNotice;
-      const seq = ++flushSeqRef.current;
-      setWriteState('writing');
-
-      const prevTimer = debounceTimersRef.current[moduleName];
-      if (prevTimer) {
-        window.clearTimeout(prevTimer);
-        delete debounceTimersRef.current[moduleName];
-      }
-
-      const pushToQueue = () => {
-        const task = writeQueueRef.current.then(async () => {
-          await persistModuleToDisk(handle, moduleName, customNotice, seq);
-        });
-        writeQueueRef.current = task.catch(() => {});
-        return task;
-      };
-
-      if (debounceMs > 0) {
-        return new Promise<void>((resolve) => {
-          debounceTimersRef.current[moduleName] = window.setTimeout(() => {
-            delete debounceTimersRef.current[moduleName];
-            pushToQueue().finally(resolve);
-          }, debounceMs);
-        });
-      }
-      return pushToQueue();
-    },
-    [persistModuleToDisk]
-  );
-
-  const handleConnectDirectory = async () => {
-    if (typeof window.showDirectoryPicker !== 'function') {
-      setStatusNotice('当前浏览器不支持直接写入文件夹，请用 Chrome / Edge 或点“导出”');
-      return;
-    }
-    const pickerId = makePickerId(`${initialData.systemName}::${initialData.endType}`);
-    const pickDirectory = async () => {
-      try {
-        return await window.showDirectoryPicker!({ id: pickerId, mode: 'readwrite' });
-      } catch (err: any) {
-        if (err?.name === 'AbortError') throw err;
-        return await window.showDirectoryPicker!({ mode: 'readwrite' });
-      }
-    };
-    try {
-      let handle = dirHandle;
-      if (handle) {
-        const perm = await handle.requestPermission({ mode: 'readwrite' });
-        if (perm === 'granted') {
-          const checkOld = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
-          if (!checkOld.ok) {
-            await deleteSavedHandle(pathKey);
-            setDirHandle(null);
-            handle = await pickDirectory();
-          }
-        } else {
-          handle = await pickDirectory();
-        }
-      } else {
-        handle = await pickDirectory();
-      }
-
-      const check = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
-      if (!check.ok) {
-        await deleteSavedHandle(pathKey);
-        setDirHandle(null);
-        setWriteState('needs-auth');
-        setStatusNotice(check.reason);
-        return;
-      }
-
-      await saveHandle(pathKey, handle);
-      setDirHandle(handle);
-      await handle.getDirectoryHandle('comments', { create: true });
-
-      const dirtyModules = Object.entries(dirtyItemIdsByModuleRef.current)
-        .filter(([, set]) => set && set.size > 0)
-        .map(([mod]) => mod);
-
-      if (dirtyModules.length > 0) {
-        for (const mod of dirtyModules) {
-          await enqueueModuleFlush(handle, mod, { debounceMs: 0 });
-        }
-      } else if (hasPendingLocalDraft) {
-        for (const mod of Object.keys(commentsByModuleRef.current)) {
-          await enqueueModuleFlush(handle, mod, { debounceMs: 0 });
-        }
-      } else {
-        await syncBaselineFromDisk(handle);
-        setWriteState('saved');
-        setStatusNotice('已关联本地规则文件，后续改动将自动保存');
-      }
-    } catch (err: any) {
-      if (err?.name !== 'AbortError') setStatusNotice(`未完成目录关联: ${err?.message || err}`);
-    }
-  };
-
-  const commitModuleUpdate = useCallback(
-    async (
-      moduleName: string,
-      updater: (prev: CommentItem[]) => CommentItem[],
-      noticeOrOptions?: string | { notice?: string; debounceMs?: number }
-    ) => {
-      const opts = typeof noticeOrOptions === 'string' ? { notice: noticeOrOptions } : noticeOrOptions || {};
-      const customNotice = opts.notice;
-      const debounceMs = opts.debounceMs ?? 0;
-
-      const nowIso = new Date().toISOString();
-      const prevAll = commentsByModuleRef.current;
-      const prevMod = prevAll[moduleName] || {
-        schemaVersion: 1,
-        module: moduleName,
-        updatedAt: nowIso,
-        items: [],
-      };
-      const prevItems = prevMod.items || [];
-      const nextItems = updater(prevItems);
-      const updatedModule: ModuleCommentFile = { ...prevMod, updatedAt: nowIso, items: nextItems };
-      const nextAll = { ...prevAll, [moduleName]: updatedModule };
-
-      const prevMap = buildItemMap(prevItems);
-      const nextMap = buildItemMap(nextItems);
-      const dirtySet = dirtyItemIdsByModuleRef.current[moduleName] || new Set<string>();
-      for (const item of nextItems) {
-        const prevItem = prevMap[item.id];
-        if (!prevItem || !areItemsEquivalent(prevItem, item)) {
-          dirtySet.add(item.id);
-        }
-      }
-      for (const prevItem of prevItems) {
-        if (!nextMap[prevItem.id]) {
-          dirtySet.add(prevItem.id);
-        }
-      }
-      dirtyItemIdsByModuleRef.current[moduleName] = dirtySet;
-
-      commentsByModuleRef.current = nextAll;
-      setCommentsByModule(nextAll);
-      try {
-        localStorage.setItem(draftStorageKey, JSON.stringify(nextAll));
-        setHasPendingLocalDraft(true);
-      } catch {
-        // 忽略超限
-      }
-
-      if (dirHandle) {
-        try {
-          const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-          if (perm === 'granted') {
-            await enqueueModuleFlush(dirHandle, moduleName, { debounceMs, customNotice });
-            return;
-          }
-        } catch {
-          // 回落提示关联文件夹
-        }
-      }
-      if (typeof window.showDirectoryPicker === 'function') {
-        setWriteState('needs-auth');
-        const guideAction = dirHandle ? '恢复保存' : '关联目录保存';
-        setStatusNotice(
-          customNotice
-            ? `${customNotice} · 目前仅暂存浏览器，点右上角“${guideAction}”选中当前文件夹即可写入本地文件`
-            : `改动目前仅暂存浏览器，请点右上角“${guideAction}”选中当前原型文件夹，即可写入本地文件`
-        );
-      }
-    },
-    [dirHandle, draftStorageKey, enqueueModuleFlush]
-  );
 
   const matchesFilter = useCallback(
     (c: CommentItem) => {
@@ -1291,18 +680,10 @@ export function ReviewShell({
     [matchesFilter, showBaselineGhost, canShowLiveOverlay, getItemMergeMeta]
   );
 
-  const allActiveItems = useMemo(() => {
-    const out: { module: string; item: CommentItem; indexInRoute: number }[] = [];
-    for (const [mod, file] of Object.entries(commentsByModule)) {
-      const perRouteCount: Record<string, number> = {};
-      for (const item of file.items || []) {
-        if (item.deleted) continue;
-        perRouteCount[item.route] = (perRouteCount[item.route] || 0) + 1;
-        out.push({ module: mod, item, indexInRoute: perRouteCount[item.route] });
-      }
-    }
-    return out;
-  }, [commentsByModule]);
+  const allActiveItems = useMemo(
+    () => numberReview(initialData, commentsByModule, ledger).rows,
+    [initialData, commentsByModule, ledger]
+  );
 
   const filteredRoutes = useMemo(() => {
     if (mergeFilter === 'all' && selectedSprint === '全部批次' && selectedChangeId === 'ALL') return routes;
@@ -1366,13 +747,13 @@ export function ReviewShell({
   const filteredRouteSet = useMemo(() => new Set(filteredRoutes.map((r) => r.route)), [filteredRoutes]);
 
   useEffect(() => {
-    if (pickMode || filteredRoutes.length === 0) return;
+    if (adapter?.independentNavigation || pickMode || filteredRoutes.length === 0) return;
     if (!filteredRoutes.some((r) => r.route === currentHash)) {
       setActiveSurface(null);
       setExpandedId(null);
       navigate(filteredRoutes[0].route);
     }
-  }, [pickMode, filteredRoutes, currentHash, navigate]);
+  }, [adapter?.independentNavigation, pickMode, filteredRoutes, currentHash, navigate]);
 
   const [bubblePositions, setBubblePositions] = useState<
     Record<string, { state: 'ok' | 'unmatched' | 'ambiguous' | 'hidden'; x: number; y: number; rect?: DOMRect }>
@@ -1417,6 +798,7 @@ export function ReviewShell({
       { state: 'ok' | 'unmatched' | 'ambiguous' | 'hidden'; x: number; y: number; rect?: DOMRect }
     > = {};
     const placed: { x: number; y: number }[] = [];
+    const dock = document.querySelector('[data-float-dock="true"]')?.getBoundingClientRect();
     const STEP = 28;
     for (const { item } of currentRouteItems) {
       const requiredSurface = item.target.surface || null;
@@ -1444,10 +826,16 @@ export function ReviewShell({
       else if (matches.length > 1) next[item.id] = { state: 'ambiguous', x: 0, y: 0 };
       else {
         const rect = matches[0].getBoundingClientRect();
-        const baseX = Math.max(18, Math.min(window.innerWidth - 22, rect.right - 4));
+        const baseX = Math.max(18, Math.min(window.innerWidth - 22, rect.right - (adapter?.renderPin ? 17 : 4)));
         const baseY = Math.max(18, Math.min(window.innerHeight - 22, rect.top - 4));
+        if (adapter?.renderPin && !requiredSurface) {
+          const clip = matches[0].closest('.screen')?.getBoundingClientRect();
+          if (rect.bottom < Math.max(0,clip?.top || 0) || rect.top > Math.min(window.innerHeight,clip?.bottom ?? window.innerHeight)) {
+            next[item.id] = {state:'hidden',x:0,y:0}; continue;
+          }
+        }
         let x = baseX;
-        let y = baseY;
+        let y = avoidReviewDock(x, baseY, dock);
         if (isVisibleInScope(item)) {
           for (let attempt = 0; attempt < 12; attempt++) {
             const overlaps = placed.some((p) => Math.hypot(p.x - x, p.y - y) < STEP);
@@ -1476,17 +864,20 @@ export function ReviewShell({
   recomputePositionsRef.current = recomputePositions;
 
   useEffect(() => {
+    const onRender = () => window.requestAnimationFrame(recomputePositions);
+    window.addEventListener('prototype:render',onRender);
     const raf = window.requestAnimationFrame(recomputePositions);
     const timer = window.setTimeout(recomputePositions, 80);
     window.addEventListener('resize', recomputePositions);
     window.addEventListener('scroll', recomputePositions, true);
     return () => {
+      window.removeEventListener('prototype:render',onRender);
       window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       window.removeEventListener('resize', recomputePositions);
       window.removeEventListener('scroll', recomputePositions, true);
     };
-  }, [recomputePositions, commentsByModule, role, activeTab, currentHash, activeSurface, pageState, isVisibleInScope]);
+  }, [recomputePositions, drawerPinned, drawerOpen, floatPos, commentsByModule, role, activeTab, currentHash, activeSurface, pageState, isVisibleInScope]);
 
   // 清单点击跨页/弹窗切换后，用响应式 locateReq 状态确保等待 DOM 渲染完毕后精准定位 + 就近弹卡片
   useEffect(() => {
@@ -1500,6 +891,7 @@ export function ReviewShell({
     const expectedSurface = entry.item.target.surface || null;
     if (expectedSurface !== activeSurface) return;
 
+    let expandTimer: number | undefined;
     const timer = window.setTimeout(() => {
       let targetEl: HTMLElement | null = null;
       try {
@@ -1510,7 +902,7 @@ export function ReviewShell({
       }
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-        window.setTimeout(() => {
+        expandTimer = window.setTimeout(() => {
           recomputePositionsRef.current();
           const rect = targetEl!.getBoundingClientRect();
           setPulseBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
@@ -1526,7 +918,10 @@ export function ReviewShell({
         setLocateReq(null);
       }
     }, 90);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(expandTimer);
+    };
   }, [locateReq, currentHash, activeSurface, pageState, allActiveItems]);
 
   // 拾取模式 capture 拦截并即时在控件右上角生成 SVG 气泡（不弹窗打断连续点选）
@@ -1556,7 +951,7 @@ export function ReviewShell({
       e.stopPropagation();
 
       const extracted = anchorFor(el, activeTab);
-      if (!extracted || !activeRoute) return;
+      if (!extracted || !activeRoute) { setStatusNotice('无法唯一定位，请补充稳定控件标识后重新关联'); return; }
 
       if (rebindId) {
         if (rebindConsumed) return;
@@ -1571,7 +966,7 @@ export function ReviewShell({
             (prev) =>
               prev.map((item) =>
                 item.id === targetRebindId
-                  ? { ...item, target: extracted, status: 'pending', updatedAt: new Date().toISOString() }
+                  ? { ...item, target: adapter?.snapshot ? {...extracted, recordId: adapter.snapshot(), when: 'state:' + pageState} : extracted, status: 'pending', updatedAt: new Date().toISOString() }
                   : item
               ),
             `气泡已重绑至「${extracted.label}」`
@@ -1650,8 +1045,9 @@ export function ReviewShell({
       const newId = `cmt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
       const newComment: CommentItem = {
         id: newId,
+        ...(adapter?.renderPin ? {number: 1 + Math.max(0,...Object.values(commentsByModuleRef.current).flatMap(file => file.items.map(it => it.number || 0)))} : {}),
         route: activeRoute.route,
-        target: extracted,
+        target: adapter?.snapshot ? {...extracted, recordId: adapter.snapshot(), when: 'state:' + pageState} : extracted,
         title: extracted.label,
         body: '',
         changeId: resolvedChangeId,
@@ -1746,11 +1142,10 @@ export function ReviewShell({
   };
 
   const handleLocateBubble = (item: CommentItem) => {
-    // 1. 立即收起清单与菜单，避免遮挡跳转后的页面或抽屉
+    // 1. 固定时保留清单及滚动位置，方便连续审阅。
     setPickMode(false);
     setPickTargetChangeId('');
     setRebindId(null);
-    setDrawerOpen(false);
     setOpenMenu(null);
     setExpandedId(null);
 
@@ -1762,7 +1157,10 @@ export function ReviewShell({
     }
 
     // 3. 切换路由、状态预设与目标抽屉/弹窗
-    if (item.route !== currentHash) {
+    if (adapter) {
+      if (!adapter.navigate(item.route, item.target)) {setStatusNotice('当前页面尚有未保存内容，或账号无权查看该记录。'); return;}
+      setCurrentHash(adapter.currentRoute());
+    } else if (item.route !== currentHash) {
       navigate(item.route);
     }
     if (item.target.when && item.target.when.startsWith('state:')) {
@@ -1778,26 +1176,9 @@ export function ReviewShell({
     }
 
     // 4. 触发响应式定位（由 locateReq useEffect 在 DOM 渲染稳妥后滚动居中并打开就近浮窗）
+    if (!drawerPinned) setDrawerOpen(false);
+    setLocatedItem(item.id);
     setLocateReq({ id: item.id, nonce: Date.now() });
-  };
-
-  const handleExportPatch = () => {
-    const blob = new Blob([JSON.stringify(commentsByModule, null, 2)], { type: 'application/json;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `comments-patch-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-
-  const handleResetLocalDraft = () => {
-    localStorage.removeItem(draftStorageKey);
-    dirtyItemIdsByModuleRef.current = {};
-    const resetData = initialData.commentsByModule || {};
-    commentsByModuleRef.current = resetData;
-    setHasPendingLocalDraft(false);
-    setCommentsByModule(resetData);
-    setStatusNotice('已清空浏览器临时草稿，恢复为磁盘原始气泡数据');
   };
 
   const expandedEntry = useMemo(
@@ -1812,36 +1193,11 @@ export function ReviewShell({
     return base.filter((x) => isVisibleInScope(x.item));
   }, [allActiveItems, scopeAllRoutes, filteredRouteSet, activeRoute, isVisibleInScope]);
 
-  const drawerStats = useMemo(() => {
-    const statusCounts: Record<CommentStatus, number> = {
-      pending: 0,
-      confirmed: 0,
-      'needs-review': 0,
-      question: 0,
-    };
-    const stageCounts = { draft: 0, synced: 0, live: 0 };
-    for (const { item } of visibleListItems) {
-      statusCounts[item.status] = (statusCounts[item.status] || 0) + 1;
-      const st = getItemMergeMeta(item).stage;
-      stageCounts[st] = (stageCounts[st] || 0) + 1;
-    }
-    return { statusCounts, stageCounts };
-  }, [visibleListItems, getItemMergeMeta]);
-
-  const drawerFilteredItems = useMemo(
-    () =>
-      visibleListItems.filter(({ item }) => {
-        if (drawerStatusFilter && item.status !== drawerStatusFilter) return false;
-        if (drawerStageFilter && getItemMergeMeta(item).stage !== drawerStageFilter) return false;
-        return true;
-      }),
-    [visibleListItems, drawerStatusFilter, drawerStageFilter, getItemMergeMeta]
-  );
 
   const activeExpandedTargetRect = expandedEntry ? bubblePositions[expandedEntry.item.id]?.rect : undefined;
 
   return (
-    <div className="h-screen w-screen overflow-hidden">
+    <div className="h-screen w-screen overflow-hidden" data-review-list={drawerOpen && !pureMode ? 'open' : 'closed'}>
       {/* 100% 全屏业务页面容器（零非研发占位，从 y=0 贴顶铺满） */}
       {activeRoute ? (
         renderPage({
@@ -1902,7 +1258,7 @@ export function ReviewShell({
           style={{ top: floatPos.top, right: floatPos.right }}
           className="fixed z-[45] select-none"
         >
-          <div className="flex h-9 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/95 px-2 text-xs text-slate-700 shadow-lg backdrop-blur">
+          <div className="flex min-h-9 items-center gap-1 rounded-lg border border-slate-200/90 bg-white/95 px-2 text-xs text-slate-700 shadow-lg backdrop-blur">
             <button
               type="button"
               title="按住拖拽移动浮栏位置"
@@ -1927,7 +1283,7 @@ export function ReviewShell({
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
-              <span>{selectedChangeId === 'ALL' ? selectedSprint : selectedChangeId}</span>
+              <span>{selectedChangeId === 'ALL' ? sprintLabel(selectedSprint) : selectedChangeId}</span>
               {scopeStatusBadge && (
                 <span
                   className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium leading-none ${scopeStatusBadge.textClass}`}
@@ -1953,7 +1309,7 @@ export function ReviewShell({
 
             <span className="mx-0.5 h-4 w-px bg-slate-200" />
 
-            <button
+            {canEdit && <button
               type="button"
               onClick={handleToggleAddMode}
               className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition ${
@@ -1962,12 +1318,13 @@ export function ReviewShell({
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               {pickMode ? '退出打点(Esc)' : '添加气泡'}
-            </button>
+            </button>}
 
             <button
               type="button"
               onClick={() => {
                 setOpenMenu(null);
+                if (!drawerOpen) setExpandedId(null);
                 setDrawerOpen((v) => !v);
               }}
               className={`inline-flex items-center gap-1 rounded px-2 py-1 transition hover:bg-slate-100 ${
@@ -1978,50 +1335,7 @@ export function ReviewShell({
               清单({visibleListItems.length})
             </button>
 
-            {writeState === 'readonly' ? (
-              <button
-                type="button"
-                onClick={handleExportPatch}
-                title="当前浏览器不支持直接写入磁盘，点此导出气泡补丁文件"
-                className="inline-flex items-center gap-1 rounded px-2 py-1 text-slate-600 hover:bg-slate-100"
-              >
-                <FileDown className="h-3.5 w-3.5" />
-                导出
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleConnectDirectory}
-                title={
-                  writeState === 'writing'
-                    ? '正在将改动写入本地规则文件...'
-                    : writeState === 'saved'
-                      ? '已关联本地文件夹：网页上修改或新增的气泡都会自动写入本地规则文件'
-                      : dirHandle
-                        ? '浏览器重开后安全权限已复位，点一下恢复自动保存（无需重找目录）'
-                        : `点此选中当前“${initialData.endType}”文件夹并授权，即可将改动自动写回本地规则文件（双击 file:// 重开受浏览器安全策略限制需重新授权）`
-                }
-                className={`inline-flex items-center gap-1 rounded px-2 py-1 transition ${
-                  writeState === 'writing'
-                    ? 'bg-blue-50 text-[#409EFF]'
-                    : writeState === 'saved'
-                      ? 'text-emerald-700 hover:bg-emerald-50'
-                      : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                }`}
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                <span>
-                  {writeState === 'writing'
-                    ? '保存中'
-                    : writeState === 'saved'
-                      ? '已保存'
-                      : dirHandle
-                        ? '恢复保存'
-                        : '关联目录保存'}
-                </span>
-              </button>
-            )}
-
+            {saveStatus}
             <button
               type="button"
               onClick={() => {
@@ -2087,7 +1401,7 @@ export function ReviewShell({
                   >
                     {sprintOptions.map((sp) => (
                       <option key={sp} value={sp}>
-                        {sp}
+                        {sprintLabel(sp)}
                       </option>
                     ))}
                   </select>
@@ -2116,9 +1430,12 @@ export function ReviewShell({
                     </div>
                     <select
                       className="h-8 w-full rounded border border-slate-300 bg-white px-2"
-                      value={activeRoute?.route || ''}
+                      value={filteredRouteSet.has(currentHash) ? currentHash : ''}
                       onChange={(e) => navigate(e.target.value)}
                     >
+                      {!filteredRouteSet.has(currentHash) && (
+                        <option value="" disabled>选择筛选范围内的页面</option>
+                      )}
                       {filteredRoutes.map((r) => (
                         <option key={r.route} value={r.route}>
                           {r.module} / {r.title}
@@ -2144,7 +1461,7 @@ export function ReviewShell({
           {openMenu === 'view' && (
             <div className="mt-1.5 w-72 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-xl">
               <div className="mb-2 flex items-center justify-between font-semibold text-slate-800">
-                <span>视角与页面状态预设</span>
+                <span>切换身份</span>
                 <button type="button" onClick={() => setOpenMenu(null)} className="text-slate-400 hover:text-slate-700">
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -2155,7 +1472,7 @@ export function ReviewShell({
                   <select
                     className="h-8 w-full rounded border border-slate-300 bg-white px-2"
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
+                    onChange={(e) => {setRole(e.target.value); adapter?.setRole?.(e.target.value);}}
                   >
                     {roles.map((r) => (
                       <option key={r} value={r}>
@@ -2164,32 +1481,12 @@ export function ReviewShell({
                     ))}
                   </select>
                 </div>
-                {activeRoute?.states?.length ? (
-                  <div>
-                    <span className="mb-1 block text-slate-500">页面状态预设</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeRoute.states.map((st) => (
-                        <button
-                          key={st.key}
-                          type="button"
-                          onClick={() => setPageState(st.key)}
-                          className={`rounded border px-2 py-1 transition ${
-                            pageState === st.key
-                              ? 'border-[#409EFF] bg-[#ecf3ff] font-medium text-[#409EFF]'
-                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          {st.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+
                 {hasPendingLocalDraft && (
                   <div className="border-t border-slate-100 pt-2">
                     <button
                       type="button"
-                      onClick={handleResetLocalDraft}
+                      disabled={writeState==='writing'} onClick={handleResetLocalDraft}
                       className="text-[11px] text-rose-600 hover:underline"
                     >
                       清空浏览器临时草稿（恢复为磁盘原数据）
@@ -2264,6 +1561,9 @@ export function ReviewShell({
             </div>
           )}
 
+          {writeState==='failed' && saveError && (
+            <div role="alert" className="mt-1.5 max-w-[460px] rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-800">{saveError}</div>
+          )}
           {statusNotice && (
             <div className="mt-1.5 flex max-w-[460px] items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-900/90 px-3 py-1.5 text-[11px] text-white shadow-md">
               <span>{statusNotice}</span>
@@ -2318,6 +1618,8 @@ export function ReviewShell({
               key={item.id}
               data-review-ui="true"
               data-bubble-pin="true"
+              data-status={item.status}
+              data-comment-number={indexInRoute}
               type="button"
               onClick={() => setExpandedId(isActive ? null : item.id)}
               title={`${indexInRoute}. ${item.title} (${meta.label})`}
@@ -2331,7 +1633,7 @@ export function ReviewShell({
                 !isMatchedFilter ? 'opacity-45' : ''
               } ${isActive ? 'scale-110' : ''}`}
             >
-              {indexInRoute}
+              {adapter?.renderPin ? adapter.renderPin(item, indexInRoute) : indexInRoute}
             </button>
           );
         })}
@@ -2341,27 +1643,27 @@ export function ReviewShell({
         <div
           data-review-ui="true"
           data-bubble-popover="true"
-          style={computePopoverStyle(bubblePositions[expandedEntry.item.id])}
+          style={computePopoverStyle(bubblePositions[expandedEntry.item.id], drawerOpen && drawerPinned)}
           className="fixed z-50 max-w-[calc(100vw-24px)] rounded-lg border border-slate-200 bg-white p-4 shadow-2xl"
         >
-          <div className="mb-2 flex items-start justify-between gap-2">
+          <div className="comment-head mb-2 flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-1.5">
+              <div className="comment-heading flex items-center gap-1.5">
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1a2b4a] text-[11px] font-bold text-white">
                   {expandedEntry.indexInRoute}
                 </span>
                 <span className="text-sm font-semibold text-slate-900">
-                  {expandedEntry.item.title || expandedEntry.item.target.label}
+                  {expandedEntry.item.title || expandedEntry.item.target.label}{taskNames(initialData.taskCatalogs||[],expandedEntry.item.id).map(name=><small className="dev-task-label block" key={name}>{name}</small>)}
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+              <div className="comment-meta mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                 <span className={`rounded border px-1.5 py-0.5 ${STATUS_META[expandedEntry.item.status].badgeClass}`}>
                   {STATUS_META[expandedEntry.item.status].label}
                 </span>
                 {(() => {
                   const isDraftStage = getItemMergeMeta(expandedEntry.item).stage === 'draft';
                   const canSwitchChange =
-                    isDraftStage &&
+                    canEdit && isDraftStage &&
                     (activeChanges.length > 1 ||
                       (activeChanges.length === 1 && activeChanges[0].changeId !== expandedEntry.item.changeId));
                   const needsAssignFromLive =
@@ -2446,7 +1748,7 @@ export function ReviewShell({
                     );
                   }
                   return (
-                    <span className="inline-flex items-center gap-1">
+                    <span className="comment-owner inline-flex items-center gap-1">
                       <span>单号：{expandedEntry.item.changeId}</span>
                       {canSwitchChange && (
                         <button
@@ -2476,8 +1778,8 @@ export function ReviewShell({
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-1">
-              <button
+            <div className="comment-tools flex items-center gap-1">
+              {canEdit && <button
                 type="button"
                 title="删除气泡"
                 onClick={async () => {
@@ -2495,9 +1797,11 @@ export function ReviewShell({
                 className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
               >
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </button>}
               <button
                 type="button"
+                title="关闭标注"
+                aria-label="关闭标注"
                 onClick={() => setExpandedId(null)}
                 className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -2506,14 +1810,17 @@ export function ReviewShell({
             </div>
           </div>
 
+          {expandedEntry.item.reviewReason && typeof expandedEntry.item.basis?.body === 'string' && (
+            <details className="mb-2 text-xs"><summary>原确认文字</summary><p className="whitespace-pre-wrap">{String(expandedEntry.item.basis.body)}</p></details>
+          )}
           {expandedEntry.item.reviewReason && (
-            <div className="mb-2 flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-xs text-rose-700">
+            <div className="comment-reason mb-2 flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-xs text-rose-700">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span>{expandedEntry.item.reviewReason}</span>
             </div>
           )}
 
-          <textarea
+          <textarea aria-label="标注正文" readOnly={!canEdit}
             className="h-32 w-full resize-y rounded border border-slate-200 p-2 text-xs leading-relaxed text-slate-800 focus:border-[#409EFF] focus:outline-none"
             placeholder="输入备注或简要要求，然后回 AI 对话窗口说“生成刚才添加的气泡”"
             value={expandedEntry.item.body}
@@ -2560,7 +1867,7 @@ export function ReviewShell({
             }}
           />
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+          {canEdit && <div className="comment-actions mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <div className="flex items-center gap-1.5">
               {expandedEntry.item.status === 'confirmed' ? (
                 <button
@@ -2582,7 +1889,12 @@ export function ReviewShell({
               ) : (
                 <button
                   type="button"
-                  onClick={() =>
+                  disabled={!expandedEntry.item.body?.trim()}
+                  title={!expandedEntry.item.body?.trim() ? '请填写业务规则再确认' : undefined}
+                  onClick={() => {
+                    const body = expandedEntry.item.body.trim();
+                    if (!body || (/^\d+$|待拍板|方案[AB]|还是.*执行/.test(body) &&
+                        !window.confirm('正文可能是测试值或未定方案。已核实业务上下文并确认采用吗？'))) return;
                     commitModuleUpdate(expandedEntry.module, (prev) =>
                       prev.map((c) =>
                         c.id === expandedEntry.item.id
@@ -2595,9 +1907,9 @@ export function ReviewShell({
                             }
                           : c
                       )
-                    )
-                  }
-                  className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
+                    );
+                  }}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   确认此条
@@ -2636,139 +1948,19 @@ export function ReviewShell({
               <Target className="h-3.5 w-3.5" />
               重新关联
             </button>
-          </div>
+          </div>}
         </div>
       )}
 
-      {/* 右侧悬浮规则气泡清单 */}
       {!pureMode && drawerOpen && (
-        <aside
-          data-review-ui="true"
-          data-comment-drawer="true"
-          className="fixed right-0 top-0 z-40 flex h-screen w-[340px] flex-col border-l border-slate-200 bg-white shadow-2xl"
-        >
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 text-xs font-semibold">
-            <span>
-              规则气泡清单 ({drawerFilteredItems.length}
-              {drawerFilteredItems.length !== visibleListItems.length ? `/${visibleListItems.length}` : ''})
-            </span>
-            <div className="flex items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-1 font-normal text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={!scopeAllRoutes}
-                  onChange={(e) => setScopeAllRoutes(!e.target.checked)}
-                />
-                只看当前页
-              </label>
-              <button type="button" onClick={() => setDrawerOpen(false)} className="text-slate-400 hover:text-slate-700">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 border-b border-slate-200 bg-slate-50/70 px-3 py-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['pending', 'confirmed', 'needs-review', 'question'] as CommentStatus[]).map((stKey) => {
-                const stMeta = STATUS_META[stKey];
-                const count = drawerStats.statusCounts[stKey] || 0;
-                const active = drawerStatusFilter === stKey;
-                return (
-                  <button
-                    key={stKey}
-                    type="button"
-                    onClick={() => setDrawerStatusFilter((prev) => (prev === stKey ? null : stKey))}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] leading-none transition ${stMeta.badgeClass} ${
-                      active ? 'font-semibold ring-1 ring-[#409EFF]' : count === 0 ? 'opacity-55 hover:opacity-90' : 'hover:opacity-90'
-                    }`}
-                  >
-                    <span>{stMeta.label}</span>
-                    <span className="tabular-nums font-semibold">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { key: 'draft', label: '草稿中', dotClass: 'bg-amber-500', textClass: 'text-amber-700' },
-                  { key: 'synced', label: '已入规格', dotClass: 'bg-[#409EFF]', textClass: 'text-[#409EFF]' },
-                  { key: 'live', label: '已上线', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-                ] as const
-              ).map((stageOpt) => {
-                const count = drawerStats.stageCounts[stageOpt.key] || 0;
-                const active = drawerStageFilter === stageOpt.key;
-                return (
-                  <button
-                    key={stageOpt.key}
-                    type="button"
-                    onClick={() => setDrawerStageFilter((prev) => (prev === stageOpt.key ? null : stageOpt.key))}
-                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-1 text-[11px] font-medium leading-none transition ${stageOpt.textClass} ${
-                      active
-                        ? 'bg-white shadow-sm ring-1 ring-[#409EFF]'
-                        : count === 0
-                          ? 'opacity-55 hover:bg-white/70'
-                          : 'hover:bg-white/80'
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${stageOpt.dotClass}`} />
-                    <span>{stageOpt.label}</span>
-                    <span className="tabular-nums">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex-1 space-y-2 overflow-y-auto p-3">
-            {drawerFilteredItems.map(({ item, indexInRoute }) => {
-              const meta = STATUS_META[item.status] || STATUS_META.pending;
-              const mergeMeta = getItemMergeMeta(item);
-              const routeMeta = routes.find((r) => r.route === item.route);
-              const itemTitle = item.title || item.target.label;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleLocateBubble(item)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-left transition hover:border-[#409EFF] hover:bg-blue-50/30"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span title={itemTitle} className="min-w-0 flex-1 truncate font-semibold text-slate-900">
-                      {indexInRoute}. {itemTitle}
-                    </span>
-                    <span
-                      className={`shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] leading-none ${meta.badgeClass}`}
-                    >
-                      {meta.label}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600">
-                    <span className="shrink-0 whitespace-nowrap rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium leading-none text-slate-700">
-                      {mergeMeta.sprint}
-                    </span>
-                    <span title={item.changeId} className="min-w-0 flex-1 truncate">
-                      {item.changeId}
-                    </span>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium leading-none ${mergeMeta.textClass}`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full ${mergeMeta.dotClass}`} />
-                      {mergeMeta.label}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-400">
-                    <span className="min-w-0 truncate">{routeMeta?.title || item.route}</span>
-                    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatUpdatedAt(item.updatedAt)}</span>
-                  </div>
-                </button>
-              );
-            })}
-            {drawerFilteredItems.length === 0 && (
-              <div className="py-8 text-center text-xs text-slate-400">当前筛选下暂无气泡</div>
-            )}
-          </div>
-        </aside>
+        <ReviewDrawer<CommentItem> showBatch={true} baselineScenes={renderScenes()} rows={visibleListItems}
+          tabs={catalog&&<div className="dev-view-switch"><button type="button" aria-pressed={taskView} onClick={()=>setTaskView(true)}>开发任务</button><button type="button" aria-pressed={!taskView} onClick={()=>setTaskView(false)}>全部标注</button></div>}
+          tasks={catalog&&taskView?(rows,limited)=><TaskGroups sceneLinks={renderScenes} catalog={catalog} end={initialData.endType} rows={rows} pageTitle={r=>routes.find(x=>x.route===r)?.title||r} locate={handleLocateBubble} limited={limited||!scopeAllRoutes||selectedChangeId!=='ALL'||mergeFilter!=='all'}/>:undefined} meta={getItemMergeMeta}
+          pageTitle={route=>routes.find(r=>r.route===route)?.title || route} time={formatUpdatedAt}
+          allPages={scopeAllRoutes} setAllPages={setScopeAllRoutes}
+          pinned={drawerPinned} setPinned={setDrawerPinned} current={expandedId || locatedItem}
+          close={()=>setDrawerOpen(false)} locate={handleLocateBubble}
+        />
       )}
     </div>
   );

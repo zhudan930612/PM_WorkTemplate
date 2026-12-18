@@ -9,7 +9,7 @@
 
 | 路径 | 内容定位 | 何时读取 |
 |---|---|---|
-| `.agents/skills/` | 10 个本地自包含工作流技能 | 见下方「本地技能」按对应场景按需触发 |
+| `.agents/skills/` | 10 个主流程技能和 5 个交付与迁移技能 | 见下方「本地技能」按对应场景按需触发 |
 | `.agents/tools/` | 原型编译器与治理校验脚本 | 供技能自动调用，或手动做 `pre-check / post-check / init-system` 兜底核验 |
 | [示例系统/](./示例系统/AGENTS.md) | 完整样板系统（`01～06` + 可双击静态原型） | 参考样板写法、体验静态原型或新增独立系统时对照 |
 
@@ -27,6 +27,11 @@
 | [opsx-sync](./.agents/skills/opsx-sync/SKILL.md) | 触发 `/opsx-sync`（同步原型/气泡进主干规格）时 | 按单号或 Sprint 生成 `变更摘要.md`、转正 `04` 并按双哈希与单条指纹增量更新 `模块规格.md`（`草稿中 → 已入规格`） |
 | [opsx-archive](./.agents/skills/opsx-archive/SKILL.md) | 触发 `/opsx-archive`（投产验收归档上线）时 | 自动销项关联确认气泡 `DEP`、合并生成单文件归档至 `05_历史归档/已合并变更/` 并清理 `03` 原目录（提交后由 `tag-prod` 打 `prod-*` 基线标签） |
 | [opsx-unsync](./.agents/skills/opsx-unsync/SKILL.md) | 触发 `/opsx-unsync`（仅已入规格单据彻底砍单废弃）时 | 通过 `cli.mjs unsync` 从主干与原型回退该单改动、置关联决策为`已废止`并合并生成单文件移入 `05_历史归档/已废弃变更/`（普通顺延禁用） |
+| [sprint-planning](./.agents/skills/sprint-planning/SKILL.md) | 版本排期 | 分配迭代、调整排期或核对延期范围时使用。 |
+| [development-tasks](./.agents/skills/development-tasks/SKILL.md) | 开发任务 | 把需求拆成可独立验收的任务、维护入口、气泡和关联场景时使用。 |
+| [prototype-verify](./.agents/skills/prototype-verify/SKILL.md) | 原型验收 | 按任务验证正常流程、权限、异常分支和标注覆盖时使用。 |
+| [prototype-publish](./.agents/skills/prototype-publish/SKILL.md) | 只读交付 | 制作内部评审只读包、核对交付清单或验证离线打开时使用。 |
+| [project-migration](./.agents/skills/project-migration/SKILL.md) | 旧项目迁移 | 存量目录迁入模板、拆分混杂资料或整理现行与历史版本时使用。 |
 
 ## 真值分工与按任务读取重心
 
@@ -34,7 +39,7 @@
 |---|---|---|
 | **需求澄清 / 功能设计 / 冲突评估** | 目标系统 `01_现行规格/`、`03_需求变更/`、`04_决策术语/`（先读 `术语与口径表.md` 与 `决策索引.md`，仅冲突或需看详细背景时按需展开 `DEC-*.md`）；评大方向先读 `产品定位.md` | **无需通读 `02_现行原型/` 源码**；`设计中` 变更与 `pending / needs-review / question` 气泡均视为未确认 |
 | **主干演进 vs 远期分支隔离** | 近期确认需求写入 `03_需求变更/{单号}-{简称}/需求草稿.md` | 纯咨询摸底不建包；几个月后的远期大探索走独立 `git worktree` 分支 |
-| **生产现网盘点 / 对外《用户操作手册》** | 按最新 `prod-*` Git 标签读取 `01_现行规格/`，并结合 `03_需求变更/` 排除未归档顺延项 | **禁读 `产品定位.md`**（防止内部战略与商业壁垒话术外泄） |
+| **生产现网盘点 / 对外《用户操作手册》** | 按系统执行 `prod-view`，仅采用可核验标签内已上线清单及其归档证据，缺少基线时说明无法还原 | **禁读 `产品定位.md`**（防止内部战略与商业壁垒话术外泄） |
 | **追溯历史 / 日常事务** | 历史改动查 `05_历史归档/已合并变更/`；规划与日常材料读写 `06_日常事务/` | 不把周报汇报当作已生效规则 |
 
 ## 常用脚本命令
@@ -58,7 +63,7 @@ node .agents/tools/opsx-cli/cli.mjs pre-check --system <系统名>
 node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名>
 
 # 5. 归档提交后在干净 main 上打生产基线标签 / 彻底砍单回退
-node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint <Sprint>
+node .agents/tools/opsx-cli/cli.mjs tag-prod --system <系统名> --sprint <Sprint>
 node .agents/tools/opsx-cli/cli.mjs unsync --system <系统名> --change <单号> --step <prep|finish>
 ```
 
@@ -70,3 +75,9 @@ node .agents/tools/opsx-cli/cli.mjs unsync --system <系统名> --change <单号
 - 起草期新术语与决策按需暂存同包 `术语与决策.md`，外部待沟通事项按需记入本包 `待沟通.md`，`/opsx-sync` 前禁止提前写入 `04_决策术语/`；归档前若本单有新增或调整术语与决策，统一维护同包 `术语与决策.md`（推翻旧决策时填 `替代旧决策`），由每次 `/opsx-sync` 单向同步至 `04_决策术语/` 与 `变更摘要.md`。
 - 严禁手改 `模块规格.md` 的 `<!-- AUTO-SYNC:START -->` 同步区、`04_决策术语/决策索引.md`，以及 `app.bundle.js`、`app.css`、`offline-data.js`。
 - 所有变更同步/归档必须指定具体单号或 Sprint，严禁对 `03_需求变更` 无差别一锅端批处理。
+
+## 评审与交付
+
+使用[任务与交付指南](使用指南.md#任务与交付)及示例系统验证。每条标注写清角色、对象、触发条件、结果和失败处理。统计明确计数单位、时间范围、去重与排除项。分页说明同值顺序和筛选重置。表单说明何时校验、能否提交和草稿去向。跨端核对同一笔业务的填报、审核和回看权限。示例数字不决定业务规则。
+
+按单保留人工正文、删除和复核记录。业务确认、写入规格、开发排期、生产发布单独记录。调试使用副本，禁止使用自动化代替人工确认。

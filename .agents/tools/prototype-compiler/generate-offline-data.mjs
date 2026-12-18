@@ -1,3 +1,4 @@
+import { numberReview } from '../lib/review-numbers.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +48,41 @@ function collectSyncedCommentMeta(systemDir) {
   return { syncedCommentIds: Array.from(syncedIds).sort(), syncedCommentFingerprints };
 }
 
-export function buildOfflineDataContent(endDir) {
+function readTaskCatalogs(systemDir) {
+  const root = path.join(systemDir, '06_日常事务', '版本排期');
+  if (!fs.existsSync(root)) return [];
+  const catalogs = fs.readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => path.join(root, entry.name, '开发任务.json'))
+    .filter(file => fs.existsSync(file))
+    .map(file => JSON.parse(readTextLF(file)));
+  const tasks = catalogs.flatMap(group => group.tasks);
+  // Resolve against the declared variants only, independent of batch order.
+  // Never silently drop a linked example when its source is moved or renamed.
+  for (const task of tasks) {
+    for (const ref of task.sceneRefs || []) {
+      const sources = tasks.filter(t => t.end === task.end && t.id === ref.task);
+      const scenes = sources[0]?.scenes?.filter(s => s.page === ref.page) || [];
+      if (sources.length !== 1 || !scenes.length || ref.states?.some(key => !scenes.some(s => s.state === key))) {
+        throw new Error(`请检查 ${task.end} 任务 ${task.id} 的关联场景，无法唯一找到 ${ref.task} / ${ref.page} / ${ref.states?.join('、') || '全部场景'}`);
+      }
+    }
+  }
+  return catalogs;
+}
+
+const ledgerPath = dir => path.join(dir, 'review-numbering.json');
+function readLedger(dir) {
+  const file = ledgerPath(dir);
+  return fs.existsSync(file) ? JSON.parse(readTextLF(file)) : {};
+}
+function saveLedger(dir, ledger) {
+  const file = ledgerPath(dir);
+  const text = JSON.stringify(ledger, null, 2) + '\n';
+  if (!fs.existsSync(file) || readTextLF(file) !== text) writeTextLF(file, text);
+}
+
+export function buildOfflineDataContent(endDir, persist = false) {
   const endType = path.basename(endDir);
   const systemDir = path.resolve(endDir, '..', '..');
   const systemName = path.basename(systemDir);
@@ -74,6 +109,7 @@ export function buildOfflineDataContent(endDir) {
     schemaVersion: 1,
     systemName,
     endType,
+    taskCatalogs: readTaskCatalogs(systemDir),
     routes,
     changes,
     syncedCommentIds,
@@ -81,12 +117,14 @@ export function buildOfflineDataContent(endDir) {
     commentsByModule,
   };
 
+  payload.numbering = numberReview(payload, commentsByModule, readLedger(endDir)).ledger;
+  if (persist) saveLedger(endDir, payload.numbering);
   return `// AUTO-GENERATED FILE — DO NOT EDIT MANUALLY\nwindow.__PROTOTYPE_DATA__ = ${JSON.stringify(payload, null, 2)};\n`;
 }
 
 export function generateOfflineDataForEndDir(endDir) {
   const outPath = path.join(endDir, 'offline-data.js');
-  const content = buildOfflineDataContent(endDir);
+  const content = buildOfflineDataContent(endDir, true);
   writeTextLF(outPath, content);
   return outPath;
 }
