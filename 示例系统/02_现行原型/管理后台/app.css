@@ -1,4 +1,4 @@
-/* build:src=sha256:84611a94f3bbade650cd7b2f3b213318a7a3c2aadef5b12a80b85a3dbf5af988,out=sha256:e21b378924d9a6071f14c0656e5f15496dedea1c4ae96ae7ec007f0728ea844f */
+/* build:src=sha256:831513a704af31c2160195ad953f12fca7152d53837aefd7279842d76f1fe300,out=sha256:27c09a3144bd867a6757357a690b5339ccc51a373bb56556949b5ca28f842950 */
 *, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -1616,6 +1616,14 @@ body {
 
 .disabled\:pointer-events-none:disabled {
   pointer-events: none;
+}
+
+.disabled\:cursor-not-allowed:disabled {
+  cursor: not-allowed;
+}
+
+.disabled\:opacity-40:disabled {
+  opacity: 0.4;
 }
 
 .disabled\:opacity-50:disabled {

@@ -94,12 +94,12 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
   const [toastMsg, setToastMsg] = useState('');
 
   const isDistrictAuditor = ctx.role === '区县审核员';
+  const authorized = useMemo(() => records.filter(r => isDistrictAuditor || r.street === '夏阳街道'), [records, isDistrictAuditor]);
 
   const visibleRecords = useMemo(() => {
     if (ctx.pageState === 'empty') return [];
-    return records
+    return authorized
       .filter((r) => {
-        if (!isDistrictAuditor && r.street !== '夏阳街道') return false;
         if (streetFilter !== '全部街镇' && r.street !== streetFilter) return false;
         if (statusFilter !== '全部' && r.status !== statusFilter) return false;
         if (keyword.trim()) {
@@ -112,17 +112,17 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
         const cmp = b.submittedAt.localeCompare(a.submittedAt);
         return cmp !== 0 ? cmp : a.code.localeCompare(b.code);
       });
-  }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
+  }, [authorized, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
 
   const activeCount = useMemo(
-    () => records.filter((r) => r.status === '待审核' || r.status === '退回补正').length,
-    [records]
+    () => authorized.filter((r) => r.status === '待审核' || r.status === '退回补正').length,
+    [authorized]
   );
-  const doneCount = useMemo(() => records.filter((r) => r.status === '已备案').length, [records]);
+  const doneCount = useMemo(() => authorized.filter((r) => r.status === '已备案').length, [authorized]);
 
   const drawerRecord = useMemo(
-    () => records.find((r) => r.id === ctx.selectedRecordId) || records[0],
-    [records, ctx.selectedRecordId]
+    () => authorized.find((r) => r.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : undefined),
+    [authorized, ctx.selectedRecordId]
   );
 
   const handleApprove = (id: string) => {
@@ -178,10 +178,10 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
             <span className="text-xs text-[#909399]">含待审核与退回补正单据</span>
           </div>
         </div>
-        <div className="rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
+        <div data-comment-anchor="kpi-month" className="rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
           <div className="text-xs text-[#909399]">本月累计申报</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-[#303133]">{records.length}</span>
+          <div data-comment-anchor="kpi-month-value" className="mt-1 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-[#303133]">{authorized.filter(r => r.submittedAt.startsWith('2026-12')).length}</span>
             <span className="text-xs text-[#909399]">当前视角：{ctx.role}</span>
           </div>
         </div>
@@ -198,7 +198,7 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
       <div className="rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <div className="mb-1 text-xs text-[#606266]">备案编号 / 工程名称</div>
+            <div data-comment-anchor="keyword-label" className="mb-1 text-xs text-[#606266]">备案编号 / 工程名称</div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" />
               <input
@@ -213,7 +213,7 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
           </div>
 
           <div>
-            <div className="mb-1 text-xs text-[#606266]">适用街镇</div>
+            <div data-comment-anchor="street-label" className="mb-1 text-xs text-[#606266]">适用街镇</div>
             <select
               aria-label="适用街镇"
               value={streetFilter}
@@ -252,6 +252,7 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
               查询
             </button>
             <button
+              data-comment-anchor="btn-reset"
               type="button"
               onClick={handleReset}
               className="inline-flex h-9 items-center gap-1 rounded border border-[#dcdfe6] bg-white px-3.5 text-sm text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]"
@@ -267,11 +268,11 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
       <div className="rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-baseline gap-2.5">
-            <span className="text-[15px] font-semibold text-[#303133]">工程备案列表</span>
+            <span data-comment-anchor="list-title" className="text-[15px] font-semibold text-[#303133]">工程备案列表</span>
             <span className="text-xs text-[#909399]">共 {visibleRecords.length} 条</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          {isDistrictAuditor && (<div className="flex items-center gap-2">
             <button
               type="button"
               data-change-id="0001-备案导出优化"
@@ -290,14 +291,14 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
               <Plus className="h-3.5 w-3.5" />
               新增备案
             </button>
-          </div>
+          </div>)}
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]">
               <tr>
-                <th className="px-4 py-3">备案编号</th>
+                <th data-comment-anchor="code-title" className="px-4 py-3">备案编号</th>
                 <th className="px-4 py-3">工程名称</th>
                 <th className="px-4 py-3">适用街镇</th>
                 <th className="px-4 py-3">工程类型</th>
@@ -309,12 +310,12 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
             </thead>
             <tbody className="divide-y divide-[#ebeef5]">
               {visibleRecords.map((item) => (
-                <tr key={item.id} className="hover:bg-[#f5f7fa]">
-                  <td className="px-4 py-3 font-mono text-xs text-[#606266]">{item.code}</td>
-                  <td className="px-4 py-3 font-medium text-[#409EFF]">{item.name}</td>
-                  <td className="px-4 py-3 text-[#606266]">{item.street}</td>
-                  <td className="px-4 py-3 text-[#606266]">{item.type}</td>
-                  <td className="px-4 py-3 text-[#606266]">{item.amountWan.toFixed(1)}</td>
+                <tr data-record-id={item.id} key={item.id} className="hover:bg-[#f5f7fa]">
+                  <td data-comment-anchor={`filing-${item.id}-code`} className="px-4 py-3 font-mono text-xs text-[#606266]">{item.code}</td>
+                  <td data-comment-anchor={`filing-${item.id}-name`} className="px-4 py-3 font-medium text-[#409EFF]">{item.name}</td>
+                  <td data-comment-anchor={`filing-${item.id}-street`} className="px-4 py-3 text-[#606266]">{item.street}</td>
+                  <td data-comment-anchor={`filing-${item.id}-type`} className="px-4 py-3 text-[#606266]">{item.type}</td>
+                  <td data-comment-anchor={`filing-${item.id}-amountWan`} className="px-4 py-3 text-[#606266]">{item.amountWan.toFixed(1)}</td>
                   <td className="px-4 py-3">
                     <Badge
                       variant={
@@ -328,7 +329,7 @@ export function FilingListPage({ ctx }: { ctx: ShellPageContext }) {
                       {item.status}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#909399]">{item.submittedAt}</td>
+                  <td data-comment-anchor={`filing-${item.id}-submittedAt`} className="px-4 py-3 text-xs text-[#909399]">{item.submittedAt}</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"

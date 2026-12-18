@@ -264,6 +264,7 @@ function anchorFor(rawTarget: Element, activeTab: string): CommentTarget | null 
       semanticEl.tagName.toLowerCase();
   }
 
+  if (!chosenSelector || /:nth-(of-type|child)/.test(chosenSelector)) return null;
   const surfaceHost = semanticEl.closest('[data-surface]');
   const surface = surfaceHost?.getAttribute('data-surface') || undefined;
   const tabHost = semanticEl.closest('[data-when-tab]');
@@ -271,6 +272,7 @@ function anchorFor(rawTarget: Element, activeTab: string): CommentTarget | null 
 
   return {
     selector: chosenSelector,
+    recordId: semanticEl.closest('[data-record-id]')?.getAttribute('data-record-id') || undefined,
     label: labelText || '交互控件',
     text: (semanticEl.textContent || '').trim().slice(0, 32) || undefined,
     surface,
@@ -949,7 +951,7 @@ export function ReviewShell({
       e.stopPropagation();
 
       const extracted = anchorFor(el, activeTab);
-      if (!extracted || !activeRoute) return;
+      if (!extracted || !activeRoute) { setStatusNotice('无法唯一定位，请补充稳定控件标识后重新关联'); return; }
 
       if (rebindId) {
         if (rebindConsumed) return;
@@ -1479,7 +1481,7 @@ export function ReviewShell({
                     ))}
                   </select>
                 </div>
-                
+
                 {hasPendingLocalDraft && (
                   <div className="border-t border-slate-100 pt-2">
                     <button
@@ -1887,7 +1889,12 @@ export function ReviewShell({
               ) : (
                 <button
                   type="button"
-                  onClick={() =>
+                  disabled={!expandedEntry.item.body?.trim()}
+                  title={!expandedEntry.item.body?.trim() ? '请填写业务规则再确认' : undefined}
+                  onClick={() => {
+                    const body = expandedEntry.item.body.trim();
+                    if (!body || (/^\d+$|待拍板|方案[AB]|还是.*执行/.test(body) &&
+                        !window.confirm('正文可能是测试值或未定方案。已核实业务上下文并确认采用吗？'))) return;
                     commitModuleUpdate(expandedEntry.module, (prev) =>
                       prev.map((c) =>
                         c.id === expandedEntry.item.id
@@ -1900,9 +1907,9 @@ export function ReviewShell({
                             }
                           : c
                       )
-                    )
-                  }
-                  className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
+                    );
+                  }}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   确认此条

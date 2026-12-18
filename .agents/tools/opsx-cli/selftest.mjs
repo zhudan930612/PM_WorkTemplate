@@ -89,6 +89,61 @@ function main() {
     mustPass(runGit(['add', '-A'], tmpRoot), 'git add baseline');
     mustPass(runGit(['commit', '-m', 'init'], tmpRoot), 'git commit baseline');
 
+    // #9 同一暂存内容不应随工作区变化。新增、删除、改名也按提交树核对。
+    const src = path.join(tmpRoot,'DemoSys','02_现行原型','管理后台','src');
+    const routes = path.join(src,'routes.ts');
+    const before = readTextLF(routes);
+    const staged = () => runNode(CLI_PATH,['lint','--staged'],tmpRoot);
+    writeTextLF(routes,before+'\n// staged\n');
+    mustPass(runGit(['add',routes],tmpRoot),'暂存路由');
+    writeTextLF(routes,before);
+    mustFail(staged(),'编译过期','部分暂存');
+    assert.equal(readTextLF(routes),before);
+    mustPass(runGit(['add',routes],tmpRoot),'还原暂存');
+    writeTextLF(routes,before+'\n// unstaged\n');
+    mustPass(staged(),'忽略未暂存修改');
+    assert.ok(readTextLF(routes).includes('unstaged'));
+    writeTextLF(routes,before);
+    const extra=path.join(src,'new-file.ts');
+    writeTextLF(extra,'// example\n');
+    mustPass(runGit(['add',extra],tmpRoot),'新增暂存');
+    fs.unlinkSync(extra);
+    mustFail(staged(),'编译过期','新增后工作区删除');
+    mustPass(runGit(['add','-A'],tmpRoot),'清理暂存');
+    const moved=path.join(src,'renamed.ts');
+    mustPass(runGit(['mv',routes,moved],tmpRoot),'改名');
+    fs.renameSync(moved,routes);
+    mustFail(staged(),null,'改名后恢复工作区');
+    mustPass(runGit(['add','-A'],tmpRoot),'还原文件名');
+
+    // #3 无页面规则与新增权限的正反例，#4 取消单、错误验收不能迁走原件。
+    const noUI=path.join(tmpRoot,'DemoSys','03_需求变更','0010-定时清理');
+    const bg=['--system','DemoSys','--change','0010'];
+    const call=(cmd,...extra)=>runNode(CLI_PATH,[cmd,...bg,...extra],tmpRoot);
+    writeTextLF(path.join(noUI,'需求草稿.md'),'---\nchangeId: 0010-定时清理\n变更状态: 设计中\n目标Sprint: S10\n---\n每晚清理过期申请。\n');
+    mustFail(call('sync-prep'),'全局规则.json','后台规则不可漏入');
+    const globalFile=path.join(noUI,'全局规则.json');
+    const row={module:'核心概览',id:'RULE-10',role:'后台任务',rule:'每晚23点清理过期申请',acceptance:'未过期申请保留'};
+    writeTextLF(globalFile,JSON.stringify([row,{...row,id:'PERM-03',role:'复核员',rule:'仅查看清理结果'}]));
+    mustPass(call('promote-draft'),'纯后台转正');
+    mustPass(call('post-check'),'纯后台入规');
+    const spec=path.join(tmpRoot,'DemoSys','01_现行规格','核心概览','模块规格.md');
+    const snapshot=readTextLF(spec);
+    assert.ok(snapshot.includes(row.rule));
+    writeTextLF(spec,snapshot.replace('每晚23点','每晚22点'));
+    mustFail(call('post-check'),'全局规则','规则正文漂移');
+    writeTextLF(spec,snapshot);
+    const card=path.join(noUI,'变更摘要.md');
+    const saved=readTextLF(card);
+    writeTextLF(card,saved.replace('已同步主干','已取消'));
+    writeTextLF(path.join(noUI,'evidence.txt'),'keep');
+    mustFail(call('archive'),'仅已同步主干','拒绝已取消');
+    assert.ok(fs.existsSync(path.join(noUI,'evidence.txt')));
+    writeTextLF(card,saved);
+    mustPass(call('unsync','--step','finish'),'无页面规则回退');
+    assert.ok(!readTextLF(spec).includes(row.rule));
+    assert.equal(mustPass(runNode(CLI_PATH,['next-id','--system','DemoSys'],tmpRoot),'不复用废弃号').trim(),'0011');
+
     // 4. S4 阻断测试 & S5 歧义匹配 / 待排期禁止
     const draftPendingDir = path.join(tmpRoot, 'DemoSys', '03_需求变更', '0004-阻断测试');
     writeTextLF(
@@ -200,6 +255,28 @@ function main() {
     ];
     writeTextLF(commentFile, JSON.stringify(cmtJson, null, 2) + '\n');
 
+    const depDir=path.join(tmpRoot,'DemoSys','03_需求变更','0002-概览增强');
+    const depFile=path.join(depDir,'待沟通.md');
+    const two=(command)=>runNode(CLI_PATH,[command,'--system','DemoSys','--change','0002'],tmpRoot);
+    writeTextLF(depFile,'| DEP-001 | 待回复 | 客户 | cmt-0002-01 | 问题 | 待回填 | 2026-12-07 |\n');
+    mustFail(two('promote-draft'),'绑定错误','缺少 DEP 不得销项');
+    assert.ok(readTextLF(depFile).includes('待回复'));
+    cmtJson.items[1].depId='DEP-001';
+    const validText=cmtJson.items[1].body;
+    cmtJson.items[1].body='  ';
+    writeTextLF(commentFile,JSON.stringify(cmtJson,null,2)+'\n');
+    mustFail(two('promote-draft'),'正文不能为空','空白确认拦截');
+    cmtJson.items[1].body=validText;
+    cmtJson.items[1].ruleRefs=['PERM-03'];
+    writeTextLF(commentFile,JSON.stringify(cmtJson,null,2)+'\n');
+    mustFail(two('sync-prep'),'权限断引','未声明权限');
+    writeTextLF(path.join(depDir,'全局规则.json'),JSON.stringify([{...row,id:'PERM-03',role:'复核员',rule:'查看最新待办'}]));
+    mustPass(two('sync-prep'),'本单权限预检');
+    const decisionSource=path.join(depDir,'术语与决策.md');
+    const originalDecision=readTextLF(decisionSource);
+    writeTextLF(decisionSource,originalDecision.replace('**DEC-0002-01','DEC-0002-01'));
+    mustFail(two('promote-draft'),'DEC-0002-01','格式漏读拦截');
+    writeTextLF(decisionSource,originalDecision);
     // 先同步 0002（此时 0001 是 设计中）
     mustPass(runNode(CLI_PATH, ['promote-draft', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'promote 0002');
     const overviewSpecPath = path.join(tmpRoot, 'DemoSys', '01_现行规格', '核心概览', '模块规格.md');
@@ -216,6 +293,19 @@ function main() {
     assert.ok(readTextLF(path.join(reviewDir, 'app.css')).includes('.review-drawer .list-filters'), '新系统缺少双行筛选样式');
     mustPass(runNode(CLI_PATH, ['stamp-sync', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'stamp 0002');
     mustPass(runNode(CLI_PATH, ['post-check', '--system', 'DemoSys', '--change', '0002-概览增强'], tmpRoot), 'post-check 0002');
+
+    assert.ok(readTextLF(depFile).includes('已确认'));
+    const stamped=readTextLF(overviewSpecPath);
+    assert.ok(stamped.includes(validText) && !stamped.includes('导出上限5000条'));
+    writeTextLF(decisionSource,originalDecision.replace('保留卡片。','删除卡片。'));
+    mustFail(two('promote-draft'),'正文冲突','同号异文拒绝');
+    writeTextLF(decisionSource,originalDecision);
+    writeTextLF(overviewSpecPath,stamped.replace(validText,'相反的规则'));
+    mustFail(runNode(CLI_PATH,['stamp-sync','--system','DemoSys','--routes','#/overview'],tmpRoot),'第五段原文','禁止错误重签');
+    mustFail(two('post-check'),'原文','逐条核验正文');
+    writeTextLF(overviewSpecPath,stamped);
+    mustPass(two('stamp-sync'),'重复签章');
+    assert.equal(readTextLF(overviewSpecPath),stamped);
 
     // 验证二次调整维护同包 术语与决策.md 后重跑 promote-draft：更新口径 + 自动替代旧决策
     const termDec0002Path = path.join(tmpRoot, 'DemoSys', '03_需求变更', '0002-概览增强', '术语与决策.md');
@@ -326,6 +416,11 @@ function main() {
     cmtJson.items = cmtJson.items.filter((x) => x.changeId !== '0002-概览增强');
     writeTextLF(commentFile, JSON.stringify(cmtJson, null, 2) + '\n');
     writeTextLF(overviewSpecPath, readTextLF(overviewSpecPath).replace('`cmt-0002-01`、', ''));
+    const failureFile=path.join(tmpRoot,'DemoSys','06_日常事务','fail.html');
+    writeTextLF(failureFile,'<html></html>');
+    mustFail(runNode(CLI_PATH,['unsync','--system','DemoSys','--change','0002','--step','finish'],tmpRoot),'散装HTML','失败不迁出原包');
+    assert.ok(fs.existsSync(depDir) && readTextLF(path.join(decDir04,dec202File)).includes('状态: 有效'));
+    fs.unlinkSync(failureFile);
     mustPass(
       runNode(CLI_PATH, ['unsync', '--system', 'DemoSys', '--change', '0002-概览增强', '--step', 'finish'], tmpRoot),
       'S7 unsync finish'
@@ -374,6 +469,17 @@ function main() {
       path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化', '待沟通.md'),
       `# 0001-导出优化 - 待沟通事项\n\n| 登记编号 | 状态 | 提问对象 | 关联气泡ID | 待沟通问题 | 外部答复与销项记录 | 更新日期 |\n|---|---|---|---|---|---|---|\n| \`DEP-001\` | 已确认 | 监管部门 | 无 | 单次导出上限是否固定 5000 条？ | 确认按 5000 条执行 | 2026-12-08 |\n`
     );
+    const scope=['--system','DemoSys','--change','0001'];
+    mustFail(runNode(CLI_PATH,['archive',...scope],tmpRoot),'缺少产品验收','未验收拦截');
+    mustPass(runNode(CLI_PATH,['handoff',...scope,'--init'],tmpRoot),'生成验收草稿');
+    const evidence=path.join(path.dirname(termDec0001Path),'产品验收.json');
+    const accepted=JSON.parse(readTextLF(evidence));
+    Object.assign(accepted,{变更差异:'新增导出',回归范围:'筛选',验收人:'隔离测试',实际上线:true});
+    writeTextLF(evidence,JSON.stringify(accepted));
+    mustFail(runNode(CLI_PATH,['archive',...scope],tmpRoot),'未通过','待处理拦截');
+    for (const row of accepted.用例) Object.assign(row,{前置条件:'有权限',结果:'通过'});
+    writeTextLF(evidence,JSON.stringify(accepted));
+    mustPass(runNode(CLI_PATH,['handoff',...scope,'--check'],tmpRoot),'验收覆盖');
     mustPass(runNode(CLI_PATH, ['archive', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'archive 0001');
     const archived0001File = fs
       .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更'))
@@ -397,10 +503,23 @@ function main() {
     // 工作区未提交时 tag-prod 必失败
     mustFail(runNode(CLI_PATH, ['tag-prod', '--sprint', '2026-S01'], tmpRoot), '工作区存在未提交改动', 'S8 脏工作区打标阻断');
     // 提交后干净 main 上 tag-prod 成功，再重复执行拒绝覆盖
+    const held=path.join(tmpRoot,'DemoSys','03_需求变更','0011-顺延功能','变更摘要.md');
+    writeTextLF(held,'---\nchangeId: 0011-顺延功能\n变更状态: 已同步主干\n目标Sprint: 2026-S01\n影响路由: [#/overview]\n---\n仅顺延单可见的功能说明\n');
+    mustPass(runNode(BUILD_PATH,['--system','DemoSys'],tmpRoot),'同页顺延');
     mustPass(runGit(['add', '-A'], tmpRoot), 'git add archive');
     mustPass(runGit(['commit', '-m', 'archive 0001'], tmpRoot), 'git commit archive');
-    mustPass(runNode(CLI_PATH, ['tag-prod', '--sprint', '2026-S01'], tmpRoot), 'S8 干净 main 打标');
-    mustFail(runNode(CLI_PATH, ['tag-prod', '--sprint', '2026-S01'], tmpRoot), '已存在', 'S8 禁止静默覆盖旧标签');
+    const partial=['tag-prod','--sprint','2026-S01'];
+    mustFail(runNode(CLI_PATH,partial,tmpRoot),'--deferred','禁止默认把同批在途当上线');
+    mustPass(runNode(CLI_PATH,[...partial,'--deferred','0011-顺延功能'],tmpRoot),'S8 干净 main 部分上线');
+    mustFail(runNode(CLI_PATH, [...partial,'--deferred','0011-顺延功能'], tmpRoot), '已存在', 'S8 禁止静默覆盖旧标签');
+
+    mustFail(runNode(CLI_PATH,['tag-prod','--sprint','2099-S99'],tmpRoot),'无对应归档','虚假生产基线');
+    const live=mustPass(runNode(CLI_PATH,['prod-view','--system','DemoSys'],tmpRoot),'还原生产基线');
+    assert.ok(live.includes('新增导出') && !live.includes('展示最新待办'));
+    assert.ok(live.includes('0011-顺延功能') && !live.includes('仅顺延单可见的功能说明'));
+    fs.mkdirSync(path.join(tmpRoot,'DemoSys2','01_现行规格'),{recursive:true});
+    mustFail(runNode(CLI_PATH,['prod-view','--system','DemoSys2'],tmpRoot),'无可核验','多系统隔离');
+    fs.rmdirSync(path.join(tmpRoot,'DemoSys2','01_现行规格'));
 
     // 10. S10 + S11 + CDN + 散装 HTML + 跨系统前缀 + 04 起草期污染 + --staged 历史冻结测试
     const bundlePath = path.join(tmpRoot, 'DemoSys', '02_现行原型', '管理后台', 'app.bundle.js');
@@ -477,7 +596,7 @@ function main() {
       'staged 篡改 05_历史归档 拦截'
     );
 
-    console.log('全部 10 组回归测试断言通过！');
+    console.log('原有场景与暂存、规则、决策、销项、回退及验收回归全部通过。');
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

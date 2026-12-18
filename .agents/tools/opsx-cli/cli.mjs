@@ -1,3 +1,7 @@
+import { archiveEvidence, review, releaseSystem, releasePlan, productionTag, showProduction } from './release.mjs';
+import { pageRules, rules, syncGlobal } from './rules.mjs';
+import { numbers, reserve, checkDecisions, rollbackDecisions } from './decisions.mjs';
+import { lintIndex, transition } from './snapshot.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -100,7 +104,8 @@ function parseModulePermIds(systemDir, modName) {
   const text = readTextLF(specPath);
   const startIdx = text.indexOf('<!-- AUTO-SYNC:START');
   const upper = startIdx !== -1 ? text.slice(0, startIdx) : text;
-  const matches = upper.match(/\bPERM-[A-Za-z0-9_-]+/g) || [];
+  const matches = [...upper.matchAll(/^\s*(?:\||-)\s*`?(PERM-[\w-]+)`?\s*(?:\||·)/gm)].map(m=>m[1]);
+  if (new Set(matches).size!==matches.length) throw Error('权限编号重复 '+modName);
   for (const id of matches) permIds.add(id);
   return permIds;
 }
@@ -127,6 +132,7 @@ function parseChangeExternalDeps(changeFolderPath, changeId = '') {
     if (cols.length < 6) continue;
     const depId = cols[0].replace(/`/g, '').trim();
     if (!depId || depId === '登记编号' || /^-+$/.test(depId)) continue;
+    if (deps.has(depId)) throw Error(changeId+' 待沟通.md 重复 '+depId);
     deps.set(depId, {
       depId,
       status: cols[1],
@@ -191,7 +197,7 @@ function findAutoResolvableDeps(sysDir, targetChanges) {
       if (!/^cmt-/.test(bubbleId)) continue;
       const confirmedItem = confirmedByChangeAndId.get(`${ch.changeId}::${bubbleId}`);
       if (!confirmedItem) continue;
-      if (confirmedItem.depId && confirmedItem.depId !== depId) continue;
+      if (!confirmedItem.body?.trim() || confirmedItem.depId !== depId) continue;
       matches.push({ change: ch, depId, bubbleId, confirmedItem });
     }
   }
@@ -429,7 +435,12 @@ function scanDataChangeIdsInFiles(endDir, pageFile) {
 }
 
 function resolveScopedRoutes(sysDir, flags) {
-  if (!flags?.change && !flags?.sprint && !flags?.routes) return null;
+  if (!flags?.pages && !flags?.change && !flags?.sprint && !flags?.routes) return null;
+  if (flags.pages && !flags.retiring) throw Error('--pages 仅供砍单收口');
+  if (flags.pages) {
+    const keys = new Set(String(flags.pages).split(','));
+    return { targetChanges:[],targetChangeIds:new Set(),includes:(end,route)=>keys.has(end+'::'+route) };
+  }
   if (flags.routes) {
     const scopedRoutes = new Set(
       String(flags.routes)
@@ -445,7 +456,9 @@ function resolveScopedRoutes(sysDir, flags) {
   const targetChangeIds = new Set(targetChanges.map((c) => c.changeId));
   if (flags.change) {
     if (targetChangeIds.size === 0) {
-      if (isReservedChangeId(flags.change)) {
+      if (flags.restore && readArchivedChanges(sysDir).some(ch=>ch.changeId===flags.change)) {
+        targetChangeIds.add(flags.change);
+      } else if (isReservedChangeId(flags.change)) {
         targetChangeIds.add(flags.change);
       } else {
         throw new Error(`未找到匹配变更单: ${flags.change}`);
@@ -520,7 +533,8 @@ function resolveScopedRoutes(sysDir, flags) {
     if (!registered.has(route)) throw new Error(`未找到声明的影响路由: ${route}`);
     for (const { end, module } of registered.get(route)) addPage(end, route, module);
   }
-  return { targetChanges, targetChangeIds, ends, modules, includes: (end, route) => pages.has(`${end}::${route}`) };
+  for (const ch of targetChanges) for (const row of rules(ch)) modules.add(row.module);
+  return { targetChanges, targetChangeIds, pages, ends, modules, includes: (end, route) => pages.has(`${end}::${route}`) };
 }
 
 function collectSystemAllChangeIds(sysDir) {
@@ -562,7 +576,7 @@ function runPreCheck(flags) {
   const systems = flags.system ? [flags.system] : listSystems(REPO_ROOT);
 
   const scopedSync = flags.mode === 'sync' && (flags.change || flags.sprint);
-  if (scopedSync && flags.routes) throw new Error('按单同步不能用 --routes 覆盖单据范围');
+  if (scopedSync && (flags.routes || flags.pages)) throw new Error('按单同步不能用 --routes 覆盖单据范围');
   if (!scopedSync) checkRepositoryLayout(errors);
 
   for (const sysName of systems) {
@@ -577,8 +591,28 @@ function runPreCheck(flags) {
     const { byChange: depsByChange } = collectAllChangeExternalDeps(changes);
     const endDirs = listEndDirs(sysDir);
     const scope = scopedSync ? resolveScopedRoutes(sysDir, flags) : null;
+    try { numbers(sysDir); } catch (err) { errors.push(err.message); }
     const checkedChanges = scope ? changes.filter(ch => scope.targetChangeIds.has(ch.changeId)) : changes;
-    if (scope && !scope.ends.size) errors.push('目标变更未关联可核对的原型页面');
+    const activeItems=endDirs.flatMap(end=>Object.values(collectModuleComments(end)).flatMap(m=>m.items.filter(i=>!i.deleted)));
+    for (const ch of checkedChanges) {
+      const deps=depsByChange.get(ch.changeId);
+      for (const dep of deps.values()) {
+        const label=ch.changeId+'/待沟通.md '+dep.depId;
+        if (!dep.bubbleId || dep.bubbleId==='无') {
+          if (dep.status!=='待回复' && (!dep.answer || /^(待回填|待定|无)$/.test(dep.answer))) errors.push(label+' 全局问题缺少结论');
+          continue;
+        }
+        const linked=activeItems.filter(i=>i.changeId===ch.changeId && (i.id===dep.bubbleId || i.depId===dep.depId));
+        if (linked.length!==1 || linked[0].id!==dep.bubbleId || linked[0].depId!==dep.depId)
+          errors.push(label+' 关联气泡缺失、重复或绑定错误 '+dep.bubbleId);
+      }
+    }
+    if (scope) for (const ch of checkedChanges) {
+      if (ch.hasSummary && ch.status!=='已同步主干') errors.push(ch.changeId+' 状态不允许同步');
+      if (!resolveScopedRoutes(sysDir,{change:ch.changeId}).ends.size && !rules(ch).length)
+        errors.push(ch.changeId+' 未关联可核对的原型页面，请在同包声明全局规则.json');
+      syncGlobal(sysDir,ch,'preview');
+    }
     if (scope) errors.push(...checkAutoSyncTamper(sysDir, sysName, scope));
     const mode = flags.mode || 'all';
     const permIdsByMod = new Map();
@@ -861,6 +895,13 @@ function runPreCheck(flags) {
             errors.push(`[检查3-非法状态] ${modName}/${item.id} status 非法 (${item.status})`);
           }
           if (item.deleted) continue;
+          if (item.status==='confirmed') {
+            if (!item.body?.trim()) errors.push(item.id+' 已确认正文不能为空');
+            else if (/^\s*\d+\s*$|待拍板|尚需明确|方案[AB]|还是.*执行/.test(item.body)) warnings.push(item.id+' 请复核数值或未收敛方案');
+          }
+          if (/nth-(of-type|child)/.test(item.target?.selector)) warnings.push(item.id+' 行列序号可能漂移，请重绑稳定锚点');
+          if (item.depId && activeMap.has(item.changeId) && depsByChange.get(item.changeId)?.get(item.depId)?.bubbleId!==item.id)
+            errors.push(item.id+' 与 '+item.depId+' 双向绑定不一致');
 
           if (
             !item.changeId ||
@@ -885,7 +926,8 @@ function runPreCheck(flags) {
 
           if (Array.isArray(item.ruleRefs)) {
             for (const ref of item.ruleRefs) {
-              if (/^PERM-/.test(ref) && !modPerms.has(ref)) {
+              if (/^PERM-/.test(ref) && !modPerms.has(ref) &&
+                !(mode!=='archive' && activeMap.has(item.changeId) && rules(activeMap.get(item.changeId)).some(r=>r.id===ref && r.module===modName))) {
                 errors.push(`[检查3-权限断引] ${modName}/${item.id} 引用了未在 模块规格.md 上半段定义的权限 ${ref}`);
               }
             }
@@ -903,7 +945,11 @@ function runPreCheck(flags) {
           } else if (anchorMatch) {
             const depFiles = collectRouteDependencyFiles(endDir, rObj.pageFile);
             const foundInClosure = depFiles.some((rel) =>
-              readTextLF(path.join(endDir, rel)).includes(anchorMatch[1])
+              ((source) => {
+                const record=item.target.recordId;
+                return source.includes(anchorMatch[1]) || (record && source.includes("'"+record+"'") &&
+                  source.includes(anchorMatch[1].replace(record,'${item.id}')));
+              })(readTextLF(path.join(endDir, rel)))
             );
             if (!foundInClosure) {
               errors.push(`[检查3-断联锚点] ${modName}/${item.id} 锚点 ${anchorMatch[1]} 未在 ${rObj.pageFile} 及其本地组件中找到`);
@@ -925,7 +971,7 @@ function runPreCheck(flags) {
               } else {
                 const changeDeps = depsByChange.get(item.changeId);
                 const dep = item.depId && changeDeps ? changeDeps.get(item.depId) : null;
-                if (!dep || dep.status !== '待回复') {
+                if (!dep || dep.bubbleId !== item.id || dep.status !== '待回复') {
                   errors.push(`[检查3-外部依赖缺失] ${modName}/${item.id} 状态为 question，但未在所在变更包 待沟通.md 中登记有效的 待回复 DEP编号`);
                 } else {
                   warnings.push(`[豁免提醒] ${item.changeId} 下 ${modName}/${item.id} 凭 ${item.depId} (待回复) 临时豁免通过 sync`);
@@ -975,8 +1021,22 @@ function runPreCheck(flags) {
           }
         }
 
+        for (const dep of depsByChange.get(ch.changeId).values()) {
+          if (dep.status==='已确认' && dep.bubbleId && dep.bubbleId!=='无') {
+            const item=activeItems.find(i=>i.changeId===ch.changeId && i.id===dep.bubbleId);
+            if (!item || /待拍板|需由.*拍板|尚需.*明确|方案[AB]|还是.*执行/.test(item.body))
+              errors.push(ch.changeId+' '+dep.depId+' '+dep.bubbleId+' 仍有候选口径');
+            const glossary=path.join(sysDir,'04_决策术语','术语与口径表.md');
+            if (fs.existsSync(glossary)) for (const [n,line] of readTextLF(glossary).split('\n').entries()) {
+              if (line.includes(ch.changeId) && line.includes(dep.depId) && /待.*拍板|待确认|待定/.test(line))
+                errors.push(ch.changeId+' '+dep.depId+' 术语与口径表.md:'+ (n+1)+' 仍待确认');
+            }
+          }
+        }
+        if (!fs.existsSync(path.join(ch.folderPath,'术语与决策.md'))) checkDecisions(sysDir,ch,[],true);
         if (fs.existsSync(path.join(ch.folderPath, '术语与决策.md'))) {
           const { termRows, decisions, unresolved } = parseTermAndDecisionSource(ch.folderPath);
+          checkDecisions(sysDir,ch,decisions,true);
           if (unresolved.length) errors.push(ch.changeId+' 尚有未核实的决策 '+unresolved.join('、'));
           for (const row of termRows) {
             const cleanName = row.term.replace(/`/g, '').trim();
@@ -1144,9 +1204,15 @@ function runPostCheck(flags) {
     const endDirs = listEndDirs(sysDir);
     const routeRegistry = new Map();
     const scope = resolveScopedRoutes(sysDir, flags);
-    const extraAllowed = scope ? [...scope.targetChangeIds] : [];
-    const allowedChangeIds = getSyncedChangeIdSet(sysDir, extraAllowed);
+    const allowedChangeIds = getSyncedChangeIdSet(sysDir);
 
+    for (const ch of scope?.targetChanges ?? readChanges(sysDir).filter(c=>c.hasSummary)) {
+      if (ch.hasSummary) {
+        syncGlobal(sysDir,ch,'check');
+        if ((ch.meta.全局规则||[]).join()!==rules(ch).map(r=>r.id).join()) errors.push(ch.changeId+' 摘要规则未同步');
+        if (!resolveScopedRoutes(sysDir,{change:ch.changeId}).ends.size && !rules(ch).length) errors.push(ch.changeId+' 缺少页面和全局规则');
+      }
+    }
     errors.push(...checkDerivedArtifacts(sysDir, sysName, scope));
     errors.push(...checkAutoSyncTamper(sysDir, sysName, scope));
 
@@ -1178,6 +1244,11 @@ function runPostCheck(flags) {
 
         // 检查作用域内已同步单的所有已确认气泡均已写进规格正文
         const modItems = reg.commentsByModule[modName]?.items || [];
+        const expected=pageRules(sec,modItems,allowedChangeIds);
+        if (!expected.valid) errors.push(modName+' '+sec.route+' 第五段原文或气泡指纹不一致，请按单同步');
+        for (const item of expected.confirmed) for (const ref of item.ruleRefs||[]) {
+          if (ref.startsWith('PERM-') && !parseModulePermIds(sysDir,modName).has(ref)) errors.push(item.id+' 未入规权限 '+ref);
+        }
         for (const item of modItems) {
           if (item.deleted || item.status !== 'confirmed' || item.route !== sec.route) continue;
           if (!isReservedChangeId(item.changeId) && !allowedChangeIds.has(item.changeId)) continue;
@@ -1264,8 +1335,12 @@ function runLint(flags) {
 
   // 4. 基于 Git 暂存区 diff 的流转保护（--staged）
   if (flags.staged) {
-    const diffRes = runGit(['diff', '--cached', '--name-status', '-z']);
-    if (diffRes.status === 0) {
+    const against=flags.base ? runGit(['rev-parse','--verify','--end-of-options',String(flags.base)+'^{commit}']) : null;
+    if (against && against.status!==0) throw Error('合并基准提交无效');
+    const baseline=against?.stdout.trim();
+    const diffRes = runGit(['diff', '--cached', '--no-renames', '--name-status', '-z',...(baseline?[baseline]:[]),'--']);
+    if (diffRes.status !== 0) throw Error('无法读取暂存变更');
+    {
       const tokens = diffRes.stdout.split('\0').filter(Boolean);
       const allowArchiveEdit = process.env.OPSX_ALLOW_ARCHIVE_EDIT === '1';
       let i = 0;
@@ -1303,7 +1378,7 @@ function runLint(flags) {
             const stagedJson = JSON.parse(stagedShow.stdout || '{}');
             let headConfirmed = new Set();
             if (code === 'M' && hasGitHead()) {
-              const headShow = runGit(['show', `HEAD:${normPath}`]);
+              const headShow = runGit(['show', `${baseline||'HEAD'}:${normPath}`]);
               if (headShow.status === 0) {
                 const headJson = JSON.parse(headShow.stdout || '{}');
                 headConfirmed = new Set(
@@ -1398,6 +1473,7 @@ function cmdSyncPrep(flags) {
 
   const sysDir = path.join(REPO_ROOT, flags.system);
   const scope = resolveScopedRoutes(sysDir, flags);
+  for (const ch of scope.targetChanges) for (const r of rules(ch)) console.log('全局规则',ch.changeId,r.module,r.id,r.rule);
 
   const pre = runPreCheck({ ...flags, mode: 'sync' });
   if (pre.warnings.length) {
@@ -1562,8 +1638,17 @@ function parseTermAndDecisionSource(folderPath) {
     }
   }
 
-  const declared = Array.from((decSectionMatch?.[1] || '').matchAll(/^(?:-\s+)?(?:\*\*)?(DEC-\d+-\d+)/gm), m=>m[1]);
-  const unresolved = declared.filter(id=>!decisions.some(d=>d.decId===id && d.decConclusion));
+  const unresolved = [];
+  const lines=sourceBody.split('\n');
+  const section=decSectionMatch?.[1]?.trim() || '';
+  const entries=section.split(/\n(?=-\s+|(?:\*\*)?DEC-)/).filter(Boolean);
+  for (const entry of entries) {
+    const id=entry.match(/^- \*\*(DEC-[\w-]+)[｜|]/)?.[1];
+    if ((id && decisions.some(d=>d.decId===id && d.decConclusion)) || entry.includes('{决策主题}') ||
+        /^(?:- )?(?:无|暂无)[。.]?$/.test(entry.trim())) continue;
+    unresolved.push((hasStandaloneFile?'术语与决策.md':'需求草稿.md')+':'+(1+lines.indexOf(entry.split('\n')[0]))+' '+entry.slice(0,60));
+  }
+  if (!decSectionMatch && /DEC-/.test(sourceBody) && hasStandaloneFile) unresolved.push('术语与决策.md 缺少规范的关键决策标题');
   return { hasStandaloneFile, termRows, decisions, unresolved };
 }
 
@@ -1659,8 +1744,9 @@ function cmdPromoteDraft(flags) {
   }
 
   for (const target of targets) {
-    const {hasStandaloneFile,unresolved}=parseTermAndDecisionSource(target.folderPath);
-    if (hasStandaloneFile && unresolved.length) throw Error(target.changeId+' 请先核实决策的有效范围和结论，按模板补齐或明确标为历史资料 '+unresolved.join('、'));
+    const {hasStandaloneFile,unresolved,decisions}=parseTermAndDecisionSource(target.folderPath);
+    checkDecisions(sysDir,target,decisions);
+    if (unresolved.length) throw Error(target.changeId+' 请先核实决策的有效范围和结论，按模板补齐或明确标为历史资料 '+unresolved.join('、'));
   }
   for (const target of targets) {
     autoResolveConfirmedDeps(sysDir, [target]);
@@ -1755,7 +1841,8 @@ function cmdPromoteDraft(flags) {
     const decIds = [...decIdSet];
 
     // 3. 收集受影响路由与模块并生成 变更摘要.md（含 data-change-id 与草稿预设路由）
-    const modulesSet = new Set();
+    syncGlobal(sysDir,target,'write');
+    const modulesSet = new Set(resolveScopedRoutes(sysDir,{change:target.changeId}).modules);
     const routesSet = new Set();
     if (fs.existsSync(draftPath)) {
       const parsedDraft = parseFrontmatter(readTextLF(draftPath));
@@ -1802,6 +1889,7 @@ function cmdPromoteDraft(flags) {
           影响模块: [...modulesSet],
           影响路由: [...routesSet],
           关联决策: decIds,
+          全局规则: rules(target).map(r=>r.id),
         },
         ['changeId', '变更状态', '目标Sprint', '影响模块', '影响路由', '关联决策']
       ) + summaryBody;
@@ -1820,7 +1908,7 @@ function cmdPromoteDraft(flags) {
 }
 
 function cmdStampSync(flags) {
-  if (!flags.change && !flags.sprint && !flags.routes && !flags.all) {
+  if (!flags.pages && !flags.change && !flags.sprint && !flags.routes && !flags.all) {
     throw new Error('stamp-sync 必须指定 --change <单号>、--sprint <Sprint>、--routes <路由列表> 或显式 --all，严禁无范围重签');
   }
   const systems = flags.system ? [flags.system] : listSystems(REPO_ROOT);
@@ -1832,8 +1920,8 @@ function cmdStampSync(flags) {
     const endDirs = listEndDirs(sysDir);
     const routeRegistry = new Map();
     const scope = flags.all ? null : resolveScopedRoutes(sysDir, flags);
-    const extraAllowed = scope ? [...scope.targetChangeIds] : [];
-    const allowedChangeIds = getSyncedChangeIdSet(sysDir, extraAllowed);
+    const allowedChangeIds = getSyncedChangeIdSet(sysDir);
+    if (scope?.targetChanges.some(ch=>!allowedChangeIds.has(ch.changeId))) throw Error('请先按单完成 promote-draft');
 
     for (const endDir of endDirs) {
       const endName = path.basename(endDir);
@@ -1859,15 +1947,10 @@ function cmdStampSync(flags) {
         if (!reg) continue;
 
         const modItems = reg.commentsByModule[reg.routeObj.module]?.items || [];
-        const bodyIds = new Set(sec.bodyText.match(/\bcmt-[a-zA-Z0-9_-]+/g) || []);
-        const confirmedItems = modItems.filter(
-          (c) =>
-            !c.deleted &&
-            c.status === 'confirmed' &&
-            c.route === sec.route &&
-            (isReservedChangeId(c.changeId) || allowedChangeIds.has(c.changeId)) &&
-            bodyIds.has(c.id)
-        );
+        if (flags.retiring) allowedChangeIds.delete(flags.retiring);
+        const {confirmed:confirmedItems,text:bodyText}=pageRules(sec,modItems,allowedChangeIds);
+        if (flags.routes && !flags.retiring && sec.bodyText!==bodyText)
+          throw Error(sec.route+' 第五段原文已变化，禁止仅重签，请用 --change 或 --sprint 同步');
         const itemPairs = confirmedItems
           .sort((a, b) => String(a.id).localeCompare(String(b.id)))
           .map((c) => `${c.id}:${computeCommentFingerprint(c)}`);
@@ -1878,24 +1961,17 @@ function cmdStampSync(flags) {
         }
         for (const c of confirmedItems) changeIdSet.add(c.changeId);
         if (scope) {
-          for (const cid of scope.targetChangeIds) changeIdSet.add(cid);
+          for (const cid of scope.targetChangeIds) if (scope.targetChanges.length<=1 || resolveScopedRoutes(sysDir,{change:cid}).includes(sec.endType,sec.route)) changeIdSet.add(cid);
         }
         const sortedChanges = [...changeIdSet].sort();
 
         const inHash = computeRouteInputHash(reg.endDir, reg.routeObj, reg.commentsByModule, allowedChangeIds);
-        const outHash = sha256Tag(sec.bodyText);
+        const outHash = sha256Tag(bodyText);
         const changesPart = sortedChanges.length ? `,changes=${sortedChanges.join(';')}` : '';
         const itemsPart = itemPairs.length ? `,items=${itemPairs.join(';')}` : '';
         const newStamp = `<!-- sync:input=${inHash},output=${outHash}${changesPart}${itemsPart} -->`;
 
-        const sectionChunk = text.slice(sec.absHeadingOffset, sec.absSectionEnd);
-        const stampRe = /^<!--\s*sync:[^\n>]+-->/m;
-        let updatedChunk;
-        if (stampRe.test(sectionChunk)) {
-          updatedChunk = sectionChunk.replace(stampRe, newStamp);
-        } else {
-          updatedChunk = sectionChunk.replace(sec.headingLine, `${sec.headingLine}\n${newStamp}`);
-        }
+        const updatedChunk = [sec.headingLine,newStamp,bodyText,'',''].join('\n');
         text = text.slice(0, sec.absHeadingOffset) + updatedChunk + text.slice(sec.absSectionEnd);
         stampedCount++;
       }
@@ -1922,6 +1998,7 @@ function cmdArchive(flags) {
     if (!fs.existsSync(path.join(ch.folderPath, '变更摘要.md'))) {
       throw new Error(`变更 ${ch.changeId} 尚未运行 sync 生成 变更摘要.md，不可直接归档`);
     }
+    if (ch.status !== '已同步主干') throw Error(ch.changeId+' 仅已同步主干可归档，当前为 '+ch.status);
     if (ch.sprint === '待排期') {
       throw new Error(`变更 ${ch.changeId} 目标Sprint 为 待排期，禁止归档上线`);
     }
@@ -1942,6 +2019,8 @@ function cmdArchive(flags) {
   }
 
   autoResolveConfirmedDeps(sysDir, preTargets);
+  const recheck=runPreCheck({...flags,mode:'archive'});
+  if (recheck.errors.length) throw Error(recheck.errors.join('\n'));
 
   const today = formatLocalDate();
   const sprintLabels = new Set();
@@ -1967,8 +2046,8 @@ function cmdArchive(flags) {
       }
     }
 
-    const headRev = hasGitHead() ? runGit(['rev-parse', '--short', 'HEAD']).stdout.trim() : 'uncommitted';
-    const tagName = `prod-${sprint}`;
+    const headRev = process.env.OPSX_BASE_REV || 'uncommitted';
+    const tagName = productionTag(flags.system,sprint);
     const summaryBody = summaryParsed.body.trim() || `- **变更原因**：${ch.title}`;
     const depFilePath = resolveDepFilePath(ch.folderPath);
     let depSectionBody = '- 无外部待确认项。';
@@ -1997,7 +2076,7 @@ function cmdArchive(flags) {
       `## 2. 最终确认气泡规则快照\n\n` +
       `${confirmedList.length ? confirmedList.join('\n') : '- 本次无独立确认气泡'}\n\n` +
       `## 3. 外部确认销项记录\n\n` +
-      `${depSectionBody}\n`;
+      `${depSectionBody}\n` + archiveEvidence(sysDir,ch);
 
     const archiveDestFile = path.join(sysDir, '05_历史归档', '已合并变更', `${today}-${ch.folderName}.md`);
     keepArchiveSource(sysDir, ch.folderPath, archiveDestFile, archivedContent);
@@ -2010,7 +2089,7 @@ function cmdArchive(flags) {
 
   const tagHints = [...sprintLabels]
     .filter((sp) => sp && sp !== '待排期')
-    .map((sp) => `node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint ${sp}`)
+    .map((sp) => `node .agents/tools/opsx-cli/cli.mjs tag-prod --system "${flags.system}" --sprint ${sp}`)
     .join(' && ');
   console.log(`\n归档文件已更新。请先 git add & git commit 归档改动，再执行打标命令：\n  ${tagHints || '（无有效 Sprint）'}`);
 }
@@ -2020,7 +2099,7 @@ function cmdTagProd(flags) {
   if (!sprint || sprint === '待排期') {
     throw new Error('tag-prod 必须指定有效 --sprint <Sprint>（禁止 待排期）');
   }
-  const requiredBranch = String(flags.branch || 'main').trim();
+  const requiredBranch = 'main';
   if (!hasGitHead()) {
     throw new Error('当前仓库尚无任何 Git 提交，请先提交后再执行 tag-prod');
   }
@@ -2030,15 +2109,23 @@ function cmdTagProd(flags) {
     throw new Error(`tag-prod 必须在 ${requiredBranch} 分支上执行（当前分支: ${currentBranch}）`);
   }
   const statusRes = runGit(['status', '--porcelain']);
-  if ((statusRes.stdout || '').trim() !== '') {
+  if (statusRes.status !== 0 || (statusRes.stdout || '').trim() !== '') {
     throw new Error('当前工作区存在未提交改动，请先完成 commit 再打生产基线标签');
   }
-  const tagName = `prod-${sprint}`;
+  const name=releaseSystem(flags);
+  const plan=releasePlan(name,sprint);
+  const tagName=productionTag(name,sprint);
+  plan.顺延=String(flags.deferred||'').split(',').filter(Boolean);
+  console.log(JSON.stringify(plan,null,2));
+  if (flags.preview) return;
+  const eligible=new Set([...plan.同批未发布,...plan.其他在途]);
+  if (plan.顺延.some(id=>!eligible.has(id)) || plan.同批未发布.some(id=>!plan.顺延.includes(id)))
+    throw Error('同批未发布单须用 --deferred 明确顺延，单号须与在途记录一致');
   const existsRes = runGit(['tag', '-l', tagName]);
-  if ((existsRes.stdout || '').trim() === tagName && !flags.force) {
-    throw new Error(`生产基线标签 ${tagName} 已存在，为防止静默覆盖历史基线已拒绝操作（如确认重打请加 --force）`);
+  if ((existsRes.stdout || '').trim() === tagName) {
+    throw new Error(`生产基线标签 ${tagName} 已存在，为防止静默覆盖历史基线已拒绝操作`);
   }
-  const tagArgs = flags.force ? ['tag', '-f', tagName] : ['tag', tagName];
+  const tagArgs = ['tag', '-a',tagName,'-m','OPSX-PROD\n'+JSON.stringify(plan)];
   const res = runGit(tagArgs);
   if (res.status !== 0) {
     throw new Error(`创建标签失败: ${res.stderr}`);
@@ -2056,16 +2143,23 @@ async function cmdUnsync(flags) {
     throw new Error(`unsync 需要唯一匹配的在途变更单: ${flags.change}`);
   }
   const target = targets[0];
+  if (target.status !== '已同步主干') throw Error('仅已同步主干可砍单');
   const summaryPath = path.join(target.folderPath, '变更摘要.md');
   if (!fs.existsSync(summaryPath)) {
     throw new Error(`${target.changeId} 尚无 变更摘要.md（仅处理已入规格单据）`);
   }
   const summaryParsed = parseFrontmatter(readTextLF(summaryPath));
-  const affectedRoutes = flags.routes
-    ? String(flags.routes).split(',').map((s) => s.trim()).filter(Boolean)
-    : Array.isArray(summaryParsed.data['影响路由'])
-      ? summaryParsed.data['影响路由'].map((r) => String(r).trim()).filter(Boolean)
-      : [];
+  const affected = resolveScopedRoutes(sysDir,{change:target.changeId}).pages;
+  for (const page of String(flags.pages || '').split(',').filter(Boolean)) affected.add(page);
+  for (const mod of parseModuleCatalog(sysDir).keys()) {
+    const file = path.join(sysDir,'01_现行规格',mod,'模块规格.md');
+    if (!fs.existsSync(file)) continue;
+    for (const sec of parseSyncSections(readTextLF(file)).sections) {
+      if (sec.recordedChanges.includes(target.changeId) || String(flags.routes||'').split(',').includes(sec.route))
+        affected.add(sec.endType+'::'+sec.route);
+    }
+  }
+  const affectedRoutes = [...affected];
   const decIds = Array.isArray(summaryParsed.data['关联决策']) ? summaryParsed.data['关联决策'] : [];
 
   // 收集原型中仍关联该单的气泡
@@ -2082,6 +2176,7 @@ async function cmdUnsync(flags) {
     }
   }
 
+  rollbackDecisions(sysDir,target,decIds,step==='finish');
   if (step === 'prep') {
     console.log(`=== unsync 回退准备清单：${target.changeId} ===`);
     console.log(`影响模块: ${(summaryParsed.data['影响模块'] || []).join('、') || '无'}`);
@@ -2093,7 +2188,7 @@ async function cmdUnsync(flags) {
     console.log('2. 回退 01_现行规格/{模块}/模块规格.md 上半段增量，并从受影响路由下半段移除该单规则；');
     console.log('3. 核对 04_决策术语/术语与口径表.md 中仅属本单的新增术语；');
     console.log(
-      `4. 完成后执行收口命令：\n   node .agents/tools/opsx-cli/cli.mjs unsync --system ${flags.system} --change ${target.changeId} --step finish${affectedRoutes.length ? ` --routes "${affectedRoutes.join(',')}"` : ''}`
+      `4. 完成后执行收口命令：\n   node .agents/tools/opsx-cli/cli.mjs unsync --system ${flags.system} --change ${target.changeId} --step finish${affectedRoutes.length ? ` --pages "${affectedRoutes.join(',')}"` : ''}`
     );
     return;
   }
@@ -2106,27 +2201,7 @@ async function cmdUnsync(flags) {
     throw new Error(`原型中仍存在未清理的 ${target.changeId} 气泡: ${lingeringBubbles.join('、')}`);
   }
 
-  // 1. 将关联决策状态置为 已废止
-  const decDir = path.join(sysDir, '04_决策术语', '决策记录');
-  if (fs.existsSync(decDir)) {
-    for (const decId of decIds) {
-      const files = fs
-        .readdirSync(decDir)
-        .filter((f) => (f === `${decId}.md` || f.startsWith(`${decId}-`)) && f.endsWith('.md'));
-      for (const f of files) {
-        const p = path.join(decDir, f);
-        const parsed = parseFrontmatter(readTextLF(p));
-        parsed.data['状态'] = '已废止';
-        writeTextLF(
-          p,
-          serializeFrontmatter(parsed.data, ['状态', '关联变更', '决策人', '日期', '依据', '影响范围', '替代决策']) +
-            parsed.body
-        );
-        console.log(`已废止决策: ${f}`);
-      }
-    }
-  }
-
+  syncGlobal(sysDir,target,'remove');
   // 2. 重编原型并按影响路由重签模块规格
   const { buildEndDir } = await import('../prototype-compiler/build.mjs');
   for (const endDir of listEndDirs(sysDir)) {
@@ -2135,7 +2210,7 @@ async function cmdUnsync(flags) {
     }
   }
   if (affectedRoutes.length > 0) {
-    cmdStampSync({ system: flags.system, routes: affectedRoutes.join(',') });
+    cmdStampSync({ system: flags.system, pages: affectedRoutes.join(','), retiring:target.changeId });
   }
 
   // 3. 标记变更摘要为 已取消 并合并单文件移入 05_历史归档/已废弃变更/
@@ -2202,7 +2277,51 @@ async function main() {
   const sub = argv[0];
   const { flags, positional } = parseCliFlags(argv.slice(1));
 
+  if (sub === 'lint' && flags.staged && process.env.OPSX_INDEX_SNAPSHOT !== REPO_ROOT) return lintIndex(argv);
+  if (['archive','promote-draft'].includes(sub) || (sub === 'unsync' && flags.step === 'finish')) {
+    if (flags.system && process.env.OPSX_TRANSITION !== REPO_ROOT) {
+      if (!listSystems(REPO_ROOT).includes(flags.system)) throw Error('请输入系统目录名');
+      if (sub!=='promote-draft') {
+        const sys=path.join(REPO_ROOT,flags.system);
+        for (const ch of resolveChangeTargets(readChanges(sys),flags)||[]) {
+          const state=runGit(['-c','core.quotepath=false','status','--porcelain','--ignored','-uall','--',ch.folderPath]);
+          if (state.status===0 && state.stdout) {
+            console.log('将随原件迁移的未提交内容：\n'+state.stdout);
+            if (/^!! /m.test(state.stdout)) throw Error('存在 Git 忽略的资料，请先保全再归档');
+          }
+        }
+      }
+      return transition(flags.system, argv);
+    }
+  }
   switch (sub) {
+    case 'prod-view':
+      showProduction(flags);
+      break;
+    case 'handoff': {
+      if (!flags.system || !flags.change) throw Error('handoff 需要 --system 和 --change');
+      const sys=path.join(REPO_ROOT,flags.system);
+      const [ch]=resolveChangeTargets(readChanges(sys),flags);
+      if (!ch) throw Error('未找到目标单');
+      if (flags.check) {
+        const errors=[...runPreCheck({...flags,mode:'sync'}).errors,...runPostCheck(flags).errors];
+        if (errors.length) throw Error(errors.join('\n'));
+      }
+      review(sys,ch,flags);
+      break;
+    }
+    case 'next-id': {
+      if (!flags.system) throw Error('取号需指定 --system');
+      const sys=path.join(REPO_ROOT,releaseSystem(flags));
+      if (flags.reserve) {
+        console.log(reserve(sys,flags.reserve));
+        break;
+      }
+      const next=numbers(sys);
+      if (next.length>4) throw Error('本系统编号已用完');
+      console.log(next);
+      break;
+    }
     case 'status':
       cmdStatus(flags);
       break;
@@ -2246,6 +2365,7 @@ async function main() {
       cmdPromoteDraft(flags);
       break;
     case 'stamp-sync':
+      if (flags.all || flags.pages) throw Error('请指定具体单号、Sprint 或路由');
       cmdStampSync(flags);
       break;
     case 'archive':
@@ -2272,7 +2392,7 @@ async function main() {
     }
     default:
       console.log(
-        `用法: node .agents/tools/opsx-cli/cli.mjs <status|lint|pre-check|post-check|sync-prep|promote-draft|stamp-sync|archive|tag-prod|unsync|refresh-index|init-system> [参数]`
+        `用法: node .agents/tools/opsx-cli/cli.mjs <status|next-id|handoff|prod-view|lint|pre-check|post-check|sync-prep|promote-draft|stamp-sync|archive|tag-prod|unsync|refresh-index|init-system> [参数]`
       );
       process.exit(sub ? 1 : 0);
   }

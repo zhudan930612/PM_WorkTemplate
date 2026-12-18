@@ -39,7 +39,7 @@
 |---|---|---|
 | **需求澄清 / 功能设计 / 冲突评估** | 目标系统 `01_现行规格/`、`03_需求变更/`、`04_决策术语/`（先读 `术语与口径表.md` 与 `决策索引.md`，仅冲突或需看详细背景时按需展开 `DEC-*.md`）；评大方向先读 `产品定位.md` | **无需通读 `02_现行原型/` 源码**；`设计中` 变更与 `pending / needs-review / question` 气泡均视为未确认 |
 | **主干演进 vs 远期分支隔离** | 近期确认需求写入 `03_需求变更/{单号}-{简称}/需求草稿.md` | 纯咨询摸底不建包；几个月后的远期大探索走独立 `git worktree` 分支 |
-| **生产现网盘点 / 对外《用户操作手册》** | 按最新 `prod-*` Git 标签读取 `01_现行规格/`，并结合 `03_需求变更/` 排除未归档顺延项 | **禁读 `产品定位.md`**（防止内部战略与商业壁垒话术外泄） |
+| **生产现网盘点 / 对外《用户操作手册》** | 按系统执行 `prod-view`，仅采用可核验标签内已上线清单及其归档证据，缺少基线时说明无法还原 | **禁读 `产品定位.md`**（防止内部战略与商业壁垒话术外泄） |
 | **追溯历史 / 日常事务** | 历史改动查 `05_历史归档/已合并变更/`；规划与日常材料读写 `06_日常事务/` | 不把周报汇报当作已生效规则 |
 
 ## 常用脚本命令
@@ -63,7 +63,7 @@ node .agents/tools/opsx-cli/cli.mjs pre-check --system <系统名>
 node .agents/tools/opsx-cli/cli.mjs post-check --system <系统名>
 
 # 5. 归档提交后在干净 main 上打生产基线标签 / 彻底砍单回退
-node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint <Sprint>
+node .agents/tools/opsx-cli/cli.mjs tag-prod --system <系统名> --sprint <Sprint>
 node .agents/tools/opsx-cli/cli.mjs unsync --system <系统名> --change <单号> --step <prep|finish>
 ```
 

@@ -1,4 +1,4 @@
-/* build:src=sha256:84611a94f3bbade650cd7b2f3b213318a7a3c2aadef5b12a80b85a3dbf5af988,out=sha256:188bcae2193a9ce030cbf595bcb8c32a496d56b2f872b27bb1e0feaf04233eb5 */
+/* build:src=sha256:831513a704af31c2160195ad953f12fca7152d53837aefd7279842d76f1fe300,out=sha256:4d1841ad7502d9daf0c54053b7fba6b453eb114e18a77c7ff9ae316a2afb0af7 */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15996,12 +15996,14 @@
       chosenSelector = buildUniqueCssPath(semanticEl);
       labelText = semanticEl.getAttribute("aria-label") || semanticEl.placeholder || semanticEl.textContent?.trim().slice(0, 24) || semanticEl.tagName.toLowerCase();
     }
+    if (!chosenSelector || /:nth-(of-type|child)/.test(chosenSelector)) return null;
     const surfaceHost = semanticEl.closest("[data-surface]");
     const surface = surfaceHost?.getAttribute("data-surface") || void 0;
     const tabHost = semanticEl.closest("[data-when-tab]");
     const when = tabHost?.getAttribute("data-when-tab") || (activeTab !== "default" ? `tab:${activeTab}` : void 0);
     return {
       selector: chosenSelector,
+      recordId: semanticEl.closest("[data-record-id]")?.getAttribute("data-record-id") || void 0,
       label: labelText || "\u4EA4\u4E92\u63A7\u4EF6",
       text: (semanticEl.textContent || "").trim().slice(0, 32) || void 0,
       surface,
@@ -16639,7 +16641,10 @@
         e.preventDefault();
         e.stopPropagation();
         const extracted = anchorFor(el, activeTab);
-        if (!extracted || !activeRoute) return;
+        if (!extracted || !activeRoute) {
+          setStatusNotice("\u65E0\u6CD5\u552F\u4E00\u5B9A\u4F4D\uFF0C\u8BF7\u8865\u5145\u7A33\u5B9A\u63A7\u4EF6\u6807\u8BC6\u540E\u91CD\u65B0\u5173\u8054");
+          return;
+        }
         if (rebindId) {
           if (rebindConsumed) return;
           rebindConsumed = true;
@@ -17460,19 +17465,25 @@
                   "button",
                   {
                     type: "button",
-                    onClick: () => commitModuleUpdate(
-                      expandedEntry.module,
-                      (prev) => prev.map(
-                        (c) => c.id === expandedEntry.item.id ? {
-                          ...c,
-                          status: "confirmed",
-                          reviewReason: "",
-                          basis: buildBasisSnapshot(c),
-                          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-                        } : c
-                      )
-                    ),
-                    className: "inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700",
+                    disabled: !expandedEntry.item.body?.trim(),
+                    title: !expandedEntry.item.body?.trim() ? "\u8BF7\u586B\u5199\u4E1A\u52A1\u89C4\u5219\u518D\u786E\u8BA4" : void 0,
+                    onClick: () => {
+                      const body = expandedEntry.item.body.trim();
+                      if (!body || /^\d+$|待拍板|方案[AB]|还是.*执行/.test(body) && !window.confirm("\u6B63\u6587\u53EF\u80FD\u662F\u6D4B\u8BD5\u503C\u6216\u672A\u5B9A\u65B9\u6848\u3002\u5DF2\u6838\u5B9E\u4E1A\u52A1\u4E0A\u4E0B\u6587\u5E76\u786E\u8BA4\u91C7\u7528\u5417\uFF1F")) return;
+                      commitModuleUpdate(
+                        expandedEntry.module,
+                        (prev) => prev.map(
+                          (c) => c.id === expandedEntry.item.id ? {
+                            ...c,
+                            status: "confirmed",
+                            reviewReason: "",
+                            basis: buildBasisSnapshot(c),
+                            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+                          } : c
+                        )
+                      );
+                    },
+                    className: "disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700",
                     children: [
                       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CircleCheck, { className: "h-3.5 w-3.5" }),
                       "\u786E\u8BA4\u6B64\u6761"
@@ -21160,10 +21171,10 @@
     const [statusFilter, setStatusFilter] = (0, import_react8.useState)("\u5168\u90E8");
     const [toastMsg, setToastMsg] = (0, import_react8.useState)("");
     const isDistrictAuditor = ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458";
+    const authorized = (0, import_react8.useMemo)(() => records.filter((r2) => isDistrictAuditor || r2.street === "\u590F\u9633\u8857\u9053"), [records, isDistrictAuditor]);
     const visibleRecords = (0, import_react8.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
-      return records.filter((r2) => {
-        if (!isDistrictAuditor && r2.street !== "\u590F\u9633\u8857\u9053") return false;
+      return authorized.filter((r2) => {
         if (streetFilter !== "\u5168\u90E8\u8857\u9547" && r2.street !== streetFilter) return false;
         if (statusFilter !== "\u5168\u90E8" && r2.status !== statusFilter) return false;
         if (keyword.trim()) {
@@ -21175,15 +21186,15 @@
         const cmp = b.submittedAt.localeCompare(a.submittedAt);
         return cmp !== 0 ? cmp : a.code.localeCompare(b.code);
       });
-    }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
+    }, [authorized, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
     const activeCount = (0, import_react8.useMemo)(
-      () => records.filter((r2) => r2.status === "\u5F85\u5BA1\u6838" || r2.status === "\u9000\u56DE\u8865\u6B63").length,
-      [records]
+      () => authorized.filter((r2) => r2.status === "\u5F85\u5BA1\u6838" || r2.status === "\u9000\u56DE\u8865\u6B63").length,
+      [authorized]
     );
-    const doneCount = (0, import_react8.useMemo)(() => records.filter((r2) => r2.status === "\u5DF2\u5907\u6848").length, [records]);
+    const doneCount = (0, import_react8.useMemo)(() => authorized.filter((r2) => r2.status === "\u5DF2\u5907\u6848").length, [authorized]);
     const drawerRecord = (0, import_react8.useMemo)(
-      () => records.find((r2) => r2.id === ctx.selectedRecordId) || records[0],
-      [records, ctx.selectedRecordId]
+      () => authorized.find((r2) => r2.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : void 0),
+      [authorized, ctx.selectedRecordId]
     );
     const handleApprove = (id) => {
       setRecords(
@@ -21229,10 +21240,10 @@
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-comment-anchor": "kpi-month", className: "rounded border border-[#ebeef5] bg-white px-5 py-3.5 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "text-xs text-[#909399]", children: "\u672C\u6708\u7D2F\u8BA1\u7533\u62A5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mt-1 flex items-baseline gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: records.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-comment-anchor": "kpi-month-value", className: "mt-1 flex items-baseline gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-2xl font-semibold text-[#303133]", children: authorized.filter((r2) => r2.submittedAt.startsWith("2026-12")).length }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5F53\u524D\u89C6\u89D2\uFF1A",
               ctx.role
@@ -21249,7 +21260,7 @@
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex flex-wrap items-end gap-4", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-comment-anchor": "keyword-label", className: "mb-1 text-xs text-[#606266]", children: "\u5907\u6848\u7F16\u53F7 / \u5DE5\u7A0B\u540D\u79F0" }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "relative", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Search, { className: "pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#909399]" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
@@ -21266,7 +21277,7 @@
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-comment-anchor": "street-label", className: "mb-1 text-xs text-[#606266]", children: "\u9002\u7528\u8857\u9547" }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             "select",
             {
@@ -21315,6 +21326,7 @@
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             "button",
             {
+              "data-comment-anchor": "btn-reset",
               type: "button",
               onClick: handleReset,
               className: "inline-flex h-9 items-center gap-1 rounded border border-[#dcdfe6] bg-white px-3.5 text-sm text-[#606266] hover:border-[#409EFF] hover:text-[#409EFF]",
@@ -21329,14 +21341,14 @@
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "rounded border border-[#ebeef5] bg-white px-5 py-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mb-3.5 flex flex-wrap items-center justify-between gap-2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-baseline gap-2.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "text-[15px] font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-comment-anchor": "list-title", className: "text-[15px] font-semibold text-[#303133]", children: "\u5DE5\u7A0B\u5907\u6848\u5217\u8868" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "text-xs text-[#909399]", children: [
               "\u5171 ",
               visibleRecords.length,
               " \u6761"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-2", children: [
+          isDistrictAuditor && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               "button",
               {
@@ -21367,7 +21379,7 @@
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "overflow-x-auto", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("table", { className: "w-full text-left text-sm", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("thead", { className: "border-b border-[#ebeef5] bg-[#f5f7fa] text-xs font-semibold text-[#606266]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { "data-comment-anchor": "code-title", className: "px-4 py-3", children: "\u5907\u6848\u7F16\u53F7" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u540D\u79F0" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u9002\u7528\u8857\u9547" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3", children: "\u5DE5\u7A0B\u7C7B\u578B" }),
@@ -21377,12 +21389,12 @@
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            visibleRecords.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.name }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.type }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.amountWan.toFixed(1) }),
+            visibleRecords.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("tr", { "data-record-id": item.id, className: "hover:bg-[#f5f7fa]", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-code`, className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.code }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-name`, className: "px-4 py-3 font-medium text-[#409EFF]", children: item.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-street`, className: "px-4 py-3 text-[#606266]", children: item.street }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-type`, className: "px-4 py-3 text-[#606266]", children: item.type }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-amountWan`, className: "px-4 py-3 text-[#606266]", children: item.amountWan.toFixed(1) }),
               /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                 Badge,
                 {
@@ -21390,7 +21402,7 @@
                   children: item.status
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.submittedAt }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { "data-comment-anchor": `filing-${item.id}-submittedAt`, className: "px-4 py-3 text-xs text-[#909399]", children: item.submittedAt }),
               /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
                 "button",
                 {
@@ -21511,6 +21523,14 @@
       sealStatus: "\u5DF2\u7B7E\u7535\u5B50\u5370\u7AE0"
     },
     {
+      id: "rcp-3",
+      receiptNo: "BA-2026-037",
+      projectName: "\u76C8\u6D66\u8857\u9053\u5386\u53F2\u7EF4\u4FEE\u5DE5\u7A0B",
+      street: "\u76C8\u6D66\u8857\u9053",
+      issuedAt: "2026-11-27 10:00",
+      sealStatus: "\u5DF2\u6CE8\u9500"
+    },
+    {
       id: "rcp-2",
       receiptNo: "BA-2026-038",
       projectName: "\u590F\u9633\u8857\u9053\u67D0\u8FDE\u9501\u5496\u5561\u95E8\u5E97\u88C5\u4FEE\u6539\u9020\u5DE5\u7A0B",
@@ -21522,16 +21542,17 @@
   function FilingReceiptsPage({ ctx }) {
     const [keyword, setKeyword] = (0, import_react9.useState)("");
     const [toastMsg, setToastMsg] = (0, import_react9.useState)("");
+    const authorized = (0, import_react9.useMemo)(() => MOCK_RECEIPTS.filter((r2) => ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458" || r2.street === "\u590F\u9633\u8857\u9053"), [ctx.role]);
     const rows = (0, import_react9.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       const kw = keyword.trim().toLowerCase();
-      return MOCK_RECEIPTS.filter(
+      return authorized.filter(
         (r2) => !kw || r2.receiptNo.toLowerCase().includes(kw) || r2.projectName.toLowerCase().includes(kw)
       );
-    }, [ctx.pageState, keyword]);
+    }, [ctx.pageState, keyword, authorized]);
     const activeReceipt = (0, import_react9.useMemo)(
-      () => MOCK_RECEIPTS.find((r2) => r2.id === ctx.selectedRecordId) || MOCK_RECEIPTS[0],
-      [ctx.selectedRecordId]
+      () => authorized.find((r2) => r2.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : void 0),
+      [ctx.selectedRecordId, authorized]
     );
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(AdminLayout, { ctx, pageTitle: "\u7535\u5B50\u5907\u6848\u51ED\u8BC1", children: [
       toastMsg && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800", children: [
@@ -21573,11 +21594,11 @@
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { className: "px-4 py-3 text-right", children: "\u64CD\u4F5C" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tbody", { className: "divide-y divide-[#ebeef5]", children: [
-            rows.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
+            rows.map((item) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { className: "hover:bg-[#f5f7fa]", children: [
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 font-mono text-xs text-[#606266]", children: item.receiptNo }),
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 font-medium text-[#409EFF]", children: item.projectName }),
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-[#606266]", children: item.street }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Badge, { variant: "success", children: item.sealStatus }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Badge, { variant: item.sealStatus === "\u5DF2\u6CE8\u9500" ? "warning" : "success", children: item.sealStatus }) }),
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-xs text-[#909399]", children: item.issuedAt }),
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "px-4 py-3 text-right", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "inline-flex items-center gap-3", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
@@ -21596,7 +21617,8 @@
                   "button",
                   {
                     type: "button",
-                    "data-comment-anchor": idx === 0 ? "btn-download-receipt" : void 0,
+                    "data-comment-anchor": item.id === "rcp-1" ? "btn-download-receipt" : "download-" + item.id,
+                    disabled: item.sealStatus !== "\u5DF2\u7B7E\u7535\u5B50\u5370\u7AE0",
                     onClick: () => setToastMsg(`\u6B63\u5728\u751F\u6210\u5E26\u4E8C\u7EF4\u7801\u7535\u5B50\u56DE\u6267 PDF\uFF1A${item.receiptNo}`),
                     className: "inline-flex items-center gap-1 text-xs text-[#606266] hover:text-[#409EFF]",
                     children: [
@@ -21619,7 +21641,7 @@
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", onClick: ctx.closeSurface, className: "text-[#909399] hover:text-[#303133]", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(X, { className: "h-4 w-4" }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-comment-anchor": "receipt-info", className: "my-4 space-y-2 rounded border border-emerald-200 bg-emerald-50/40 p-4 text-sm", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "text-[#909399]", children: "\u7535\u5B50\u51ED\u8BC1\u7F16\u53F7\uFF1A" }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "font-mono font-semibold", children: activeReceipt.receiptNo })
@@ -22091,11 +22113,11 @@
     const [streetFilter, setStreetFilter] = (0, import_react11.useState)("\u5168\u90E8\u8857\u9547");
     const [toastMsg, setToastMsg] = (0, import_react11.useState)("");
     const isDistrictAuditor = ctx.role === "\u533A\u53BF\u5BA1\u6838\u5458";
+    const authorized = (0, import_react11.useMemo)(() => records.filter((r2) => isDistrictAuditor || r2.street === "\u590F\u9633\u8857\u9053"), [records, isDistrictAuditor]);
     const visibleRows = (0, import_react11.useMemo)(() => {
       if (ctx.pageState === "empty") return [];
       const kw = keyword.trim().toLowerCase();
-      return records.filter((item) => {
-        if (!isDistrictAuditor && item.street !== "\u590F\u9633\u8857\u9053") return false;
+      return authorized.filter((item) => {
         if (streetFilter !== "\u5168\u90E8\u8857\u9547" && item.street !== streetFilter) return false;
         if (statusFilter !== "\u5168\u90E8" && item.rectifyStatus !== statusFilter) return false;
         if (kw) {
@@ -22103,22 +22125,22 @@
         }
         return true;
       });
-    }, [records, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
+    }, [authorized, ctx.pageState, isDistrictAuditor, streetFilter, statusFilter, keyword]);
     const pendingCount = (0, import_react11.useMemo)(
-      () => records.filter((r2) => r2.rectifyStatus === "\u5F85\u8865\u6B63").length,
-      [records]
+      () => authorized.filter((r2) => r2.rectifyStatus === "\u5F85\u8865\u6B63").length,
+      [authorized]
     );
     const resubmitCount = (0, import_react11.useMemo)(
-      () => records.filter((r2) => r2.rectifyStatus === "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838").length,
-      [records]
+      () => authorized.filter((r2) => r2.rectifyStatus === "\u5DF2\u91CD\u63D0\u5F85\u590D\u6838").length,
+      [authorized]
     );
     const overdueCount = (0, import_react11.useMemo)(
-      () => records.filter((r2) => r2.rectifyStatus === "\u5DF2\u903E\u671F").length,
-      [records]
+      () => authorized.filter((r2) => r2.rectifyStatus === "\u5DF2\u903E\u671F").length,
+      [authorized]
     );
     const drawerItem = (0, import_react11.useMemo)(
-      () => records.find((r2) => r2.id === ctx.selectedRecordId) || records[0],
-      [records, ctx.selectedRecordId]
+      () => authorized.find((r2) => r2.id === ctx.selectedRecordId) || (!ctx.selectedRecordId ? authorized[0] : void 0),
+      [authorized, ctx.selectedRecordId]
     );
     const handleVoid = (target) => {
       setRecords((prev) => prev.filter((r2) => r2.id !== target.id));

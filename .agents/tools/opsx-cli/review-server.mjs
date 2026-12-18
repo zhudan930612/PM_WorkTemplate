@@ -59,6 +59,7 @@ async function saveModule(req, endDir) {
       if (!disk || disk.body || disk.basis) fail(400,'已填写的标注只能软删除。');
       items.delete(id); continue;
     }
+    if (next.status==='confirmed' && !next.deleted && !String(next.body || '').trim()) fail(400,'确认前请填写正文');
     if (next.id !== id || typeof next.body !== 'string' || typeof next.target?.selector !== 'string' ||
         !source.routes.some(r => r.route === next.route && r.module === mod) ||
         !['confirmed','pending','needs-review','question'].includes(next.status) || (disk?.deleted && !next.deleted)) fail(400,'标注内容或所属页面无效。');
