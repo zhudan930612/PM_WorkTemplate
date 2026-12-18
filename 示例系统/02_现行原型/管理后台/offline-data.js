@@ -102,7 +102,7 @@ window.__PROTOTYPE_DATA__ = {
     },
     {
       "changeId": "0003-退回补正台账",
-      "title": "2026-12-07-0003-退回补正台账",
+      "title": "0003-退回补正台账（已归档）",
       "status": "已归档",
       "sprint": "2026-S02",
       "mergeStage": "archived"
@@ -136,7 +136,7 @@ window.__PROTOTYPE_DATA__ = {
     "工程备案": {
       "schemaVersion": 1,
       "module": "工程备案",
-      "updatedAt": "2026-12-07T03:12:31.305Z",
+      "updatedAt": "2026-12-18T06:29:02.458Z",
       "items": [
         {
           "id": "cmt-init-01",
@@ -185,7 +185,7 @@ window.__PROTOTYPE_DATA__ = {
           },
           "title": "关键词搜索与稳定排序",
           "body": "1. 同时模糊匹配备案编号与工程名称。\n2. 列表默认按提交时间倒序，提交时间相同时按备案编号字典序稳定排列。",
-          "changeId": "INIT",
+          "changeId": "0001-备案导出优化",
           "status": "confirmed",
           "author": "AI+PM",
           "ruleRefs": [],
@@ -198,7 +198,7 @@ window.__PROTOTYPE_DATA__ = {
           },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-06T00:00:00.000Z"
+          "updatedAt": "2026-12-17T10:03:41.154Z"
         },
         {
           "id": "cmt-init-03",
@@ -892,14 +892,25 @@ window.__PROTOTYPE_DATA__ = {
           "title": "筛选条件一键重置规则",
           "body": "1. 点击“重置”后同时清空关键词输入框，并将“适用街镇”恢复为“全部街镇”、“备案状态”恢复为“全部状态”。\n2. 重置后自动按默认提交时间倒序重查权限内全量列表，同步恢复第 1 页及全部导出筛选范围。",
           "changeId": "0002-施工单位档案",
-          "status": "pending",
+          "status": "confirmed",
           "author": "AI",
           "ruleRefs": [],
           "depId": "",
-          "basis": null,
+          "basis": {
+            "route": "#/filing/list",
+            "target": {
+              "selector": "div:nth-of-type(4) > button:nth-of-type(2)",
+              "label": "重置",
+              "text": "重置"
+            },
+            "title": "筛选条件一键重置规则",
+            "body": "1. 点击“重置”后同时清空关键词输入框，并将“适用街镇”恢复为“全部街镇”、“备案状态”恢复为“全部状态”。\n2. 重置后自动按默认提交时间倒序重查权限内全量列表，同步恢复第 1 页及全部导出筛选范围。",
+            "source": "human-confirm",
+            "ruleRefs": []
+          },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T01:54:02.068Z"
+          "updatedAt": "2026-12-18T06:28:54.651Z"
         },
         {
           "id": "cmt-mxbxwd1b-ums",
@@ -1246,14 +1257,25 @@ window.__PROTOTYPE_DATA__ = {
           "title": "36.8",
           "body": "324",
           "changeId": "0002-施工单位档案",
-          "status": "pending",
+          "status": "confirmed",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
-          "basis": null,
+          "basis": {
+            "route": "#/filing/list",
+            "target": {
+              "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+              "label": "36.8",
+              "text": "36.8"
+            },
+            "title": "36.8",
+            "body": "324",
+            "source": "human-confirm",
+            "ruleRefs": []
+          },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T00:54:48.908Z"
+          "updatedAt": "2026-12-18T06:29:02.458Z"
         },
         {
           "id": "cmt-mxck621y-1il",
@@ -1266,14 +1288,25 @@ window.__PROTOTYPE_DATA__ = {
           "title": "36.8",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "pending",
+          "status": "confirmed",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
-          "basis": null,
+          "basis": {
+            "route": "#/filing/list",
+            "target": {
+              "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+              "label": "36.8",
+              "text": "36.8"
+            },
+            "title": "36.8",
+            "body": "",
+            "source": "human-confirm",
+            "ruleRefs": []
+          },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T00:54:56.230Z"
+          "updatedAt": "2026-12-18T06:29:01.090Z"
         },
         {
           "id": "cmt-mxck6fzq-4px",
@@ -1286,7 +1319,7 @@ window.__PROTOTYPE_DATA__ = {
           "title": "修缮改造",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "pending",
+          "status": "confirmed",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
@@ -1304,7 +1337,7 @@ window.__PROTOTYPE_DATA__ = {
           },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T00:56:33.038Z"
+          "updatedAt": "2026-12-18T06:28:56.275Z"
         },
         {
           "id": "cmt-mxck7hva-s34",
@@ -1316,14 +1349,24 @@ window.__PROTOTYPE_DATA__ = {
           "title": "search-keyword",
           "body": "",
           "changeId": "0002-施工单位档案",
-          "status": "pending",
+          "status": "confirmed",
           "author": "PM",
           "ruleRefs": [],
           "depId": "",
-          "basis": null,
+          "basis": {
+            "route": "#/filing/list",
+            "target": {
+              "selector": "[data-comment-anchor=\"search-keyword\"]",
+              "label": "search-keyword"
+            },
+            "title": "search-keyword",
+            "body": "",
+            "source": "human-confirm",
+            "ruleRefs": []
+          },
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T00:56:03.382Z"
+          "updatedAt": "2026-12-18T06:28:53.211Z"
         },
         {
           "id": "cmt-mxck89fy-ueu",
@@ -1336,6 +1379,37 @@ window.__PROTOTYPE_DATA__ = {
           "title": "2026-12-04 09:45",
           "body": "",
           "changeId": "0002-施工单位档案",
+          "status": "confirmed",
+          "author": "PM",
+          "ruleRefs": [],
+          "depId": "",
+          "basis": {
+            "route": "#/filing/list",
+            "target": {
+              "selector": "tr:nth-of-type(2) > td:nth-of-type(7)",
+              "label": "2026-12-04 09:45",
+              "text": "2026-12-04 09:45"
+            },
+            "title": "2026-12-04 09:45",
+            "body": "",
+            "source": "human-confirm",
+            "ruleRefs": []
+          },
+          "reviewReason": "",
+          "deleted": false,
+          "updatedAt": "2026-12-18T06:28:59.074Z"
+        },
+        {
+          "id": "cmt-mxsfvv30-hzn",
+          "route": "#/filing/list",
+          "target": {
+            "selector": "tr:nth-of-type(5) > td:nth-of-type(5)",
+            "label": "36.8",
+            "text": "36.8"
+          },
+          "title": "36.8",
+          "body": "",
+          "changeId": "0001-备案导出优化",
           "status": "pending",
           "author": "PM",
           "ruleRefs": [],
@@ -1343,7 +1417,27 @@ window.__PROTOTYPE_DATA__ = {
           "basis": null,
           "reviewReason": "",
           "deleted": false,
-          "updatedAt": "2026-12-07T00:56:39.118Z"
+          "updatedAt": "2026-12-18T03:39:20.988Z"
+        },
+        {
+          "id": "cmt-mxsfw0os-e33",
+          "route": "#/filing/list",
+          "target": {
+            "selector": "tr:nth-of-type(5) > td:nth-of-type(7)",
+            "label": "2026-11-28 17:30",
+            "text": "2026-11-28 17:30"
+          },
+          "title": "2026-11-28 17:30",
+          "body": "",
+          "changeId": "0001-备案导出优化",
+          "status": "pending",
+          "author": "PM",
+          "ruleRefs": [],
+          "depId": "",
+          "basis": null,
+          "reviewReason": "",
+          "deleted": false,
+          "updatedAt": "2026-12-18T03:39:28.252Z"
         }
       ]
     }
