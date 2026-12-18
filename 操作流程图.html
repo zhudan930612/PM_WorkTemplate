@@ -802,7 +802,7 @@
             <div class="doc-ops">
               <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/需求草稿.md</span></div>
               <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/术语与决策.md <span class="doc-note">(按需)</span></span></div>
-              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(按需)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待沟通.md <span class="doc-note">(按需)</span></span></div>
             </div>
             <div class="node-say">说：“我要做备案导出，帮我梳理需求”</div>
           </div>
@@ -839,11 +839,11 @@
             <div class="node-title">记卡点 · 导对外问卷</div>
             <div class="node-point">登记外部卡点，跨包导出非技术问卷</div>
             <div class="doc-ops">
-              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待确认.md</span></div>
+              <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/待沟通.md</span></div>
               <div class="doc-op"><span class="op-tag op-add">+</span><span class="doc-path">06/外部业务口径确认问卷.md</span></div>
               <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/*.json <span class="doc-note">(回填销项时)</span></span></div>
             </div>
-            <div class="node-say">说：“把待确认问题导出给客户的问卷”</div>
+            <div class="node-say">说：“把待沟通问题导出给客户的问卷”</div>
           </div>
         </div>
 
@@ -917,7 +917,7 @@
             <div class="node-title">定型同步入主干规格</div>
             <div class="doc-ops">
               <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">03/{单号}/变更摘要.md <span class="doc-note">(冻结 需求草稿.md)</span></span></div>
-              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(自动销项已确认 DEP)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待沟通.md <span class="doc-note">(自动销项已确认 DEP)</span></span></div>
               <div class="doc-op"><span class="op-tag op-add">+~</span><span class="doc-path">04/术语与口径表.md、DEC-*.md、决策索引.md</span></div>
               <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">01/{模块}/模块规格.md <span class="doc-note">(按需 产品模块.md)</span></span></div>
               <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/app.bundle.js、app.css、offline-data.js</span></div>
@@ -995,9 +995,9 @@
               <span class="badge pm">归档阻塞处理</span>
             </div>
             <div class="node-title">补齐外部回复并确认</div>
-            <div class="node-point">解除气泡与待确认.md 中的未决项</div>
+            <div class="node-point">解除气泡与待沟通.md 中的未决项</div>
             <div class="doc-ops">
-              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待确认.md <span class="doc-note">(补结论销项)</span></span></div>
+              <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">03/{单号}/待沟通.md <span class="doc-note">(补结论销项)</span></span></div>
               <div class="doc-op"><span class="op-tag op-mod">~</span><span class="doc-path">02/comments/{模块}.json <span class="doc-note">(点确认)</span></span></div>
             </div>
           </div>
@@ -1112,7 +1112,7 @@
       title: "需求澄清与起草",
       when: "启动近期新需求或边界还模糊时使用，AI 会对照现行规格先排冲突再逐轮追问。",
       say: "/grill-with-docs 我想在备案导出里增加按状态筛选和明细校验\n（若遇定不了的规则可直接说：这点先记下待确认，先按 3 天暂定继续）",
-      outputs: ["03_需求变更/{单号}-{简称}/需求草稿.md", "按需创建同包 术语与决策.md（暂存新术语/决策）与 待确认.md（外部卡点）"],
+      outputs: ["03_需求变更/{单号}-{简称}/需求草稿.md", "按需创建同包 术语与决策.md（暂存新术语/决策）与 待沟通.md（外部卡点）"],
       tip: "每轮 3～5 题可用“全按推荐 / 第2选B”快速拍板；/opsx-sync 前禁止提前写入 04_决策术语/。"
     },
     "n1-dep-gate": {
@@ -1128,8 +1128,8 @@
       title: "登记卡点与导出对外问卷",
       when: "1) 起草澄清时发现定不了的外部规则，直接让 AI 记下待确认并按暂定方案继续；2) 原型评审时在网页将某气泡标为「待外部确认」后，跑本技能补登并汇总导问卷。",
       say: "第 2 点先记下待确认（需问客户），按暂定方案继续，并运行 /to-questionnaire 导出问卷",
-      outputs: ["03_需求变更/{单号}/待确认.md（外部待确认清单）", "06_日常事务/待确认问卷-*.md（非技术口吻对外问卷）"],
-      tip: "收到外部回复后：已绑定网页气泡的直接在网页改好点「确认此条」，后续同步或归档会自动关闭 待确认.md 里对应卡点；页面上没控件的纯全局问题需通知 AI 回填。"
+      outputs: ["03_需求变更/{单号}/待沟通.md（外部待沟通清单）", "06_日常事务/外部业务口径确认问卷-*.md（非技术口吻对外问卷）"],
+      tip: "收到外部回复后：已绑定网页气泡的直接在网页改好点「确认此条」，后续同步或归档会自动关闭 待沟通.md 里对应卡点；页面上没控件的纯全局问题需通知 AI 回填。"
     },
     "n2-design": {
       role: "步骤 ② · /prototype-design",
@@ -1143,7 +1143,7 @@
       role: "步骤 ③ · 产品经理网页交互",
       title: "双击 index.html 审阅与点确认",
       when: "在浏览器双击打开本地 index.html 检查页面，并逐条审阅、补充、标「待外部确认」或点击确认。",
-      say: "（网页首次点「创建规则文件」授权目录自动保存；按 F8 进入纯净演示模式）",
+      say: "（网页首次点「关联目录保存」选中端型目录授权自动保存；按 F8 进入纯净演示模式）",
       outputs: ["点击绿色「确认此条」将气泡审阅态置为「已确认」（同步前仍显示 ● 草稿中）；", "对外部尚无定论的规则可点标「待外部确认」交由 /to-questionnaire 补登导出。"],
       tip: "点「添加气泡」只需选变更单，Sprint 自动由单源决定，无需重复选批次。"
     },
@@ -1153,7 +1153,7 @@
       when: "1) 初版原型自动出初始气泡；2) 网页打点留备注后说“生成刚才添加的气泡”；3) 变更单调整 Sprint 排期。",
       say: "生成刚才添加的气泡\n（或）把 0002 的排期调整到 2026-S03",
       outputs: ["02_现行原型/{端型}/comments/*.json", "02_现行原型/{端型}/offline-data.js"],
-      tip: "若起草期已在 待确认.md 预先记过外部待确认项（暂未绑气泡），生成对应控件气泡时会自动关联同一条记录并回填气泡 ID，不会重复登记；且不覆盖网页已有文案。气泡新增或修改涉及跨页新术语/口径或决策拍板时，归档前统一记入同包 术语与决策.md。"
+      tip: "若起草期已在 待沟通.md 预先记过外部待沟通项（暂未绑气泡），生成对应控件气泡时会自动关联同一条记录并回填气泡 ID，不会重复登记；且不覆盖网页已有文案。气泡新增或修改涉及跨页新术语/口径或决策拍板时，归档前统一记入同包 术语与决策.md。"
     },
     "n3-gate": {
       role: "步骤 ③ · 同步准入闸门",
@@ -1208,16 +1208,16 @@
       title: "上线验收通过，且无未决外部卡点？",
       when: "功能已正式发布验收、准备归档打生产基线之前。",
       say: "",
-      outputs: ["在网页点过确认的气泡，其关联的 待确认.md 卡点会自动关闭；若仍有「待外部确认」气泡，或页面上没挂控件的待回复问题，会拦截提醒。", "同时校验 术语与决策.md 中全部术语与决策均已同步进 04_决策术语/。"],
+      outputs: ["在网页点过确认的气泡，其关联的 待沟通.md 卡点会自动关闭；若仍有「待外部确认」气泡，或页面上没挂控件的待回复问题，会拦截提醒。", "同时校验 术语与决策.md 中全部术语与决策均已同步进 04_决策术语/。"],
       tip: "先处理阻塞项再归档，保证现网基线 100% 确定。"
     },
     "n5-fix-dep": {
       role: "步骤 ⑤ · 解除阻塞",
       title: "补齐外部答复并完成确认",
       when: "归档被拦截提示有未完结外部卡点时。",
-      say: "待确认里的第 2 项客户已拍板按方案 A，请标为已确认后重试 /opsx-archive",
+      say: "待沟通里的第 2 项客户已拍板按方案 A，请标为已确认后重试 /opsx-archive",
       outputs: ["补全结论并在网页确认后，重新触发归档。"],
-      tip: "关联了网页气泡的待确认项，直接在网页改好点确认即可自动完成，不用再手动改表。"
+      tip: "关联了网页气泡的待沟通项，直接在网页改好点确认即可自动完成，不用再手动改表。"
     },
     "n5-archive": {
       role: "步骤 ⑤ · /opsx-archive",

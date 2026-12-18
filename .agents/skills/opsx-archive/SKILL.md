@@ -14,7 +14,7 @@ description: >-
 2. **执行归档（不含待排期单，先只读预演再落盘）**：
    `node .agents/tools/opsx-cli/cli.mjs archive --system <系统名> --change <单号>`（或 `--sprint <Sprint>`）
    - 工具先以只读方式执行 `pre-check` 与 `post-check`（拦截未确认气泡、`question` 气泡及无关联确认气泡的 `待回复` 项、`术语与决策.md` 中未同步进 `04_决策术语/` 的条目，以及 `目标Sprint = 待排期` 的变更单）；
-   - 全部通过后再联动销项已确认气泡对应的 `待确认.md` `DEP-xxx` 为 `已确认`，将 `变更摘要.md`（标为 `已归档`）、归档时点气泡规则快照与 `待确认.md` 合并生成单文件 `05_历史归档/已合并变更/YYYY-MM-DD-{单号}-{简称}.md`，移除原 `03_需求变更/{单号}-{简称}/` 目录并刷新 `offline-data.js`。
+   - 全部通过后再联动销项已确认气泡对应的 `待沟通.md` `DEP-xxx` 为 `已确认`，将 `变更摘要.md`（标为 `已归档`）、归档时点气泡规则快照与 `待沟通.md` 合并生成单文件 `05_历史归档/已合并变更/YYYY-MM-DD-{单号}-{简称}.md`，移除原 `03_需求变更/{单号}-{简称}/` 目录并刷新 `offline-data.js`。
 3. **提交归档并打生产基线标签**：
    - 先执行 `git add` 与 `git commit` 提交归档改动（`.githooks/pre-commit` 会自动执行 `lint --staged` 核验）；
    - 再在干净的 `main` 分支执行 `node .agents/tools/opsx-cli/cli.mjs tag-prod --sprint <Sprint>`，对包含本次归档结果的最新提交打 `prod-{Sprint}` 标签（禁止在脏工作区或非 `main` 分支打标，默认拒绝覆盖已有标签）。

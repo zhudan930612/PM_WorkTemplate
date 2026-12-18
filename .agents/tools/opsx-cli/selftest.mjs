@@ -348,6 +348,10 @@ function main() {
       '归档前未同步术语拦截'
     );
     writeTextLF(termDec0001Path, origTermDec0001);
+    writeTextLF(
+      path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化', '待沟通.md'),
+      `# 0001-导出优化 - 待沟通事项\n\n| 登记编号 | 状态 | 提问对象 | 关联气泡ID | 待沟通问题 | 外部答复与销项记录 | 更新日期 |\n|---|---|---|---|---|---|---|\n| \`DEP-001\` | 已确认 | 监管部门 | 无 | 单次导出上限是否固定 5000 条？ | 确认按 5000 条执行 | 2026-12-08 |\n`
+    );
     mustPass(runNode(CLI_PATH, ['archive', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'archive 0001');
     const archived0001File = fs
       .readdirSync(path.join(tmpRoot, 'DemoSys', '05_历史归档', '已合并变更'))
@@ -358,8 +362,9 @@ function main() {
       archived0001Text.includes('变更状态: 已归档') &&
         archived0001Text.includes('## 1. 变更摘要') &&
         archived0001Text.includes('## 2. 最终确认气泡规则快照') &&
-        archived0001Text.includes('## 3. 外部确认销项记录'),
-      '归档单文件缺少预期章节或状态'
+        archived0001Text.includes('## 3. 外部确认销项记录') &&
+        archived0001Text.includes('DEP-001'),
+      '归档单文件缺少预期章节、状态或待沟通销项'
     );
     assert.ok(!fs.existsSync(path.join(tmpRoot, 'DemoSys', '03_需求变更', '0001-导出优化')), '归档后未清理 03 原变更目录');
     // 工作区未提交时 tag-prod 必失败

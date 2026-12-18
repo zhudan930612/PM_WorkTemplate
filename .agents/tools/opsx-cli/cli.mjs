@@ -93,8 +93,16 @@ function parseModulePermIds(systemDir, modName) {
   return permIds;
 }
 
+function resolveDepFilePath(changeFolderPath) {
+  const preferred = path.join(changeFolderPath, '待沟通.md');
+  if (fs.existsSync(preferred)) return preferred;
+  const legacy = path.join(changeFolderPath, '待确认.md');
+  if (fs.existsSync(legacy)) return legacy;
+  return preferred;
+}
+
 function parseChangeExternalDeps(changeFolderPath, changeId = '') {
-  const depPath = path.join(changeFolderPath, '待确认.md');
+  const depPath = resolveDepFilePath(changeFolderPath);
   const deps = new Map();
   if (!fs.existsSync(depPath)) return deps;
   const text = readTextLF(depPath);
@@ -154,7 +162,7 @@ function findAutoResolvableDeps(sysDir, targetChanges) {
 
   const matches = [];
   for (const ch of targetChanges) {
-    const depPath = path.join(ch.folderPath, '待确认.md');
+    const depPath = resolveDepFilePath(ch.folderPath);
     if (!fs.existsSync(depPath)) continue;
     const raw = readTextLF(depPath);
     for (const line of raw.split('\n')) {
@@ -194,7 +202,7 @@ function autoResolveConfirmedDeps(sysDir, targetChanges) {
     const list = byChange.get(ch.changeId);
     if (!list || list.length === 0) continue;
     const depMap = new Map(list.map((m) => [m.depId, m]));
-    const depPath = path.join(ch.folderPath, '待确认.md');
+    const depPath = resolveDepFilePath(ch.folderPath);
     const raw = readTextLF(depPath);
     let changed = false;
 
@@ -219,7 +227,7 @@ function autoResolveConfirmedDeps(sysDir, targetChanges) {
       cols[6] = today;
       changed = true;
       resolvedCount++;
-      console.log(`自动销项: ${ch.changeId}/待确认.md 中 ${depId}（关联气泡 ${hit.bubbleId} 已在原型确认）`);
+      console.log(`自动销项: ${ch.changeId}/${path.basename(depPath)} 中 ${depId}（关联气泡 ${hit.bubbleId} 已在原型确认）`);
       return `| ${cols.join(' | ')} |`;
     });
 
@@ -806,7 +814,7 @@ function runPreCheck(flags) {
               const changeDeps = depsByChange.get(item.changeId);
               const dep = changeDeps ? changeDeps.get(item.depId) : null;
               if (!dep) {
-                errors.push(`[检查3-外部依赖缺失] ${modName}/${item.id} 引用了 ${item.depId}，但在 ${item.changeId}/待确认.md 中未找到登记`);
+                errors.push(`[检查3-外部依赖缺失] ${modName}/${item.id} 引用了 ${item.depId}，但在 ${item.changeId}/待沟通.md 中未找到登记`);
               }
             }
           } else if (FORBIDDEN_PLACEHOLDER_RE.test(stripInlineCode(item.body || ''))) {
@@ -853,7 +861,7 @@ function runPreCheck(flags) {
                 const changeDeps = depsByChange.get(item.changeId);
                 const dep = item.depId && changeDeps ? changeDeps.get(item.depId) : null;
                 if (!dep || dep.status !== '待回复') {
-                  errors.push(`[检查3-外部依赖缺失] ${modName}/${item.id} 状态为 question，但未在所在变更包 待确认.md 中登记有效的 待回复 DEP编号`);
+                  errors.push(`[检查3-外部依赖缺失] ${modName}/${item.id} 状态为 question，但未在所在变更包 待沟通.md 中登记有效的 待回复 DEP编号`);
                 } else {
                   warnings.push(`[豁免提醒] ${item.changeId} 下 ${modName}/${item.id} 凭 ${item.depId} (待回复) 临时豁免通过 sync`);
                 }
@@ -864,7 +872,7 @@ function runPreCheck(flags) {
       }
     }
 
-    // archive 模式下，检查目标变更包 待确认.md 是否仍有 待回复 项（扣除只读预演可自动销项的项）
+    // archive 模式下，检查目标变更包 待沟通.md 是否仍有 待回复 项（扣除只读预演可自动销项的项）
     // 以及 术语与决策.md 是否存在未同步至 04_决策术语/ 的术语或决策
     if (mode === 'archive' && targetChanges) {
       const autoResolvable = new Set(
@@ -885,11 +893,11 @@ function runPreCheck(flags) {
               if (!/^cmt-/.test(dep.bubbleId || '')) {
                 const briefQ = String(dep.question || '').replace(/\s+/g, ' ').slice(0, 40);
                 errors.push(
-                  `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（无关联气泡全局项：${briefQ}）仍为 待回复，请补充结论销项后再归档`
+                  `[检查3-归档拦截] ${ch.changeId}/待沟通.md 中 ${dep.depId}（无关联气泡全局项：${briefQ}）仍为 待回复，请补充结论销项后再归档`
                 );
               } else {
                 errors.push(
-                  `[检查3-归档拦截] ${ch.changeId}/待确认.md 中 ${dep.depId}（关联气泡 ${dep.bubbleId} 尚未在原型确认）仍为 待回复，请确认销项后再归档`
+                  `[检查3-归档拦截] ${ch.changeId}/待沟通.md 中 ${dep.depId}（关联气泡 ${dep.bubbleId} 尚未在原型确认）仍为 待回复，请确认销项后再归档`
                 );
               }
             }
@@ -1881,7 +1889,7 @@ function cmdArchive(flags) {
     const headRev = hasGitHead() ? runGit(['rev-parse', '--short', 'HEAD']).stdout.trim() : 'uncommitted';
     const tagName = `prod-${sprint}`;
     const summaryBody = summaryParsed.body.trim() || `- **变更原因**：${ch.title}`;
-    const depFilePath = path.join(ch.folderPath, '待确认.md');
+    const depFilePath = resolveDepFilePath(ch.folderPath);
     let depSectionBody = '- 无外部待确认项。';
     if (fs.existsSync(depFilePath)) {
       const depBody = readTextLF(depFilePath).replace(/^#\s+[^\n]*\n+/, '').trim();
@@ -2053,7 +2061,7 @@ async function cmdUnsync(flags) {
 
   // 3. 标记变更摘要为 已取消 并合并单文件移入 05_历史归档/已废弃变更/
   const unsyncSummaryBody = summaryParsed.body.trim() || `- **废弃说明**：已通过 /opsx-unsync 彻底回退。`;
-  const unsyncDepPath = path.join(target.folderPath, '待确认.md');
+  const unsyncDepPath = resolveDepFilePath(target.folderPath);
   let unsyncDepBody = '';
   if (fs.existsSync(unsyncDepPath)) {
     const body = readTextLF(unsyncDepPath).replace(/^#\s+[^\n]*\n+/, '').trim();
