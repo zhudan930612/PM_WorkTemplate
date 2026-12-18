@@ -106,7 +106,7 @@ export interface ShellPageContext {
 declare global {
   interface Window {
     __PROTOTYPE_DATA__?: PrototypeOfflineData;
-    showDirectoryPicker?: (options?: { mode?: 'read' | 'readwrite' }) => Promise<any>;
+    showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<any>;
   }
 }
 
@@ -148,6 +148,15 @@ function formatUpdatedAt(iso?: string): string {
   if (Number.isNaN(d.getTime())) return '-';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function makePickerId(seed: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `proto_${(hash >>> 0).toString(36)}`;
 }
 
 function openHandleDb(): Promise<IDBDatabase> {
@@ -1074,7 +1083,7 @@ export function ReviewShell({
         return true;
       } catch (err: any) {
         setWriteState('needs-auth');
-        setStatusNotice(`未能写入本地文件夹（已临时存在浏览器里）: ${err?.message || '请点“创建规则文件”授权'}`);
+        setStatusNotice(`未能写入本地文件夹（已临时存在浏览器里）: ${err?.message || '请点“关联目录保存”授权'}`);
         return false;
       }
     },
@@ -1120,6 +1129,15 @@ export function ReviewShell({
       setStatusNotice('当前浏览器不支持直接写入文件夹，请用 Chrome / Edge 或点“导出”');
       return;
     }
+    const pickerId = makePickerId(`${initialData.systemName}::${initialData.endType}`);
+    const pickDirectory = async () => {
+      try {
+        return await window.showDirectoryPicker!({ id: pickerId, mode: 'readwrite' });
+      } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
+        return await window.showDirectoryPicker!({ mode: 'readwrite' });
+      }
+    };
     try {
       let handle = dirHandle;
       if (handle) {
@@ -1129,13 +1147,13 @@ export function ReviewShell({
           if (!checkOld.ok) {
             await deleteSavedHandle(pathKey);
             setDirHandle(null);
-            handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            handle = await pickDirectory();
           }
         } else {
-          handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          handle = await pickDirectory();
         }
       } else {
-        handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        handle = await pickDirectory();
       }
 
       const check = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
@@ -1234,7 +1252,7 @@ export function ReviewShell({
       }
       if (typeof window.showDirectoryPicker === 'function') {
         setWriteState('needs-auth');
-        const guideAction = dirHandle ? '恢复保存' : '创建规则文件';
+        const guideAction = dirHandle ? '恢复保存' : '关联目录保存';
         setStatusNotice(
           customNotice
             ? `${customNotice} · 目前仅暂存浏览器，点右上角“${guideAction}”选中当前文件夹即可写入本地文件`
@@ -1981,7 +1999,7 @@ export function ReviewShell({
                       ? '已关联本地文件夹：网页上修改或新增的气泡都会自动写入本地规则文件'
                       : dirHandle
                         ? '浏览器重开后安全权限已复位，点一下恢复自动保存（无需重找目录）'
-                        : '首次点此选中当前“管理后台”文件夹，即可创建并自动保存本地规则文件'
+                        : `点此选中当前“${initialData.endType}”文件夹并授权，即可将改动自动写回本地规则文件（双击 file:// 重开受浏览器安全策略限制需重新授权）`
                 }
                 className={`inline-flex items-center gap-1 rounded px-2 py-1 transition ${
                   writeState === 'writing'
@@ -1999,7 +2017,7 @@ export function ReviewShell({
                       ? '已保存'
                       : dirHandle
                         ? '恢复保存'
-                        : '创建规则文件'}
+                        : '关联目录保存'}
                 </span>
               </button>
             )}

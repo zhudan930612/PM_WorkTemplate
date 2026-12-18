@@ -1,4 +1,4 @@
-/* build:src=sha256:870304f000aa6a1f39b19af9fcd46893f260ccdb9004bdcb58aee7448ca9ba18,out=sha256:445392c71b4423af852da1bcd75a3795cf28316a4bd6a7e4fee7172f299b83a2 */
+/* build:src=sha256:72cb4c35c8cdcdc023831c30b831194033d831010c467f16b282a81b5398d8ee,out=sha256:042651411656ddcc8714c4808ec504ff89a870c65c58d884baf350105447c1ef */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15057,6 +15057,14 @@
     const pad = (n) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
+  function makePickerId(seed) {
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      hash ^= seed.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `proto_${(hash >>> 0).toString(36)}`;
+  }
   function openHandleDb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
@@ -15876,7 +15884,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
           return true;
         } catch (err) {
           setWriteState("needs-auth");
-          setStatusNotice(`\u672A\u80FD\u5199\u5165\u672C\u5730\u6587\u4EF6\u5939\uFF08\u5DF2\u4E34\u65F6\u5B58\u5728\u6D4F\u89C8\u5668\u91CC\uFF09: ${err?.message || "\u8BF7\u70B9\u201C\u521B\u5EFA\u89C4\u5219\u6587\u4EF6\u201D\u6388\u6743"}`);
+          setStatusNotice(`\u672A\u80FD\u5199\u5165\u672C\u5730\u6587\u4EF6\u5939\uFF08\u5DF2\u4E34\u65F6\u5B58\u5728\u6D4F\u89C8\u5668\u91CC\uFF09: ${err?.message || "\u8BF7\u70B9\u201C\u5173\u8054\u76EE\u5F55\u4FDD\u5B58\u201D\u6388\u6743"}`);
           return false;
         }
       },
@@ -15918,6 +15926,15 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         setStatusNotice("\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u76F4\u63A5\u5199\u5165\u6587\u4EF6\u5939\uFF0C\u8BF7\u7528 Chrome / Edge \u6216\u70B9\u201C\u5BFC\u51FA\u201D");
         return;
       }
+      const pickerId = makePickerId(`${initialData.systemName}::${initialData.endType}`);
+      const pickDirectory = async () => {
+        try {
+          return await window.showDirectoryPicker({ id: pickerId, mode: "readwrite" });
+        } catch (err) {
+          if (err?.name === "AbortError") throw err;
+          return await window.showDirectoryPicker({ mode: "readwrite" });
+        }
+      };
       try {
         let handle = dirHandle;
         if (handle) {
@@ -15927,13 +15944,13 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
             if (!checkOld.ok) {
               await deleteSavedHandle(pathKey);
               setDirHandle(null);
-              handle = await window.showDirectoryPicker({ mode: "readwrite" });
+              handle = await pickDirectory();
             }
           } else {
-            handle = await window.showDirectoryPicker({ mode: "readwrite" });
+            handle = await pickDirectory();
           }
         } else {
-          handle = await window.showDirectoryPicker({ mode: "readwrite" });
+          handle = await pickDirectory();
         }
         const check = await validatePrototypeDirectory(handle, initialData.systemName, initialData.endType);
         if (!check.ok) {
@@ -16015,7 +16032,7 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
         }
         if (typeof window.showDirectoryPicker === "function") {
           setWriteState("needs-auth");
-          const guideAction = dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u521B\u5EFA\u89C4\u5219\u6587\u4EF6";
+          const guideAction = dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u5173\u8054\u76EE\u5F55\u4FDD\u5B58";
           setStatusNotice(
             customNotice ? `${customNotice} \xB7 \u76EE\u524D\u4EC5\u6682\u5B58\u6D4F\u89C8\u5668\uFF0C\u70B9\u53F3\u4E0A\u89D2\u201C${guideAction}\u201D\u9009\u4E2D\u5F53\u524D\u6587\u4EF6\u5939\u5373\u53EF\u5199\u5165\u672C\u5730\u6587\u4EF6` : `\u6539\u52A8\u76EE\u524D\u4EC5\u6682\u5B58\u6D4F\u89C8\u5668\uFF0C\u8BF7\u70B9\u53F3\u4E0A\u89D2\u201C${guideAction}\u201D\u9009\u4E2D\u5F53\u524D\u539F\u578B\u6587\u4EF6\u5939\uFF0C\u5373\u53EF\u5199\u5165\u672C\u5730\u6587\u4EF6`
           );
@@ -16672,11 +16689,11 @@ window.__PROTOTYPE_DATA__ = ${JSON.stringify(offlinePayload, null, 2)};
                 {
                   type: "button",
                   onClick: handleConnectDirectory,
-                  title: writeState === "writing" ? "\u6B63\u5728\u5C06\u6539\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6..." : writeState === "saved" ? "\u5DF2\u5173\u8054\u672C\u5730\u6587\u4EF6\u5939\uFF1A\u7F51\u9875\u4E0A\u4FEE\u6539\u6216\u65B0\u589E\u7684\u6C14\u6CE1\u90FD\u4F1A\u81EA\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6" : dirHandle ? "\u6D4F\u89C8\u5668\u91CD\u5F00\u540E\u5B89\u5168\u6743\u9650\u5DF2\u590D\u4F4D\uFF0C\u70B9\u4E00\u4E0B\u6062\u590D\u81EA\u52A8\u4FDD\u5B58\uFF08\u65E0\u9700\u91CD\u627E\u76EE\u5F55\uFF09" : "\u9996\u6B21\u70B9\u6B64\u9009\u4E2D\u5F53\u524D\u201C\u7BA1\u7406\u540E\u53F0\u201D\u6587\u4EF6\u5939\uFF0C\u5373\u53EF\u521B\u5EFA\u5E76\u81EA\u52A8\u4FDD\u5B58\u672C\u5730\u89C4\u5219\u6587\u4EF6",
+                  title: writeState === "writing" ? "\u6B63\u5728\u5C06\u6539\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6..." : writeState === "saved" ? "\u5DF2\u5173\u8054\u672C\u5730\u6587\u4EF6\u5939\uFF1A\u7F51\u9875\u4E0A\u4FEE\u6539\u6216\u65B0\u589E\u7684\u6C14\u6CE1\u90FD\u4F1A\u81EA\u52A8\u5199\u5165\u672C\u5730\u89C4\u5219\u6587\u4EF6" : dirHandle ? "\u6D4F\u89C8\u5668\u91CD\u5F00\u540E\u5B89\u5168\u6743\u9650\u5DF2\u590D\u4F4D\uFF0C\u70B9\u4E00\u4E0B\u6062\u590D\u81EA\u52A8\u4FDD\u5B58\uFF08\u65E0\u9700\u91CD\u627E\u76EE\u5F55\uFF09" : `\u70B9\u6B64\u9009\u4E2D\u5F53\u524D\u201C${initialData.endType}\u201D\u6587\u4EF6\u5939\u5E76\u6388\u6743\uFF0C\u5373\u53EF\u5C06\u6539\u52A8\u81EA\u52A8\u5199\u56DE\u672C\u5730\u89C4\u5219\u6587\u4EF6\uFF08\u53CC\u51FB file:// \u91CD\u5F00\u53D7\u6D4F\u89C8\u5668\u5B89\u5168\u7B56\u7565\u9650\u5236\u9700\u91CD\u65B0\u6388\u6743\uFF09`,
                   className: `inline-flex items-center gap-1 rounded px-2 py-1 transition ${writeState === "writing" ? "bg-blue-50 text-[#409EFF]" : writeState === "saved" ? "text-emerald-700 hover:bg-emerald-50" : "bg-amber-50 text-amber-700 hover:bg-amber-100"}`,
                   children: [
                     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderOpen, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: writeState === "writing" ? "\u4FDD\u5B58\u4E2D" : writeState === "saved" ? "\u5DF2\u4FDD\u5B58" : dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u521B\u5EFA\u89C4\u5219\u6587\u4EF6" })
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: writeState === "writing" ? "\u4FDD\u5B58\u4E2D" : writeState === "saved" ? "\u5DF2\u4FDD\u5B58" : dirHandle ? "\u6062\u590D\u4FDD\u5B58" : "\u5173\u8054\u76EE\u5F55\u4FDD\u5B58" })
                   ]
                 }
               ),
