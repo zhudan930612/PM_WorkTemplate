@@ -1,4 +1,4 @@
-/* build:src=sha256:831513a704af31c2160195ad953f12fca7152d53837aefd7279842d76f1fe300,out=sha256:4d1841ad7502d9daf0c54053b7fba6b453eb114e18a77c7ff9ae316a2afb0af7 */
+/* build:src=sha256:6d296151fd8d5e2b81183796de504879f9f16553b065ba9df3d3f267b430c791,out=sha256:19bf604e1cb242efcab8dbdbc10e774a4316a7f9e19213b0acc9f5dfcdd8e5ee */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15347,13 +15347,30 @@
       throw e;
     }
   }
+  function localReviewTarget(data) {
+    if (window.top !== window || location.protocol !== "file:" || new URLSearchParams(location.search).get("offline") === "1" || document.querySelector('meta[name="review-readonly"]')) return;
+    const path = decodeURIComponent(location.pathname);
+    if (!path.endsWith("/02_\u73B0\u884C\u539F\u578B/" + data.endType + "/index.html")) return;
+    const key = path.slice(0, -"/index.html".length).replace(/^\/(?=[A-Za-z]:\/)/, "").toLowerCase();
+    let hash = 0;
+    for (const c of key) hash = Math.imul(hash, 31) + c.charCodeAt(0) >>> 0;
+    return { origin: "http://127.0.0.1:" + (2e4 + hash % 2e4), signal: "review-ready-" + hash };
+  }
   function reviewConnection(data) {
     const key = location.pathname;
-    const token = window.__LOCAL_REVIEW__;
+    let token = window.__LOCAL_REVIEW__;
     if (new URLSearchParams(location.search).get("offline") === "1" || document.querySelector('meta[name="review-readonly"]')) return {};
     if (location.hostname === "127.0.0.1" && token) return {
       saveModule: async (module, edits) => {
-        const res = await fetch("/review/module", { method: "POST", headers: { "Content-Type": "application/json", "X-Review-Token": token }, body: JSON.stringify({ module, edits }) });
+        const submit = () => fetch("/review/module", { method: "POST", headers: { "Content-Type": "application/json", "X-Review-Token": token }, body: JSON.stringify({ module, edits }), signal: AbortSignal.timeout(1e4) });
+        let res = await submit();
+        if (res.status === 403) {
+          const session = await fetch("/review/session", { headers: { "X-Review-Session": "1" }, signal: AbortSignal.timeout(3e3) });
+          if (session.ok) {
+            token = (await session.json()).token;
+            res = await submit();
+          }
+        }
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "\u4FDD\u5B58\u5931\u8D25");
         return result;
@@ -15472,6 +15489,42 @@
     const [writeState, setWriteState] = (0, import_react4.useState)(recovered.length ? "failed" : "idle");
     const [saveError, setSaveError] = (0, import_react4.useState)(recovered.length ? "\u5DF2\u6062\u590D\u672A\u4FDD\u5B58\u7684\u8349\u7A3F\uFF0C\u70B9\u51FB\u91CD\u8BD5\u5199\u5165\u9879\u76EE\u3002" : "");
     const [statusNotice, setStatusNotice] = (0, import_react4.useState)("");
+    const [local] = (0, import_react4.useState)(() => localReviewTarget(initialData));
+    const [attempt, reconnect] = (0, import_react4.useState)(0);
+    (0, import_react4.useEffect)(() => {
+      if (!local) return;
+      const busy = () => Object.values(dirtyItemIdsByModuleRef.current).some((ids) => ids.size) || queuedWrites.current || localStorage.getItem(draftStorageKey) || sessionStorage.getItem(oldKey) || document.querySelector("textarea:focus,[contenteditable=true]:focus");
+      if (busy()) {
+        if (attempt) setStatusNotice("\u8BF7\u5148\u4FDD\u5B58\u5F53\u524D\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u8FDE\u63A5\u3002");
+        return;
+      }
+      let timer = 0, frame, count = 0;
+      const clear = () => {
+        clearTimeout(timer);
+        frame?.remove();
+        window.removeEventListener("message", ready);
+      };
+      function ready(e) {
+        if (e.source !== frame.contentWindow || e.origin !== local.origin || e.data !== local.signal) return;
+        clear();
+        if (!busy()) location.replace(local.origin + "/index.html" + location.search + location.hash);
+      }
+      function probe() {
+        frame = document.createElement("iframe");
+        frame.hidden = true;
+        frame.title = "\u68C0\u67E5\u672C\u673A\u6807\u6CE8\u670D\u52A1";
+        frame.src = local.origin + "/review/ready";
+        window.addEventListener("message", ready);
+        document.body.append(frame);
+        timer = window.setTimeout(() => {
+          clear();
+          if (++count < 3) probe();
+          else if (attempt) setStatusNotice("\u672A\u80FD\u8FDE\u63A5\u3002\u8BF7\u53CC\u51FB\u300C02_\u73B0\u884C\u539F\u578B\u300D\u91CC\u7684\u300C\u542F\u52A8\u6807\u6CE8\u670D\u52A1\u300D\uFF0C\u518D\u70B9\u91CD\u65B0\u8FDE\u63A5\u3002");
+        }, 1800);
+      }
+      probe();
+      return clear;
+    }, [local, attempt, draftStorageKey, oldKey]);
     (0, import_react4.useEffect)(() => {
       if (!statusNotice) return;
       const isWarn = /未能|未完成|不匹配/.test(statusNotice);
@@ -15634,6 +15687,7 @@
       location.reload();
     };
     const saveStatus = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { role: "status", className: "inline-flex items-center gap-1 px-2 py-1 text-slate-500", children: [
+      local && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", title: "\u53CC\u51FB\u300C02_\u73B0\u884C\u539F\u578B\u300D\u91CC\u7684\u300C\u542F\u52A8\u6807\u6CE8\u670D\u52A1\u300D\u540E\u53EF\u91CD\u8BD5", onClick: () => reconnect((n) => n + 1), children: "\u91CD\u65B0\u8FDE\u63A5" }),
       adapter.authorize && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: async () => {
         try {
           await adapter.authorize();

@@ -187,13 +187,28 @@ async function writeFile(handle:any,content:string){
   const stream=await handle.createWritable();
   try {await stream.write(content);await stream.close()} catch(e){await stream.abort().catch(()=>{});throw e}
 }
+function localReviewTarget(data:ReviewData) {
+  if(window.top!==window || location.protocol!=='file:' || new URLSearchParams(location.search).get('offline')==='1' || document.querySelector('meta[name="review-readonly"]'))return;
+  const path=decodeURIComponent(location.pathname);
+  if(!path.endsWith('/02_现行原型/'+data.endType+'/index.html'))return;
+  const key=path.slice(0,-'/index.html'.length).replace(/^\/(?=[A-Za-z]:\/)/,'').toLowerCase();
+  let hash=0;
+  for(const c of key)hash=(Math.imul(hash,31)+c.charCodeAt(0))>>>0;
+  return {origin:'http://127.0.0.1:'+(20000+hash%20000),signal:'review-ready-'+hash};
+}
+
 function reviewConnection(data:ReviewData) {
   const key=location.pathname;
-  const token=(window as any).__LOCAL_REVIEW__;
+  let token=(window as any).__LOCAL_REVIEW__;
   if(new URLSearchParams(location.search).get('offline')==='1'||document.querySelector('meta[name="review-readonly"]'))return {};
   if(location.hostname==='127.0.0.1' && token) return {
     saveModule:async(module:string,edits:any[])=>{
-      const res=await fetch('/review/module',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':token},body:JSON.stringify({module,edits})});
+      const submit=()=>fetch('/review/module',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':token},body:JSON.stringify({module,edits}),signal:AbortSignal.timeout(10000)});
+      let res=await submit();
+      if(res.status===403){
+        const session=await fetch('/review/session',{headers:{'X-Review-Session':'1'},signal:AbortSignal.timeout(3000)});
+        if(session.ok){token=(await session.json()).token;res=await submit()}
+      }
       const result=await res.json();
       if(!res.ok)throw new Error(result.error||'保存失败');
       return result;
@@ -311,6 +326,32 @@ export function useReviewSave(initialData:ReviewData,compiledNumbers:NumberLedge
   const [writeState,setWriteState] = useState<'idle'|'writing'|'saved'|'failed'>(recovered.length?'failed':'idle');
   const [saveError,setSaveError] = useState(recovered.length?'已恢复未保存的草稿，点击重试写入项目。':'');
   const [statusNotice, setStatusNotice] = useState<string>('');
+  const [local]=useState(()=>localReviewTarget(initialData));
+  const [attempt,reconnect]=useState(0);
+  useEffect(()=>{
+    if(!local)return;
+    const busy=()=>Object.values(dirtyItemIdsByModuleRef.current).some(ids=>ids.size) || queuedWrites.current ||
+      localStorage.getItem(draftStorageKey) || sessionStorage.getItem(oldKey) || document.querySelector('textarea:focus,[contenteditable=true]:focus');
+    if(busy()){if(attempt)setStatusNotice('请先保存当前草稿，再重新连接。');return}
+    let timer=0, frame:HTMLIFrameElement, count=0;
+    const clear=()=>{clearTimeout(timer);frame?.remove();window.removeEventListener('message',ready)};
+    function ready(e:MessageEvent){
+      if(e.source!==frame.contentWindow || e.origin!==local!.origin || e.data!==local!.signal)return;
+      clear();
+      if(!busy())location.replace(local!.origin+'/index.html'+location.search+location.hash);
+    }
+    function probe(){
+      frame=document.createElement('iframe');frame.hidden=true;frame.title='检查本机标注服务';
+      frame.src=local!.origin+'/review/ready';window.addEventListener('message',ready);
+      document.body.append(frame);
+      timer=window.setTimeout(()=>{
+        clear();
+        if(++count<3)probe();
+        else if(attempt)setStatusNotice('未能连接。请双击「02_现行原型」里的「启动标注服务」，再点重新连接。');
+      },1800);
+    }
+    probe();return clear;
+  },[local,attempt,draftStorageKey,oldKey]);
 
   useEffect(() => {
     if (!statusNotice) return;
@@ -479,6 +520,7 @@ export function useReviewSave(initialData:ReviewData,compiledNumbers:NumberLedge
   };
   const saveStatus=(
             <span role="status" className="inline-flex items-center gap-1 px-2 py-1 text-slate-500">
+              {local && <button type="button" title="双击「02_现行原型」里的「启动标注服务」后可重试" onClick={()=>reconnect(n=>n+1)}>重新连接</button>}
               {adapter.authorize && <button type="button" onClick={async()=>{
                 try{await adapter.authorize();setLinked(true);setSaveError('');retryPending()}
                 catch(e){setStatusNotice(e.name==='AbortError'?'已取消关联':e.message)}

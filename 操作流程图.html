@@ -933,7 +933,7 @@
             <svg class="diamond-svg" viewBox="0 0 248 88" preserveAspectRatio="none">
               <polygon points="124,2 246,44 124,86 2,44" />
             </svg>
-            <div class="diamond-text">研发测试期有变化？</div>
+            <div class="diamond-text">提测验收有变化？</div>
           </div>
         </div>
         <div class="cell">
@@ -1173,10 +1173,10 @@
     },
     "n4-dev-gate": {
       role: "步骤 ④ · 研发期分支选择",
-      title: "研发与测试期间是否发生变更？",
-      when: "需求已进入开发阶段，遇到规则调整、排期变化或砍单时分流处理。",
-      say: "",
-      outputs: ["无变化 → 进入步骤 ⑤ 归档；微调 → 改字重同步；顺延 → 只改单源排期；砍单 → /opsx-unsync。"],
+      title: "开发提测与修复复测",
+      when: "开发完成取得测试地址后，按本期任务验收实际版本。",
+      say: "用 /product-acceptance 验收这期开发任务，输出 BUG 清单，修复后按原编号复测。",
+      outputs: ["测试记录、BUG 清单、证据与复测结果存入 06_日常事务/功能验收测试/。", "规则调整后重新核对，顺延只改排期，砍单用 /opsx-unsync。人工验收并确认上线后再归档。"],
       tip: "普通顺延严禁使用 /opsx-unsync 拆主干。"
     },
     "n4-tweak": {

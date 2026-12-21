@@ -18,6 +18,8 @@ const token=randomUUID();
 let origin;
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 
+let readyHash=0;
+for(const c of dir.replaceAll('\\','/').toLowerCase())readyHash=(Math.imul(readyHash,31)+c.charCodeAt(0))>>>0;
 function atomicWrite(file, contents) {
   const tmp = file + '.' + randomUUID() + '.tmp';
   try {
@@ -95,6 +97,16 @@ const server=http.createServer(async(req,res)=>{
     if('http://'+req.headers.host!==origin)fail(403,'地址不匹配');
     const url=new URL(req.url,origin);
     if(url.origin!==origin)fail(403,'仅允许本机访问');
+    if(req.method==='GET'&&url.pathname==='/review/ready'){
+      // 只传递就绪信号。写入凭据仅供同源页面获取。
+      res.removeHeader('X-Frame-Options');
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      return res.end('<!doctype html><script>parent.postMessage("review-ready-'+readyHash+'","*")</script>');
+    }
+    if(req.method==='GET'&&url.pathname==='/review/session'&&req.headers['x-review-session']==='1'){
+      if(req.headers['sec-fetch-site']!=='same-origin')fail(403,'仅限同源评审页面');
+      return res.end(JSON.stringify({token}));
+    }
     if(req.method==='POST'&&url.pathname==='/review/module'){
       if(req.headers['x-review-token']!==token)fail(403,'请从本机评审入口重新打开');
       const result=await saveModule(req,dir);

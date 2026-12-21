@@ -32,6 +32,7 @@ export function buildSystemAgentsMd(systemName, prefix = '0001', ends = ['管理
 - 产品定位与战略边界：[产品定位.md](./产品定位.md)（仅大方向评估时读取，写对外操作手册禁读）
 - 在途变更区：查看 \`03_需求变更/\` 或执行根总览命令 \`status\`
 - 术语与有效决策：[术语与口径表.md](./04_决策术语/术语与口径表.md)、[决策索引.md](./04_决策术语/决策索引.md)（按需展开 \`04_决策术语/决策记录/\`）
+- 开发提测后使用 product-acceptance 按批次任务实测，报告保存在本系统 06_日常事务/功能验收测试/，人工验收另行确认。
 
 ## 本系统特有避坑
 
@@ -263,6 +264,7 @@ export function createNewSystemSkeleton({ repoRoot, toolsDir, systemName, ends =
   );
 
   // 02_现行原型
+  writeTextLF(path.join(sysDir,'02_现行原型','启动标注服务.cmd'),"@echo off\nchcp 65001 >nul\nnode \"%~dp0..\\..\\.agents\\tools\\review-watch.cjs\" --start\nif errorlevel 1 pause\n");
   const reviewShellSrc = fs.readFileSync(path.join(toolsDir, 'templates', 'review-shell.tsx'), 'utf8');
   for (const endType of ends) {
     const endDir = path.join(sysDir, '02_现行原型', endType);

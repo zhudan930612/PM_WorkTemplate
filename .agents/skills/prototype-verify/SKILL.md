@@ -1,6 +1,6 @@
 ---
 name: prototype-verify
-description: 按任务验证正常流程、权限、异常分支和标注覆盖时使用。
+description: 对开发前的静态原型验证流程、权限、异常分支和标注覆盖时使用。开发提测后验收实际测试地址使用 product-acceptance。
 ---
 
 # 原型验收

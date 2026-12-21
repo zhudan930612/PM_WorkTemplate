@@ -1,0 +1,4 @@
+interface:
+  display_name: "开发功能验收测试"
+  short_description: "从批次任务生成用例，在测试环境实测并跟踪缺陷、证据和修复复测"
+  default_prompt: "用 $product-acceptance 按本次 Sprint 的开发任务验收测试地址，整理 BUG 清单和复测报告。"
