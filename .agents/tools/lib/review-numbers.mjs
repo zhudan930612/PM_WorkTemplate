@@ -8,10 +8,45 @@ export function sprintOptionsFor(changes, includeBaseline) {
   const hasBaseline = batches.delete('初始基线');
   const options = ['全部批次'];
   if (batches.delete('待排期')) options.push('待排期');
-  options.push(...Array.from(batches).sort((a,b) => sprintNumber(b) - sprintNumber(a)));
+  options.push(...Array.from(batches).sort((a,b) => sprintNumber(b) - sprintNumber(a) || b.localeCompare(a,'zh-CN',{numeric:true})));
   if (includeBaseline || hasBaseline) options.push('初始基线 (INIT)');
   return options;
 }
+
+// 只记用户在批次菜单中的选择。打开分享链接不改个人偏好。
+function latestSprint(options) {
+  // 参数沿用下拉框已排好的顺序，兼容年度排期。
+  return options.find(v => /^(?:Sprint\s*\d+|\d{4}-S\d+)$/i.test(v)) || '全部批次';
+}
+function sprintPreference() {
+  const key = 'review:sprint:v1:' + location.pathname.replace(/\/(?:index|canvas)\.html$/, '/');
+  const normalized = v => {
+    const text = String(v || '').trim();
+    if (/^(?:Sprint\s*)?\d+$/i.test(text)) return 'Sprint ' + text.match(/\d+$/)[0];
+    if (['未登记','未排期'].includes(text)) return '待排期';
+    if (['初始基线 (INIT)','INIT'].includes(text)) return '初始基线';
+    return text;
+  };
+  function initial(options, linked = '') {
+    let requested = new URLSearchParams(location.search).get('sprint')?.trim() || linked;
+    if (!requested) {
+      try { requested = localStorage.getItem(key) || ''; } catch { /* 禁用存储时仍可使用链接 */ }
+    }
+    const name = normalized(requested);
+    if (name === '全部批次') return name;
+    return options.find(v => name && normalized(v) === name) || latestSprint(options);
+  }
+  function choose(value) {
+    const name = normalized(value) || '全部批次';
+    try { localStorage.setItem(key, name); } catch { /* 仍保留本页筛选 */ }
+    const url = new URL(location.href);
+    url.searchParams.set('sprint', name.replace(/^Sprint /, ''));
+    url.searchParams.delete('change');
+    try { history.replaceState(history.state, '', url.href); } catch { /* 内嵌预览可能禁止修改地址 */ }
+  }
+  return {initial, choose};
+}
+export {latestSprint, sprintPreference};
 
 // Each end owns an append-only list of stable comment IDs per batch.
 // Old item.number values are references, never sequence counters.

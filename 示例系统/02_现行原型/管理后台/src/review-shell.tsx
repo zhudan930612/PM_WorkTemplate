@@ -1,7 +1,7 @@
 import {TaskGroups,taskNames} from '@review-tasks';
 import {SceneTools} from '@scene-tools';
 import {useReviewSave} from '@review-save';
-import {numberReview, sprintLabel, sprintOptionsFor} from '@review-numbers';
+import {numberReview, sprintLabel, sprintOptionsFor, latestSprint, sprintPreference} from '@review-numbers';
 import {ReviewDrawer, reviewBounds, useReviewDrawer, avoidReviewDock} from '@review-drawer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -510,7 +510,13 @@ export function ReviewShell({
   const sprintOptions = useMemo(() => {
     return sprintOptionsFor(stageChanges, mergeFilter === 'all' || mergeFilter === 'live');
   }, [stageChanges, mergeFilter]);
-  const [selectedSprint, setSelectedSprint] = useState<string>(adapter?.initialSprint || new URLSearchParams(location.search).get('sprint') || '全部批次');
+  const preference = useMemo(() => sprintPreference(), []);
+  const [selectedSprint, setSelectedSprint] = useState<string>(() => {
+    const id = new URLSearchParams(location.search).get('change');
+    const linked = changes.find(c => c.changeId === id);
+    const target = id === 'INIT' ? '初始基线' : linked ? linked.sprint || '待排期' : '';
+    return preference.initial(sprintOptions, target || adapter?.initialSprint || '');
+  });
   const changeOptions = useMemo(() => {
     if (selectedSprint === '初始基线 (INIT)') return [];
     if (selectedSprint === '全部批次') return stageChanges;
@@ -522,7 +528,7 @@ export function ReviewShell({
 
   useEffect(() => {
     if (!sprintOptions.includes(selectedSprint)) {
-      setSelectedSprint('全部批次');
+      setSelectedSprint(latestSprint(sprintOptions));
       setSelectedChangeId('ALL');
     } else if (selectedChangeId !== 'ALL' && !changeOptions.some((c) => c.changeId === selectedChangeId)) {
       setSelectedChangeId('ALL');
@@ -1395,6 +1401,7 @@ export function ReviewShell({
                     className="h-8 w-full rounded border border-slate-300 bg-white px-2"
                     value={selectedSprint}
                     onChange={(e) => {
+                      preference.choose(e.target.value);
                       setSelectedSprint(e.target.value);
                       setSelectedChangeId('ALL');
                     }}

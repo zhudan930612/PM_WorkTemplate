@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {numberReview, byBatch, batchTag, sprintOptionsFor, sprintLabel} from './review-numbers.mjs';
+import {numberReview, byBatch, batchTag, sprintOptionsFor, sprintLabel, latestSprint, sprintPreference} from './review-numbers.mjs';
 
 test('批次下拉按编号降序，待排期在前，初始基线在末尾',()=>{
   const changes=['Sprint 9','Sprint 196','待排期','Sprint 1000','Sprint 197','Sprint 196',''].map(sprint=>({sprint}));
@@ -72,4 +72,52 @@ test('changing owner or removing an empty pin leaves its old slot reserved',()=>
   assert.equal(update(data).late,3);
   rows.reverse();
   assert.equal(update(data).late,3);
+});
+test('年度批次也按实际编号倒序，原值可用于筛选',()=>{
+  const changes=['2026-S2','2026-S10','2025-S12','待排期','初始基线'].map(sprint=>({sprint}));
+  assert.deepEqual(sprintOptionsFor(changes,true).map(sprintLabel),
+    ['全部批次','待排期','2026-S10','2026-S2','2025-S12','初始基线']);
+});
+
+test('首次和失效回退按可用期号选择，无 Sprint 选全部', () => {
+  const options = batches => sprintOptionsFor(batches.map(sprint => ({sprint})), true);
+  assert.equal(latestSprint(options(['待排期', '初始基线'])), '全部批次');
+  assert.equal(latestSprint(options(['2026-S02', '2026-S10', '2025-S11'])), '2026-S10');
+  assert.equal(latestSprint(options(['Sprint 9','Sprint 101','Sprint 10'])), 'Sprint 101');
+});
+
+test('链接优先于记忆，手选全部、旧链接和禁用存储可用', t => {
+  const values = new Map();
+  const url = new URL('https://example.test/demo/index.html?offline=1#home');
+  const env = {
+    location:url,
+    history:{replaceState:(_, title, href) => { url.href = href; }},
+    localStorage:{getItem:k=>values.get(k), setItem:(k,v)=>values.set(k,v)}
+  };
+  for (const [k,v] of Object.entries(env)) {
+    const prior=Object.getOwnPropertyDescriptor(globalThis,k);
+    Object.defineProperty(globalThis,k,{configurable:true,value:v});
+    t.after(()=>{ if(prior) Object.defineProperty(globalThis,k,prior); else delete globalThis[k]; });
+  }
+  const options=['全部批次','待排期','Sprint 197','Sprint 196','初始基线 (INIT)'];
+  const pref=sprintPreference();
+  assert.equal(pref.initial(options),'Sprint 197');
+  pref.choose('Sprint 196');
+  assert.equal(url.searchParams.get('sprint'),'196');
+  assert.equal(url.searchParams.get('offline'),'1');
+  assert.equal(url.hash,'#home');
+  url.search='?sprint=INIT';
+  assert.equal(pref.initial(options),'初始基线 (INIT)');
+  url.search='';
+  assert.equal(sprintPreference().initial(options),'Sprint 196');
+  assert.equal(pref.initial(options.filter(v=>v!=='Sprint 196')),'Sprint 197');
+  pref.choose('全部批次');
+  url.search='';
+  assert.equal(pref.initial(options),'全部批次');
+  url.pathname='/another/index.html';
+  assert.equal(sprintPreference().initial(options),'Sprint 197');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('disabled')}});
+  assert.equal(pref.initial(options),'Sprint 197');
+  pref.choose('待排期');
+  assert.equal(pref.initial(options),'待排期');
 });

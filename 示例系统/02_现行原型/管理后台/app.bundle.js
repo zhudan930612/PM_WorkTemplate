@@ -1,4 +1,4 @@
-/* build:src=sha256:6d296151fd8d5e2b81183796de504879f9f16553b065ba9df3d3f267b430c791,out=sha256:19bf604e1cb242efcab8dbdbc10e774a4316a7f9e19213b0acc9f5dfcdd8e5ee */
+/* build:src=sha256:1f50e5944597adb1b74ea5f6edf16c11cfbe58cc03125658013143fde6f3689d,out=sha256:01509f128df0d7271f3433c78f4aaa61ec685b0089468a395ef4defb94478761 */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -15187,9 +15187,49 @@
     const hasBaseline = batches.delete("\u521D\u59CB\u57FA\u7EBF");
     const options = ["\u5168\u90E8\u6279\u6B21"];
     if (batches.delete("\u5F85\u6392\u671F")) options.push("\u5F85\u6392\u671F");
-    options.push(...Array.from(batches).sort((a, b) => sprintNumber(b) - sprintNumber(a)));
+    options.push(...Array.from(batches).sort((a, b) => sprintNumber(b) - sprintNumber(a) || b.localeCompare(a, "zh-CN", { numeric: true })));
     if (includeBaseline || hasBaseline) options.push("\u521D\u59CB\u57FA\u7EBF (INIT)");
     return options;
+  }
+  function latestSprint(options) {
+    return options.find((v) => /^(?:Sprint\s*\d+|\d{4}-S\d+)$/i.test(v)) || "\u5168\u90E8\u6279\u6B21";
+  }
+  function sprintPreference() {
+    const key = "review:sprint:v1:" + location.pathname.replace(/\/(?:index|canvas)\.html$/, "/");
+    const normalized = (v) => {
+      const text = String(v || "").trim();
+      if (/^(?:Sprint\s*)?\d+$/i.test(text)) return "Sprint " + text.match(/\d+$/)[0];
+      if (["\u672A\u767B\u8BB0", "\u672A\u6392\u671F"].includes(text)) return "\u5F85\u6392\u671F";
+      if (["\u521D\u59CB\u57FA\u7EBF (INIT)", "INIT"].includes(text)) return "\u521D\u59CB\u57FA\u7EBF";
+      return text;
+    };
+    function initial(options, linked = "") {
+      let requested = new URLSearchParams(location.search).get("sprint")?.trim() || linked;
+      if (!requested) {
+        try {
+          requested = localStorage.getItem(key) || "";
+        } catch {
+        }
+      }
+      const name = normalized(requested);
+      if (name === "\u5168\u90E8\u6279\u6B21") return name;
+      return options.find((v) => name && normalized(v) === name) || latestSprint(options);
+    }
+    function choose(value) {
+      const name = normalized(value) || "\u5168\u90E8\u6279\u6B21";
+      try {
+        localStorage.setItem(key, name);
+      } catch {
+      }
+      const url = new URL(location.href);
+      url.searchParams.set("sprint", name.replace(/^Sprint /, ""));
+      url.searchParams.delete("change");
+      try {
+        history.replaceState(history.state, "", url.href);
+      } catch {
+      }
+    }
+    return { initial, choose };
   }
   function batchOf(changeId, changes) {
     if (changeId === "INIT") return "\u521D\u59CB\u57FA\u7EBF";
@@ -16273,7 +16313,13 @@
     const sprintOptions = (0, import_react6.useMemo)(() => {
       return sprintOptionsFor(stageChanges, mergeFilter === "all" || mergeFilter === "live");
     }, [stageChanges, mergeFilter]);
-    const [selectedSprint, setSelectedSprint] = (0, import_react6.useState)(adapter?.initialSprint || new URLSearchParams(location.search).get("sprint") || "\u5168\u90E8\u6279\u6B21");
+    const preference = (0, import_react6.useMemo)(() => sprintPreference(), []);
+    const [selectedSprint, setSelectedSprint] = (0, import_react6.useState)(() => {
+      const id = new URLSearchParams(location.search).get("change");
+      const linked = changes.find((c) => c.changeId === id);
+      const target = id === "INIT" ? "\u521D\u59CB\u57FA\u7EBF" : linked ? linked.sprint || "\u5F85\u6392\u671F" : "";
+      return preference.initial(sprintOptions, target || adapter?.initialSprint || "");
+    });
     const changeOptions = (0, import_react6.useMemo)(() => {
       if (selectedSprint === "\u521D\u59CB\u57FA\u7EBF (INIT)") return [];
       if (selectedSprint === "\u5168\u90E8\u6279\u6B21") return stageChanges;
@@ -16286,7 +16332,7 @@
     const [showBaselineGhost, setShowBaselineGhost] = (0, import_react6.useState)(false);
     (0, import_react6.useEffect)(() => {
       if (!sprintOptions.includes(selectedSprint)) {
-        setSelectedSprint("\u5168\u90E8\u6279\u6B21");
+        setSelectedSprint(latestSprint(sprintOptions));
         setSelectedChangeId("ALL");
       } else if (selectedChangeId !== "ALL" && !changeOptions.some((c) => c.changeId === selectedChangeId)) {
         setSelectedChangeId("ALL");
@@ -17092,6 +17138,7 @@
                       className: "h-8 w-full rounded border border-slate-300 bg-white px-2",
                       value: selectedSprint,
                       onChange: (e) => {
+                        preference.choose(e.target.value);
                         setSelectedSprint(e.target.value);
                         setSelectedChangeId("ALL");
                       },
