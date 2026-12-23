@@ -28,7 +28,7 @@
 | [opsx-archive](./.agents/skills/opsx-archive/SKILL.md) | 触发 `/opsx-archive`（投产验收归档上线）时 | 自动销项关联确认气泡 `DEP`、合并生成单文件归档至 `05_历史归档/已合并变更/` 并清理 `03` 原目录（提交后由 `tag-prod` 打 `prod-*` 基线标签） |
 | [opsx-unsync](./.agents/skills/opsx-unsync/SKILL.md) | 触发 `/opsx-unsync`（仅已入规格单据彻底砍单废弃）时 | 通过 `cli.mjs unsync` 从主干与原型回退该单改动、置关联决策为`已废止`并合并生成单文件移入 `05_历史归档/已废弃变更/`（普通顺延禁用） |
 | [sprint-planning](./.agents/skills/sprint-planning/SKILL.md) | 版本排期 | 分配迭代、调整排期或核对延期范围时使用。 |
-| [development-tasks](./.agents/skills/development-tasks/SKILL.md) | 开发任务 | 把需求拆成可独立验收的任务、维护入口、气泡和关联场景时使用。 |
+| [development-tasks](./.agents/skills/development-tasks/SKILL.md) | 开发任务 | 合并同端小改动、按交付范围拟任务名称，维护入口、气泡和关联场景时使用。 |
 | [prototype-verify](./.agents/skills/prototype-verify/SKILL.md) | 原型验收 | 按任务验证正常流程、权限、异常分支和标注覆盖时使用。 |
 | [product-acceptance](.agents/skills/product-acceptance/SKILL.md) | 开发提测、测试地址验收、修复复测 | 按批次任务在开发版本实测，生成用例、BUG 清单和复测报告，保留人工验收与投产记录 |
 | [prototype-publish](./.agents/skills/prototype-publish/SKILL.md) | 只读交付 | 制作内部评审只读包、核对交付清单或验证离线打开时使用。 |
@@ -93,4 +93,6 @@ node .agents/tools/opsx-cli/cli.mjs unsync --system <系统名> --change <单号
 
 编写和验收原型标注须执行[说明写法与逐条核对](使用指南.md#需求说明写法与交付检查)。本次新增或修改的标注按[标注交付前五问](使用指南.md#标注交付前五问)核对一次，不另填表。
 
-[批次顺序与跨项目同步](使用指南.md#批次顺序与跨项目同步)统一展示「全部批次 → 待排期 → Sprint 数字倒序 → 初始基线」。首开选最新 Sprint，手选后刷新、重开保留。分享链接优先且不覆盖个人偏好。失效回退最新，无 Sprint 选全部。逐端验证。用户说“都同步”时调用 `sync-product-standards`，逐处核验通用改动。
+编写、关联和验收开发任务时遵循[开发任务的合并与命名](使用指南.md#开发任务的合并与命名)。同端同批、可一起领取和验收的小改动优先合并，逐项保留入口和验收点。
+
+[批次顺序与跨项目同步](使用指南.md#批次顺序与跨项目同步)统一展示「全部批次 → 待排期 → Sprint 数字倒序 → 初始基线」。首开选最新 Sprint，手选批次后刷新、重开保留。分享链接优先且不覆盖个人偏好。失效回退最新，无 Sprint 选全部。逐端验证。用户说“都同步”时调用 `sync-product-standards`，逐处核验通用改动。变更单默认选「全部变更」。从开发任务跨端跳转时保留批次、页面和场景，目标端也选全部。

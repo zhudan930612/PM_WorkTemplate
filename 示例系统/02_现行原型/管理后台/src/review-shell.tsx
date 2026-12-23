@@ -377,7 +377,6 @@ export function ReviewShell({
     currentSurface?(): string | null;
     initialSprint?: string;
     independentNavigation?: boolean;
-    initialChange?: string;
     initialStage?: MergeFilterKey;
     onScopeChange?(stage: MergeFilterKey, sprint: string, change: string): void;
     renderPin?(item: CommentItem, number: number): React.ReactNode;
@@ -522,7 +521,8 @@ export function ReviewShell({
     if (selectedSprint === '全部批次') return stageChanges;
     return stageChanges.filter((c) => (c.sprint || '待排期') === selectedSprint);
   }, [stageChanges, selectedSprint]);
-  const [selectedChangeId, setSelectedChangeId] = useState<string>(adapter?.initialChange || 'ALL');
+  // 旧链接的 change 只用于推断批次。仅本页手选时缩小变更范围。
+  const [selectedChangeId, setSelectedChangeId] = useState<string>('ALL');
   useEffect(() => { adapter?.onScopeChange?.(mergeFilter, selectedSprint, selectedChangeId); }, [mergeFilter,selectedSprint,selectedChangeId]);
   const [showBaselineGhost, setShowBaselineGhost] = useState<boolean>(false);
 

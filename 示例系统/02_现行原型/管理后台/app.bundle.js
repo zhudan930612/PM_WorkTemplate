@@ -1,4 +1,4 @@
-/* build:src=sha256:1f50e5944597adb1b74ea5f6edf16c11cfbe58cc03125658013143fde6f3689d,out=sha256:01509f128df0d7271f3433c78f4aaa61ec685b0089468a395ef4defb94478761 */
+/* build:src=sha256:90d94c5be6fcef664fdf6dac770c5acbc52084b55ef93e90856ab938795322aa,out=sha256:a590a7247a19160c0887ab5298502dd2a3f77a7d5dfa10fa62f1c65976930a23 */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -14578,6 +14578,12 @@
   // .agents/tools/templates/task-groups.tsx
   var import_react = __toESM(require_react());
   var import_jsx_runtime = __toESM(require_jsx_runtime());
+  function taskEntry(entry) {
+    const target = new URL(entry, "https://preview.invalid/");
+    if (!target.searchParams.has("change") || !target.searchParams.has("sprint")) return entry;
+    target.searchParams.delete("change");
+    return entry.split(/[?#]/)[0] + target.search + target.hash;
+  }
   function taskNames(catalogs, id) {
     return catalogs.flatMap((c) => c.tasks.filter((t) => t.comments.includes(id)).map((t) => t.name));
   }
@@ -14613,7 +14619,7 @@
       copyState === "manual" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { "aria-label": "\u590D\u5236\u672C\u671F\u4EFB\u52A1", readOnly: true, value: text, onFocus: (e) => e.target.select(), autoFocus: true }),
       groups.map(({ task, entries }) => {
         const safe = /^[^\\/:?#]+$/.test(task.end) && !task.end.startsWith(".") && /^index\.html(?:[?#].*)?$/.test(task.entry);
-        const href = safe && location.protocol === "file:" ? "../" + encodeURIComponent(task.end) + "/" + task.entry : void 0;
+        const href = safe && location.protocol === "file:" ? "../" + encodeURIComponent(task.end) + "/" + taskEntry(task.entry) : void 0;
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { children: task.name }),
           task.end !== end && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "dev-task-path", children: href ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", { href, target: "_blank", rel: "noreferrer", children: [
@@ -16325,7 +16331,7 @@
       if (selectedSprint === "\u5168\u90E8\u6279\u6B21") return stageChanges;
       return stageChanges.filter((c) => (c.sprint || "\u5F85\u6392\u671F") === selectedSprint);
     }, [stageChanges, selectedSprint]);
-    const [selectedChangeId, setSelectedChangeId] = (0, import_react6.useState)(adapter?.initialChange || "ALL");
+    const [selectedChangeId, setSelectedChangeId] = (0, import_react6.useState)("ALL");
     (0, import_react6.useEffect)(() => {
       adapter?.onScopeChange?.(mergeFilter, selectedSprint, selectedChangeId);
     }, [mergeFilter, selectedSprint, selectedChangeId]);

@@ -1,5 +1,13 @@
 import React, {useState} from 'react';
 
+// 跨端保留目标批次、页面和场景，避免把来源单号变成目标端的筛选条件。
+function taskEntry(entry: string) {
+  const target = new URL(entry, 'https://preview.invalid/');
+  if (!target.searchParams.has('change') || !target.searchParams.has('sprint')) return entry;
+  target.searchParams.delete('change');
+  return entry.split(/[?#]/)[0] + target.search + target.hash;
+}
+
 export interface DevelopmentTask {
   id: string;
   name: string;
@@ -30,7 +38,7 @@ export function TaskGroups<T extends {id: string; title: string; route: string}>
     {copyState==='manual' && <textarea aria-label="复制本期任务" readOnly value={text} onFocus={e=>e.target.select()} autoFocus/>}
     {groups.map(({task,entries})=>{
       const safe=/^[^\\/:?#]+$/.test(task.end)&&!task.end.startsWith('.')&&/^index\.html(?:[?#].*)?$/.test(task.entry);
-      const href=safe && location.protocol==='file:' ? '../'+encodeURIComponent(task.end)+'/'+task.entry : undefined;
+      const href=safe && location.protocol==='file:' ? '../'+encodeURIComponent(task.end)+'/'+taskEntry(task.entry) : undefined;
       return <details key={task.id}><summary>{task.name}</summary>
         {task.end!==end && <div className="dev-task-path">{href ? <a href={href} target="_blank" rel="noreferrer">{task.page} ↗</a> : task.page}</div>}
         {entries.map(({item,indexInRoute})=><button type="button" className="dev-task-row" key={item.id} onClick={()=>locate(item)}>
