@@ -1,4 +1,4 @@
-/* build:src=sha256:90d94c5be6fcef664fdf6dac770c5acbc52084b55ef93e90856ab938795322aa,out=sha256:a590a7247a19160c0887ab5298502dd2a3f77a7d5dfa10fa62f1c65976930a23 */
+/* build:src=sha256:b28bc61f0fd857fdb154d5e9c82d9aeb7b5a9020fdba2a5b7bde2c5e78ffeb85,out=sha256:eb7f01c6f1cc2a574423659ed752d9ddebc25822f46d951ef6be0cc9195313dd */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
@@ -16607,7 +16607,7 @@
       const STEP = 28;
       for (const { item } of currentRouteItems) {
         const requiredSurface = item.target.surface || null;
-        if (requiredSurface && requiredSurface !== activeSurface) {
+        if (requiredSurface && (requiredSurface !== activeSurface || !adapter && item.target.recordId && item.target.recordId !== selectedRecordId)) {
           next[item.id] = { state: "hidden", x: 0, y: 0 };
           continue;
         }
@@ -16664,9 +16664,35 @@
       }
       setBubblePositions(next);
       return next;
-    }, [currentRouteItems, activeSurface, pageState, pureMode, isVisibleInScope]);
+    }, [currentRouteItems, activeSurface, selectedRecordId, pageState, pureMode, isVisibleInScope, adapter]);
     const recomputePositionsRef = (0, import_react6.useRef)(recomputePositions);
     recomputePositionsRef.current = recomputePositions;
+    const shellRef = (0, import_react6.useRef)(null);
+    (0, import_react6.useEffect)(() => {
+      const root = shellRef.current;
+      if (!root || pureMode || !currentRouteItems.length) return;
+      let frame = 0;
+      const observer = new MutationObserver((records) => {
+        if (frame || !records.some(({ target }) => {
+          const el = target instanceof Element ? target : target.parentElement;
+          return el && el !== root && !el.closest('[data-review-ui="true"]');
+        })) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          recomputePositionsRef.current();
+        });
+      });
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributeFilter: ["data-comment-anchor", "data-record-id", "hidden", "class", "style"]
+      });
+      return () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+      };
+    }, [pureMode, currentRouteItems.length]);
     (0, import_react6.useEffect)(() => {
       const onRender = () => window.requestAnimationFrame(recomputePositions);
       window.addEventListener("prototype:render", onRender);
@@ -16697,14 +16723,19 @@
         let targetEl = null;
         try {
           const matches = Array.from(document.querySelectorAll(entry.item.target.selector)).filter(isElementVisible);
-          targetEl = matches[0] || null;
+          targetEl = matches.length === 1 ? matches[0] : null;
         } catch {
           targetEl = null;
         }
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
           expandTimer = window.setTimeout(() => {
-            recomputePositionsRef.current();
+            const position = recomputePositionsRef.current()?.[entry.item.id];
+            if (position?.state !== "ok" || !targetEl?.isConnected) {
+              setStatusNotice("\u76EE\u6807\u5DF2\u53D8\u5316\uFF0C\u8BF7\u68C0\u67E5\u7B5B\u9009\u6761\u4EF6\u6216\u91CD\u65B0\u5173\u8054");
+              setLocateReq(null);
+              return;
+            }
             const rect = targetEl.getBoundingClientRect();
             setPulseBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
             setExpandedId(entry.item.id);
@@ -16713,7 +16744,7 @@
           }, 180);
         } else {
           setStatusNotice(
-            `\u5DF2\u8DF3\u8F6C\u81F3\u76EE\u6807\u9875\u300C${entry.item.title || entry.item.target.label}\u300D\uFF08\u63D0\u793A\uFF1A\u5F53\u524D\u89C6\u89D2\u4E0B\u8BE5\u6309\u94AE\u53EF\u80FD\u672A\u663E\u793A\uFF0C\u53EF\u5728\u201C\u89C6\u89D2\xB7\u72B6\u6001\u201D\u4E2D\u5207\u6362\u89D2\u8272\uFF09`
+            `\u300C${entry.item.title || entry.item.target.label}\u300D\u65E0\u6CD5\u552F\u4E00\u5B9A\u4F4D\uFF0C\u8BF7\u68C0\u67E5\u7B5B\u9009\u6761\u4EF6\u3001\u89C6\u89D2\u6216\u91CD\u65B0\u5173\u8054`
           );
           setExpandedId(entry.item.id);
           setLocateReq(null);
@@ -16952,7 +16983,7 @@
       return base.filter((x) => isVisibleInScope(x.item));
     }, [allActiveItems, scopeAllRoutes, filteredRouteSet, activeRoute, isVisibleInScope]);
     const activeExpandedTargetRect = expandedEntry ? bubblePositions[expandedEntry.item.id]?.rect : void 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "h-screen w-screen overflow-hidden", "data-review-list": drawerOpen && !pureMode ? "open" : "closed", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: shellRef, className: "h-screen w-screen overflow-hidden", "data-review-list": drawerOpen && !pureMode ? "open" : "closed", children: [
       activeRoute ? renderPage({
         activeRoute,
         role,

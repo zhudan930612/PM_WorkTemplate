@@ -808,7 +808,8 @@ export function ReviewShell({
     const STEP = 28;
     for (const { item } of currentRouteItems) {
       const requiredSurface = item.target.surface || null;
-      if (requiredSurface && requiredSurface !== activeSurface) {
+      if (requiredSurface && (requiredSurface !== activeSurface ||
+          (!adapter && item.target.recordId && item.target.recordId !== selectedRecordId))) {
         next[item.id] = { state: 'hidden', x: 0, y: 0 };
         continue;
       }
@@ -864,10 +865,31 @@ export function ReviewShell({
     }
     setBubblePositions(next);
     return next;
-  }, [currentRouteItems, activeSurface, pageState, pureMode, isVisibleInScope]);
+  }, [currentRouteItems, activeSurface, selectedRecordId, pageState, pureMode, isVisibleInScope, adapter]);
 
   const recomputePositionsRef = useRef(recomputePositions);
   recomputePositionsRef.current = recomputePositions;
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  // 业务页面局部筛选、换页和排序不一定触发外壳渲染。忽略标注层自身更新，每帧最多重算一次。
+  useEffect(() => {
+    const root = shellRef.current;
+    if (!root || pureMode || !currentRouteItems.length) return;
+    let frame = 0;
+    const observer = new MutationObserver(records => {
+      if (frame || !records.some(({target}) => {
+        const el = target instanceof Element ? target : target.parentElement;
+        return el && el !== root && !el.closest('[data-review-ui="true"]');
+      })) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        recomputePositionsRef.current();
+      });
+    });
+    observer.observe(root, {subtree:true, childList:true, characterData:true,
+      attributeFilter:['data-comment-anchor','data-record-id','hidden','class','style']});
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [pureMode, currentRouteItems.length]);
 
   useEffect(() => {
     const onRender = () => window.requestAnimationFrame(recomputePositions);
@@ -902,14 +924,19 @@ export function ReviewShell({
       let targetEl: HTMLElement | null = null;
       try {
         const matches = Array.from(document.querySelectorAll(entry.item.target.selector)).filter(isElementVisible);
-        targetEl = matches[0] || null;
+        targetEl = matches.length === 1 ? matches[0] : null;
       } catch {
         targetEl = null;
       }
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
         expandTimer = window.setTimeout(() => {
-          recomputePositionsRef.current();
+          const position = recomputePositionsRef.current()?.[entry.item.id];
+          if (position?.state !== 'ok' || !targetEl?.isConnected) {
+            setStatusNotice('目标已变化，请检查筛选条件或重新关联');
+            setLocateReq(null);
+            return;
+          }
           const rect = targetEl!.getBoundingClientRect();
           setPulseBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
           setExpandedId(entry.item.id);
@@ -918,7 +945,7 @@ export function ReviewShell({
         }, 180);
       } else {
         setStatusNotice(
-          `已跳转至目标页「${entry.item.title || entry.item.target.label}」（提示：当前视角下该按钮可能未显示，可在“视角·状态”中切换角色）`
+          `「${entry.item.title || entry.item.target.label}」无法唯一定位，请检查筛选条件、视角或重新关联`
         );
         setExpandedId(entry.item.id);
         setLocateReq(null);
@@ -1203,7 +1230,7 @@ export function ReviewShell({
   const activeExpandedTargetRect = expandedEntry ? bubblePositions[expandedEntry.item.id]?.rect : undefined;
 
   return (
-    <div className="h-screen w-screen overflow-hidden" data-review-list={drawerOpen && !pureMode ? 'open' : 'closed'}>
+    <div ref={shellRef} className="h-screen w-screen overflow-hidden" data-review-list={drawerOpen && !pureMode ? 'open' : 'closed'}>
       {/* 100% 全屏业务页面容器（零非研发占位，从 y=0 贴顶铺满） */}
       {activeRoute ? (
         renderPage({

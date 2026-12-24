@@ -385,6 +385,8 @@ function main() {
     );
     mustPass(runNode(BUILD_PATH, ['--system', 'DemoSys'], tmpRoot), 'build with widget');
     mustPass(runNode(CLI_PATH, ['stamp-sync', '--system', 'DemoSys', '--change', '0001-导出优化'], tmpRoot), 'stamp with widget');
+    const warning=mustPass(runNode(CLI_PATH,['lint','--system','DemoSys'],tmpRoot),'未登记组件仅告警');
+    assert.match(warning,/组件未登记.*demo-widget\.tsx/);
     // 修改子组件
     writeTextLF(widgetPath, `export function DemoWidget() { return <span>v2</span>; }\n`);
     mustFail(
