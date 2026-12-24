@@ -1,3 +1,4 @@
+import { resolveDepFilePath, parseChangeExternalDeps } from './dependencies.mjs';
 import { archiveEvidence, review, releaseSystem, releasePlan, productionTag, showProduction } from './release.mjs';
 import { pageRules, rules, syncGlobal } from './rules.mjs';
 import { numbers, reserve, checkDecisions, rollbackDecisions } from './decisions.mjs';
@@ -108,42 +109,6 @@ function parseModulePermIds(systemDir, modName) {
   if (new Set(matches).size!==matches.length) throw Error('权限编号重复 '+modName);
   for (const id of matches) permIds.add(id);
   return permIds;
-}
-
-function resolveDepFilePath(changeFolderPath) {
-  const preferred = path.join(changeFolderPath, '待沟通.md');
-  if (fs.existsSync(preferred)) return preferred;
-  const legacy = path.join(changeFolderPath, '待确认.md');
-  if (fs.existsSync(legacy)) return legacy;
-  return preferred;
-}
-
-function parseChangeExternalDeps(changeFolderPath, changeId = '') {
-  const depPath = resolveDepFilePath(changeFolderPath);
-  const deps = new Map();
-  if (!fs.existsSync(depPath)) return deps;
-  const text = readTextLF(depPath);
-  for (const line of text.split('\n')) {
-    if (!line.trim().startsWith('|')) continue;
-    const cols = line
-      .split('|')
-      .map((c) => c.trim())
-      .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
-    if (cols.length < 6) continue;
-    const depId = cols[0].replace(/`/g, '').trim();
-    if (!depId || depId === '登记编号' || /^-+$/.test(depId)) continue;
-    if (deps.has(depId)) throw Error(changeId+' 待沟通.md 重复 '+depId);
-    deps.set(depId, {
-      depId,
-      status: cols[1],
-      targetPerson: cols[2],
-      changeId,
-      bubbleId: cols[3].replace(/`/g, '').trim(),
-      question: cols[4],
-      answer: cols[5],
-    });
-  }
-  return deps;
 }
 
 function collectAllChangeExternalDeps(changes) {
@@ -2303,7 +2268,8 @@ async function main() {
       const sys=path.join(REPO_ROOT,flags.system);
       const [ch]=resolveChangeTargets(readChanges(sys),flags);
       if (!ch) throw Error('未找到目标单');
-      if (flags.check) {
+      if (flags.check || flags.checkRelease) {
+        if (flags.init) throw Error('检查与 --init 请分开执行');
         const errors=[...runPreCheck({...flags,mode:'sync'}).errors,...runPostCheck(flags).errors];
         if (errors.length) throw Error(errors.join('\n'));
       }
